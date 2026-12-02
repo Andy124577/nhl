@@ -115,7 +115,7 @@ body.fz-stats .stats-subnav-btn {
 }
 body.fz-stats .stats-subnav-btn:hover { color: var(--sj-ink); background: transparent; }
 body.fz-stats .stats-subnav-btn.active,
-body.fz-stats .stats-subnav-btn.active:hover { background: var(--sj-ink); color: var(--sj-bg); box-shadow: none; }
+body.fz-stats .stats-subnav-btn.active:hover { background: var(--s-pick); color: var(--s-on-pick); box-shadow: none; }
 
 /* ==================== LA LISTE ==================== */
 body.fz-stats [data-stats-panel="tous"] .stats-container { padding: 10px 0 24px; }
@@ -236,7 +236,7 @@ body.fz-stats .pos-tag[data-pos="G"] { --pos-bg: var(--sj-gar-soft); --pos-fg: v
 body.fz-stats .sj-tag-recrue { background: var(--sj-rec-soft); color: var(--sj-rec); }
 body.fz-stats .sj-tag { box-sizing: border-box; line-height: 13px; border: 1px solid transparent; }
 body.fz-stats .sj-tag-recrue { line-height: 13px; }
-body.fz-stats .sj-tag-moi { background: var(--sj-ink); border-color: var(--sj-ink); color: var(--sj-bg); letter-spacing: .4px; }
+body.fz-stats .sj-tag-moi { background: var(--s-pick); border-color: var(--s-pick); color: var(--s-on-pick); letter-spacing: .4px; }
 body.fz-stats .sj-tag-libre { background: transparent; border-color: var(--sj-ink); color: var(--sj-ink); letter-spacing: .4px; }
 
 /* La fiche (pastille blessure, « À surveiller ») garde sa place après le nom. */
@@ -305,8 +305,8 @@ body.fz-stats .sj-badge {
     height: 20px;
     padding: 0 5px;
     border-radius: 10px;
-    background: var(--sj-ink);
-    color: var(--sj-bg);
+    background: var(--s-pick);
+    color: var(--s-on-pick);
     font: 700 11px/20px 'Saira', sans-serif;
     text-align: center;
 }
@@ -324,14 +324,14 @@ body.fz-stats .sj-positions {
 body.fz-stats .sj-positions .st-chip {
     height: 34px;
     padding: 0 14px;
-    border: 1px solid var(--sj-btn-line);
+    border: 1px solid transparent;
     border-radius: 999px;
-    background: var(--sj-card);
+    background: var(--s-tab-off);
     color: var(--sj-ink2);
     font: 600 13px/1 'Saira', sans-serif;
 }
-body.fz-stats .sj-positions .st-chip:hover { color: var(--sj-ink); border-color: var(--sj-ink2); }
-body.fz-stats .sj-positions .st-chip[aria-pressed="true"] { background: var(--sj-ink); border-color: var(--sj-ink); color: var(--s-on-ink); }
+body.fz-stats .sj-positions .st-chip:hover { color: var(--sj-ink); background: var(--s-tab-on); }
+body.fz-stats .sj-positions .st-chip[aria-pressed="true"] { border-color: var(--s-ink); background: var(--s-tab-on); color: var(--s-ink); }
 body.fz-stats .sj-positions .st-chip:focus-visible { outline: 2px solid var(--sj-ink); outline-offset: 2px; }
 
 /* Filtres actifs : une rangée qui défile, chaque pastille se retire. */
@@ -458,7 +458,7 @@ body.fz-stats .sj-seg button {
     font: 600 13px/1 'Saira', sans-serif;
     cursor: pointer;
 }
-body.fz-stats .sj-seg button[aria-checked="true"] { background: var(--sj-ink); color: var(--sj-bg); }
+body.fz-stats .sj-seg button[aria-checked="true"] { background: var(--s-pick); color: var(--s-on-pick); }
 
 /* Équipe : la grille des logos. */
 body.fz-stats .sj-clubs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }

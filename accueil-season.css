@@ -345,7 +345,7 @@ html.fzs-zone-ouverte { overflow: hidden; }
 .fzs-top-logo { position: absolute; width: 124px; top: -12px; left: 22px; opacity: .22; }
 .fzs-top-mug { position: relative; height: 98px; transition: transform .2s; transform-origin: bottom; }
 .fzs-top-rank { position: absolute; top: 8px; left: 8px; width: 24px; height: 24px; border-radius: 50%; background: rgba(0, 0, 0, .5); color: #fff; font: 700 12px/24px 'Saira', sans-serif; text-align: center; }
-.fzs-top-mine { position: absolute; top: 8px; right: 8px; height: 20px; padding: 0 7px; border-radius: 999px; background: #F3F1EE; color: #0B0B0C; font: 700 10px/20px 'Saira', sans-serif; }
+.fzs-top-mine { position: absolute; top: 8px; right: 8px; height: 20px; padding: 0 7px; border-radius: 999px; background: var(--s-pick); color: var(--s-on-pick); font: 700 10px/20px 'Saira', sans-serif; }
 .fzs-top-body { padding: 10px 10px 12px; text-align: center; display: flex; flex-direction: column; gap: 5px; border-top: 1px solid var(--s-line); }
 .fzs-top-name { font: 600 14px/16px 'Saira', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fzs-top-name small { font: 500 11px 'Saira', sans-serif; color: var(--s-faint); }
@@ -366,8 +366,8 @@ html.fzs-zone-ouverte { overflow: hidden; }
 
 /* ---- Classements de la semaine ---- */
 .fzs-tabs { display: flex; gap: 8px; padding: 14px 16px 0; }
-.fzs .fzs-tab { height: 36px; min-width: 58px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--s-btn-line); background: transparent; color: var(--s-mute); font: 600 14px/1 'Saira', sans-serif; }
-.fzs .fzs-tab[aria-pressed="true"] { border-color: var(--s-ink); color: var(--s-ink); }
+.fzs .fzs-tab { height: 36px; min-width: 58px; padding: 0 14px; border-radius: 999px; border: 1.5px solid transparent; background: var(--s-tab-off); color: var(--s-mute); font: 600 14px/1 'Saira', sans-serif; }
+.fzs .fzs-tab[aria-pressed="true"] { border-color: var(--s-ink); background: var(--s-tab-on); color: var(--s-ink); }
 /* Six catégories de meneurs : la rangée défile au doigt plutôt que d'écraser ses onglets. */
 .fzs-tabs.is-defile { overflow-x: auto; scrollbar-width: none; scroll-padding: 0 16px; }
 .fzs-tabs.is-defile::-webkit-scrollbar { display: none; }

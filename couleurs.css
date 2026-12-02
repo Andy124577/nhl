@@ -31,6 +31,18 @@
     --s-btn: var(--s-raise);
     --s-me: var(--s-raise);     /* ta ligne */
     --s-switch: var(--s-btn-line);
+    /* Plus de boutons ni de pastilles blancs pleins (andy, 2026-12-02) :
+       - bouton plein neutre (« Faire une offre », « Repêcher ») : gris foncé ;
+       - choix retenu (segment, « Toi », pastille choisie) : gris un cran plus clair ;
+       - onglets en pastilles : l'actif a un contour et un fond très léger,
+         les autres n'ont pas de contour et un fond encore plus léger. */
+    --s-fill: #262A29;
+    --s-fill-hover: #303433;
+    --s-on-fill: #F3F1EE;
+    --s-pick: #2C302F;
+    --s-on-pick: #F3F1EE;
+    --s-tab-on: color-mix(in srgb, var(--s-ink) 10%, transparent);
+    --s-tab-off: color-mix(in srgb, var(--s-ink) 5%, transparent);
 
     /* Texte */
     --s-ink: #F3F1EE;           /* texte et chiffres */
@@ -76,6 +88,12 @@ html[data-theme="light"] {
     --s-head: var(--s-raise);
     --s-face: var(--s-line);
     --s-me: var(--s-line);
+    /* Au clair, le gris foncé remplace le noir : même rôle, moins dur. */
+    --s-fill: #2E3332;
+    --s-fill-hover: #3A3F3E;
+    --s-on-fill: #FFFFFF;
+    --s-pick: #2E3332;
+    --s-on-pick: #FFFFFF;
 
     --s-ink: #141416;
     --s-ink2: #34343A;

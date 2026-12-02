@@ -976,8 +976,8 @@ html.ss-lock { overflow: hidden; }
     min-height: 48px;
     border: 0;
     border-radius: 12px;
-    background: var(--rr-ink);
-    color: var(--rr-surface);
+    background: var(--s-fill);
+    color: var(--s-on-fill);
     font: 700 15px/1 'Helvetica Neue', Helvetica, Arial, sans-serif;
     cursor: pointer;
 }
@@ -1026,7 +1026,7 @@ button.al-row {
 }
 .al-pastille.is-banc { border-color: var(--rr-muted); color: var(--rr-muted); }
 .al-pastille.is-choisi,
-.al-pastille.is-banc.is-choisi { border-color: var(--rr-ink); background: var(--rr-ink); color: var(--rr-surface); }
+.al-pastille.is-banc.is-choisi { border-color: var(--s-pick); background: var(--s-pick); color: var(--s-on-pick); }
 .al-row .rr-avatar { width: 44px; height: 44px; }
 .al-row .ss-meta em { font-style: normal; font-weight: 600; color: var(--rr-ink); }
 .al-pts { flex: none; display: flex; flex-direction: column; align-items: flex-end; min-width: 36px; }

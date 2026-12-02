@@ -123,7 +123,7 @@ body.fz-classement .st-periode {
 }
 body.fz-classement button.st-periode:hover { color: var(--s-ink); }
 body.fz-classement .st-periode.is-on,
-body.fz-classement button.st-periode.is-on:hover { background: var(--s-ink); color: var(--s-bg); }
+body.fz-classement button.st-periode.is-on:hover { background: var(--s-pick); color: var(--s-on-pick); }
 body.fz-classement .st-periode:focus-visible { outline: 2px solid var(--s-red-ink); outline-offset: 1px; }
 
 /* ==================== LA CARTE DU CLASSEMENT ==================== */
@@ -238,8 +238,8 @@ body.fz-classement .st-toi {
     height: 18px;
     padding: 0 6px;
     border-radius: 5px;
-    background: var(--s-ink);
-    color: var(--s-bg);
+    background: var(--s-pick);
+    color: var(--s-on-pick);
     font: 700 9px/18px 'Saira', sans-serif;
     letter-spacing: .8px;
     text-transform: uppercase;
@@ -481,8 +481,8 @@ body.fz-classement .hof-toi {
     height: 18px;
     padding: 0 6px;
     border-radius: 5px;
-    background: #F3F1EE;
-    color: #0B0B0C;
+    background: var(--s-pick);
+    color: var(--s-on-pick);
     font: 700 9px/18px 'Saira', sans-serif;
     letter-spacing: .8px;
     text-transform: uppercase;

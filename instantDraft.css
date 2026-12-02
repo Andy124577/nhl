@@ -97,8 +97,8 @@
     padding: 3px 7px;
     border-radius: 999px;
     /* « Toi » est une pastille neutre : le rouge reste à l'action. */
-    background: var(--s-ink);
-    color: var(--s-on-ink);
+    background: var(--s-pick);
+    color: var(--s-on-pick);
     font: 700 9px/1 'Helvetica Neue', Helvetica, sans-serif;
     letter-spacing: .08em;
     text-transform: uppercase;

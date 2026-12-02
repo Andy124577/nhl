@@ -71,7 +71,7 @@
 #careerStatsModal .cm-seg { display:flex; gap:2px; padding:3px; border:1px solid var(--border-gray); border-radius:9px; background:var(--card); }
 #careerStatsModal .cm-seg-btn { min-height:32px; padding:6px 14px; border:0; border-radius:6px; background:transparent; color:var(--text-secondary); font:600 13px/1.2 'Saira','Segoe UI',sans-serif; cursor:pointer; }
 #careerStatsModal .cm-seg-btn:hover:not(:disabled) { color:var(--text-main); }
-#careerStatsModal .cm-seg-btn[aria-pressed="true"] { background:var(--text-main); color:var(--bg); }
+#careerStatsModal .cm-seg-btn[aria-pressed="true"] { background:var(--s-pick, #2C302F); color:var(--s-on-pick, #F3F1EE); }
 #careerStatsModal .cm-seg-btn:disabled { cursor:default; opacity:.6; }
 #careerStatsModal .cm-pills { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; }
 #careerStatsModal .filter-group-career { display:block; flex:none; min-width:0; }

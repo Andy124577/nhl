@@ -192,8 +192,8 @@ body.fz-trade .tr-chip {
     height: 44px;
     padding: 0 14px 0 5px;
     border-radius: 999px;
-    border: 1px solid var(--s-btn-line);
-    background: transparent;
+    border: 1px solid transparent;
+    background: var(--s-tab-off);
     color: var(--s-ink2);
     display: flex;
     align-items: center;
@@ -203,7 +203,7 @@ body.fz-trade .tr-chip {
     cursor: pointer;
     transition: border-color .15s ease, background .15s ease;
 }
-body.fz-trade .tr-chip:hover { border-color: var(--s-mute); }
+body.fz-trade .tr-chip:hover { background: var(--s-tab-on); }
 body.fz-trade .tr-chip-av {
     width: 32px;
     height: 32px;
@@ -214,8 +214,8 @@ body.fz-trade .tr-chip-av {
     place-items: center;
     font: 800 12px/1 'Saira Condensed', sans-serif;
 }
-body.fz-trade .tr-chip.is-active { border-color: var(--s-ink); background: var(--s-ink); color: var(--s-on-ink); }
-body.fz-trade .tr-chip.is-active .tr-chip-av { background: var(--s-on-ink); color: var(--s-ink); }
+body.fz-trade .tr-chip.is-active { border-color: var(--s-ink); background: var(--s-tab-on); color: var(--s-ink); }
+body.fz-trade .tr-chip.is-active .tr-chip-av { background: var(--s-pick); color: var(--s-on-pick); }
 
 /* ============================================================
    MARCHÉ DES ÉCHANGES
@@ -277,8 +277,8 @@ body.fz-trade .tmm-offrir {
     padding: 0 12px;
     border-radius: 10px;
     border: 0;
-    background: var(--s-ink);
-    color: var(--s-on-ink);
+    background: var(--s-fill);
+    color: var(--s-on-fill);
     font: 600 12px/1 'Saira', sans-serif;
     cursor: pointer;
 }
@@ -441,8 +441,8 @@ body.fz-trade .rc-forsale-toggle {
     cursor: pointer;
 }
 body.fz-trade .rc-forsale-toggle span { color: var(--s-gold); }
-body.fz-trade .rc-forsale-toggle.is-active { background: var(--s-ink); border-color: var(--s-ink); color: var(--s-on-ink); }
-body.fz-trade .rc-forsale-toggle.is-active span { color: var(--s-on-ink); }
+body.fz-trade .rc-forsale-toggle.is-active { background: var(--s-pick); border-color: var(--s-pick); color: var(--s-on-pick); }
+body.fz-trade .rc-forsale-toggle.is-active span { color: var(--s-on-pick); }
 
 body.fz-trade .position-tabs {
     display: flex;
@@ -457,14 +457,14 @@ body.fz-trade .pos-tab {
     height: 32px;
     padding: 0 12px;
     border-radius: 999px;
-    border: 1px solid var(--s-btn-line);
-    background: transparent;
+    border: 1px solid transparent;
+    background: var(--s-tab-off);
     color: var(--s-mute);
     font: 600 12px/1 'Saira', sans-serif;
     cursor: pointer;
 }
-body.fz-trade .pos-tab:hover { border-color: var(--s-mute); }
-body.fz-trade .pos-tab.active { border-color: var(--s-ink); background: var(--s-ink); color: var(--s-on-ink); }
+body.fz-trade .pos-tab:hover { background: var(--s-tab-on); }
+body.fz-trade .pos-tab.active { border-color: var(--s-ink); background: var(--s-tab-on); color: var(--s-ink); }
 
 body.fz-trade .roster-card {
     margin-top: 10px;
@@ -760,7 +760,7 @@ body.fz-trade .btn-success-secondary {
     font: 600 14px/1 'Saira', sans-serif;
     cursor: pointer;
 }
-body.fz-trade .btn-success-primary { border: 0; background: var(--s-ink); color: var(--s-on-ink); }
+body.fz-trade .btn-success-primary { border: 0; background: var(--s-fill); color: var(--s-on-fill); }
 body.fz-trade .btn-success-secondary { border: 1px solid var(--s-btn-line); background: none; color: var(--s-ink); }
 @media (prefers-reduced-motion: reduce) { body.fz-trade .trade-success-check { animation: none; } }
 
@@ -853,8 +853,8 @@ body.fz-trade .trade-card-actions button {
     font: 600 14px/1 'Saira', sans-serif;
     cursor: pointer;
 }
-body.fz-trade .btn-accept-trade { border: 0; background: var(--s-ink); color: var(--s-on-ink); }
-body.fz-trade .btn-accept-trade:hover { opacity: .9; }
+body.fz-trade .btn-accept-trade { border: 0; background: var(--s-green-soft); color: var(--s-green); }
+body.fz-trade .btn-accept-trade:hover { background: color-mix(in srgb, var(--s-green) 24%, transparent); }
 body.fz-trade .btn-decline-trade { border: 1px solid var(--s-btn-line); background: none; color: var(--s-ink); }
 body.fz-trade .btn-decline-trade:hover { border-color: var(--s-mute); }
 body.fz-trade .trade-card-actions .btn-counter-trade {
@@ -1047,7 +1047,7 @@ body.fz-trade .loading-spinner {
         cursor: pointer;
     }
     body.fz-trade .tm-tab-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    body.fz-trade .tm-tab.is-active { background: var(--s-ink); color: var(--s-on-ink); }
+    body.fz-trade .tm-tab.is-active { background: var(--s-pick); color: var(--s-on-pick); }
     body.fz-trade .tm-tab-count {
         flex: none;
         display: inline-grid;
@@ -1060,8 +1060,8 @@ body.fz-trade .loading-spinner {
         color: var(--s-faint);
         font: 700 10px/1 'Saira', sans-serif;
     }
-    body.fz-trade .tm-tab.is-active .tm-tab-count { background: var(--s-mute); color: var(--s-on-ink); }
-    html[data-theme="light"] body.fz-trade .tm-tab.is-active .tm-tab-count { background: #4A4A50; color: #fff; }
+    body.fz-trade .tm-tab.is-active .tm-tab-count { background: rgba(255, 255, 255, .16); color: var(--s-on-pick); }
+    html[data-theme="light"] body.fz-trade .tm-tab.is-active .tm-tab-count { background: rgba(255, 255, 255, .2); color: #fff; }
     /* Une pastille non nulle passe au rouge : il y a quelque chose dans le panier. */
     body.fz-trade .tm-tab .tm-tab-count.has-n { background: var(--s-red); color: #fff; }
 
