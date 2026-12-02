@@ -940,7 +940,7 @@ html[data-theme="dark"] .fz-dash-offseason {
 .fzd-off-filter:hover { color: var(--fzd-ink); border-color: var(--fzd-border-strong); }
 .fzd-off-filter.is-active { background: var(--fzd-accent-fill); border-color: var(--fzd-accent-fill); color: var(--fzd-on-accent); }
 .fzd-off-filter-count { padding: 3px 5px; border-radius: 6px; background: var(--fzd-border); font-size: 10px; letter-spacing: 0; color: var(--fzd-text); }
-.fzd-off-filter.is-active .fzd-off-filter-count { background: #3A3F3E; color: #F3F1EE; }
+.fzd-off-filter.is-active .fzd-off-filter-count { background: #2C302F; color: #F3F1EE; }
 
 /* Piste — cartes qui défilent, alignées sur les bords du panneau */
 .fzd-off-track {

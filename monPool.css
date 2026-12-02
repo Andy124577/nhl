@@ -236,7 +236,7 @@ html[data-theme="light"] body.fz-pool-page {
 .pp-page a.mp-cta:hover {
     height: 46px;
     border-radius: 13px;
-    background: #2E3332;
+    background: #262A29;
     color: #F3F1EE;
     font: 600 15px/1 'Saira', sans-serif;
     display: flex;
@@ -245,7 +245,7 @@ html[data-theme="light"] body.fz-pool-page {
     gap: 8px;
     text-decoration: none;
 }
-.pp-page a.mp-cta:hover { background: #383D3C; }
+.pp-page a.mp-cta:hover { background: #303433; }
 
 /* ---- Aperçu : les équipes en une ligne chacune ---- */
 .mp-rows li + li { border-top: 1px solid var(--s-line); }

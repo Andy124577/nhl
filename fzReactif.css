@@ -88,7 +88,7 @@ input[type="checkbox"], input[type="radio"], input[type="button"], input[type="s
     min-height: 32px;
     border: 0;
     border-radius: 999px;
-    background: var(--s-pick, #3A3F3E);
+    background: var(--s-pick, #2C302F);
     color: var(--s-on-pick, #F3F1EE);
     font: inherit;
     font-weight: 600;

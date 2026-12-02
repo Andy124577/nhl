@@ -131,12 +131,12 @@ html[data-theme="light"].fz-anon body {
     height: 52px;
     padding: 0 26px;
     border-radius: 14px;
-    background: #3A3F3E;
+    background: #2C302F;
     color: #F3F1EE;
     font: 700 16px/1 'Saira', sans-serif;
     transition: background-color .2s var(--fzl-ease), transform .2s var(--fzl-ease);
 }
-.fzl-btn:hover { background: #4A4F4E; color: #F3F1EE; }
+.fzl-btn:hover { background: #363A39; color: #F3F1EE; }
 .fzl-btn:active { transform: scale(.98); }
 .fzl-btn svg { transition: transform .2s var(--fzl-ease); }
 .fzl-btn:hover svg { transform: translateX(3px); }
@@ -352,7 +352,7 @@ html[data-theme="light"].fz-anon body {
     height: 28px;
     padding: 0 10px;
     border-radius: 8px;
-    background: #2E3332;
+    background: #262A29;
     color: #F3F1EE;
     font: 600 11px/1 'Saira', sans-serif;
     transition: transform .15s var(--fzl-ease);
@@ -409,7 +409,7 @@ html[data-theme="light"].fz-anon body {
     height: 32px;
     padding: 0 12px;
     border-radius: 10px;
-    background: #2E3332;
+    background: #262A29;
     color: #F3F1EE;
     font: 600 12px/1 'Saira', sans-serif;
 }
@@ -690,8 +690,8 @@ html.fz-anon .navbar-guest :is(.btn-nav-login, .btn-nav-signup) {
 }
 html.fz-anon .navbar-guest .btn-nav-login { border: 1px solid var(--s-switch); background: transparent; color: var(--s-ink2); }
 html.fz-anon .navbar-guest .btn-nav-login:hover { border-color: var(--s-mute); background: transparent; color: var(--s-ink); }
-html.fz-anon .navbar-guest .btn-nav-signup { background: #3A3F3E; color: #F3F1EE; }
-html.fz-anon .navbar-guest .btn-nav-signup:hover { background: #4A4F4E; color: #F3F1EE; }
+html.fz-anon .navbar-guest .btn-nav-signup { background: #2C302F; color: #F3F1EE; }
+html.fz-anon .navbar-guest .btn-nav-signup:hover { background: #363A39; color: #F3F1EE; }
 html.fz-anon .navbar-guest .btn-nav-signup::before,
 html.fz-anon .navbar-guest .btn-signup-arrow { display: none; }
 html.fz-anon .navbar-guest .theme-toggle-btn { border-color: var(--s-switch); color: var(--s-ink2); }

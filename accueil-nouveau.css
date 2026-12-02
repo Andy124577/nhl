@@ -74,10 +74,10 @@ html[data-theme="light"] #fzDashOnboard .fzn-chemin { box-shadow: 0 10px 28px rg
 #fzDashOnboard .fzn-chemin-copie p { font: 400 13px/18px 'Saira', sans-serif; color: #C9C7C4; text-wrap: pretty; }
 #fzDashOnboard a.fzn-chemin-cta {
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    height: 48px; border-radius: 13px; background: #2E3332; color: #F3F1EE;
+    height: 48px; border-radius: 13px; background: #262A29; color: #F3F1EE;
     font: 600 15px/1 'Saira', sans-serif; transition: background-color .15s;
 }
-#fzDashOnboard a.fzn-chemin-cta:hover { background: #383D3C; }
+#fzDashOnboard a.fzn-chemin-cta:hover { background: #303433; }
 #fzDashOnboard a.fzn-chemin-cta:active { transform: scale(.98); }
 
 /* ---- Ou joue tout de suite ---- */
