@@ -39,10 +39,10 @@ body.fz-recents .rc-filtres::-webkit-scrollbar { display: none; }
 body.fz-recents .rc-chip {
     flex: none; display: inline-flex; align-items: center; gap: 5px;
     min-height: 36px; padding: 0 14px; border-radius: 999px;
-    border: 1px solid var(--s-line); background: transparent; color: var(--s-ink2);
+    border: 1px solid transparent; background: var(--s-tab-off); color: var(--s-ink2);
     font: 600 13px/1 'Saira', sans-serif; cursor: pointer;
 }
-body.fz-recents .rc-chip[aria-pressed="true"] { background: var(--s-ink); border-color: var(--s-ink); color: var(--s-on-ink); }
+body.fz-recents .rc-chip[aria-pressed="true"] { border-color: var(--s-ink); background: var(--s-tab-on); color: var(--s-ink); }
 body.fz-recents .rc-chip b { font-weight: 700; color: var(--s-red-ink); }
 body.fz-recents .rc-chip[aria-pressed="true"] b { color: inherit; opacity: .7; }
 

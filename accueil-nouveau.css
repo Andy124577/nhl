@@ -74,10 +74,10 @@ html[data-theme="light"] #fzDashOnboard .fzn-chemin { box-shadow: 0 10px 28px rg
 #fzDashOnboard .fzn-chemin-copie p { font: 400 13px/18px 'Saira', sans-serif; color: #C9C7C4; text-wrap: pretty; }
 #fzDashOnboard a.fzn-chemin-cta {
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    height: 48px; border-radius: 13px; background: #F3F1EE; color: #0B0B0C;
+    height: 48px; border-radius: 13px; background: #2E3332; color: #F3F1EE;
     font: 600 15px/1 'Saira', sans-serif; transition: background-color .15s;
 }
-#fzDashOnboard a.fzn-chemin-cta:hover { background: #fff; }
+#fzDashOnboard a.fzn-chemin-cta:hover { background: #383D3C; }
 #fzDashOnboard a.fzn-chemin-cta:active { transform: scale(.98); }
 
 /* ---- Ou joue tout de suite ---- */
@@ -112,9 +112,9 @@ html[data-theme="light"] #fzDashOnboard .fzn-instant { --fzo-line: #DDDAD5; --fz
 #fzDashOnboard .fzn-instant .fzo-seat-ring { inset: 16px; border-width: 2px; }
 #fzDashOnboard .fzn-instant .fzo-start-button {
     width: 100%; height: 48px; padding: 0 16px; border-radius: 13px;
-    background: var(--s-ink); color: var(--s-bg); font: 600 15px/1 'Saira', sans-serif;
+    background: var(--s-fill); color: var(--s-on-fill); font: 600 15px/1 'Saira', sans-serif;
 }
-#fzDashOnboard .fzn-instant .fzo-start-button:hover { opacity: .9; }
+#fzDashOnboard .fzn-instant .fzo-start-button:hover { background: var(--s-fill-hover); }
 #fzDashOnboard .fzn-instant .fzo-start-button:active { transform: scale(.98); }
 #fzDashOnboard .fzn-instant .fzo-start-button[data-instant-action="quitter"] { background: var(--s-chip); color: var(--s-mute); }
 #fzDashOnboard .fzn-instant .fzo-start-button[data-instant-action="aller"] { background: var(--s-green); color: #0B0B0C; }
@@ -176,7 +176,7 @@ html[data-theme="light"] #fzDashOnboard .fzn-art-cartes > span { box-shadow: 0 1
     background: var(--av); box-shadow: 0 0 0 3px var(--art-anneau); color: #fff; font: 800 13px/1 'Saira Condensed', sans-serif;
 }
 #fzDashOnboard .fzn-groupe > span:first-child { margin-left: 0; }
-#fzDashOnboard .fzn-groupe > span.is-moi { position: relative; z-index: 1; transform: scale(1.25); background: var(--s-ink); color: var(--s-bg); }
+#fzDashOnboard .fzn-groupe > span.is-moi { position: relative; z-index: 1; transform: scale(1.25); background: var(--s-pick); color: var(--s-on-pick); }
 #fzDashOnboard .fzn-pret {
     position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
     display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; white-space: nowrap;
@@ -189,7 +189,7 @@ html[data-theme="light"] #fzDashOnboard .fzn-art-cartes > span { box-shadow: 0 1
     display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 12px; border-radius: 9px;
     background: var(--s-chip); color: var(--s-ink2); font: 600 12px/1 'Saira', sans-serif;
 }
-#fzDashOnboard .fzn-rangs > span.is-un { background: var(--s-ink); color: var(--s-bg); }
+#fzDashOnboard .fzn-rangs > span.is-un { background: var(--s-pick); color: var(--s-on-pick); }
 #fzDashOnboard .fzn-rangs i { width: 12px; font: 800 14px/1 'Saira Condensed', sans-serif; font-style: normal; color: var(--s-dim); }
 #fzDashOnboard .fzn-rangs .is-un i { color: var(--s-red); }
 #fzDashOnboard .fzn-rangs b { margin-left: auto; font: 800 15px/1 'Saira Condensed', sans-serif; }

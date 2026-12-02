@@ -1065,12 +1065,12 @@ html[data-theme="light"] .fzm-tuile { box-shadow: 0 6px 18px rgba(20, 20, 30, .1
 .fzm-filtres { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .fzm-filtres::-webkit-scrollbar { display: none; }
 .fzm-filtre {
-    flex: none; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--m-trait2);
-    background: var(--m-champ); color: var(--m-ink2) !important; cursor: pointer;
+    flex: none; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid transparent;
+    background: var(--s-tab-off); color: var(--m-ink2) !important; cursor: pointer;
     display: flex; align-items: center; gap: 6px; font: 600 13px/1 'Saira', sans-serif;
 }
 .fzm-filtre small { font: 600 11px/1 'Saira', sans-serif; opacity: .7; }
-.fzm-filtre.is-on { background: var(--m-ink); border-color: var(--m-ink); color: var(--m-fond) !important; }
+.fzm-filtre.is-on { background: var(--s-tab-on); border-color: var(--m-ink); color: var(--m-ink) !important; }
 .fzm-tous-liste { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px calc(30px + env(safe-area-inset-bottom)); scrollbar-width: none; }
 .fzm-tous-liste::-webkit-scrollbar { display: none; }
 .fzm-tous-liste .fzm-etiquette { margin: 14px 4px 8px !important; }

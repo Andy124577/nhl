@@ -284,4 +284,4 @@
 }
 .fz-end-tab:hover { border-color: #FF8A80; color: #F3F1EE; }
 .fz-end-tab:focus-visible { outline: 2px solid #FF8A80; outline-offset: 2px; }
-.fz-end-tab.is-active { background: #F5F5F7; border-color: #F5F5F7; color: #000000; }  /* un seul aplat rouge par vue : le bouton principal */
+.fz-end-tab.is-active { background: #3A3F3E; border-color: #3A3F3E; color: #F3F1EE; }  /* un seul aplat rouge par vue : le bouton principal */

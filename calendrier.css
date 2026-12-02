@@ -60,8 +60,8 @@ body.fz-cal-page { background: var(--cal-bg); }
     padding: 0 18px 0 14px;
     border: 0;
     border-radius: 22px;
-    background: var(--cal-ink);
-    color: var(--cal-bg);
+    background: var(--s-fill);
+    color: var(--s-on-fill);
     font-size: 13px;
     font-weight: 500;
     white-space: nowrap;

@@ -106,21 +106,21 @@ html body.fz-draft .fzd-pos-chip {
     height: 28px;
     min-height: 0;
     padding: 0 12px;
-    border: 1px solid var(--s-btn-line);
+    border: 1px solid transparent;
     border-radius: 999px;
-    background: transparent;
+    background: var(--s-tab-off);
     color: var(--s-mute);
     font: 600 13px/1 var(--fzd-font);
     letter-spacing: 0;
     text-transform: none;
     cursor: pointer;
 }
-html body.fz-draft .fzd-pos-chip:hover:not(:disabled) { color: var(--s-ink); border-color: var(--s-mute); }
+html body.fz-draft .fzd-pos-chip:hover:not(:disabled) { color: var(--s-ink); background: var(--s-tab-on); }
 html body.fz-draft .fzd-pos-chip.is-active,
 html body.fz-draft .fzd-pos-chip.is-active:hover {
     border-color: var(--s-ink);
-    background: var(--s-ink);
-    color: var(--s-bg);
+    background: var(--s-tab-on);
+    color: var(--s-ink);
 }
 html body.fz-draft .fzd-pos-chip:disabled { opacity: .4; cursor: not-allowed; }
 html body.fz-draft .fzd-pos-chip[hidden] { display: none; }
@@ -177,10 +177,10 @@ html body.fz-draft #playerTable .player-photo img.face { background-color: var(-
 html body.fz-draft #playerTable td.action-column button.select-button {
     border: 0;
     border-radius: 11px;
-    background: var(--s-ink);
-    color: var(--s-bg);
+    background: var(--s-fill);
+    color: var(--s-on-fill);
 }
-html body.fz-draft #playerTable td.action-column button.select-button:hover { background: var(--s-ink2); }
+html body.fz-draft #playerTable td.action-column button.select-button:hover { background: var(--s-fill-hover); }
 html body.fz-draft #playerTable td.action-column button.select-button:active { transform: scale(.94); }
 html body.fz-draft #playerTable td.action-column button.favorite-btn {
     border: 0;
@@ -239,8 +239,8 @@ html body.fz-draft .fzd-rail-sigle {
     width: 32px;
     height: 32px;
     border-radius: 9px;
-    background: var(--s-ink);
-    color: var(--s-bg);
+    background: var(--s-pick);
+    color: var(--s-on-pick);
     font: 800 12px/1 var(--fzd-font-cond);
     pointer-events: none;
 }
@@ -518,8 +518,8 @@ html body.fz-draft .recent-feed-count {
         color: var(--s-mute);
     }
     html body.fz-draft .panel-tab.is-active,
-    html body.fz-draft .panel-tab.is-active:hover { background: var(--s-ink); border: 0; }
-    html body.fz-draft .panel-tab.is-active .panel-tab-label { color: var(--s-bg); }
+    html body.fz-draft .panel-tab.is-active:hover { background: var(--s-pick); border: 0; }
+    html body.fz-draft .panel-tab.is-active .panel-tab-label { color: var(--s-on-pick); }
     html body.fz-draft .panel-tab.is-active .panel-tab-meta { color: var(--s-mute); }
     html body.fz-draft .panel-tabs-band .turn-skip-btn {
         height: 42px;
@@ -625,8 +625,8 @@ html body.fz-draft .recent-feed-count {
         padding: 0;
         border: 0;
         border-radius: 11px;
-        background: var(--s-ink);
-        color: var(--s-bg);
+        background: var(--s-fill);
+        color: var(--s-on-fill);
         font: 600 22px/1 var(--fzd-font);
     }
 
@@ -903,8 +903,8 @@ html body.fz-draft .recent-feed-count {
     html body.fz-draft .suggestion-actions button.select-button {
         border: 0;
         border-radius: 11px;
-        background: var(--s-ink);
-        color: var(--s-bg);
+        background: var(--s-fill);
+        color: var(--s-on-fill);
         font: 600 14px/1 var(--fzd-font);
         letter-spacing: 0;
         text-transform: none;

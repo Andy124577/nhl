@@ -43,8 +43,8 @@ body.fz-classement .h2h-seg-btn {
 }
 body.fz-classement .h2h-seg-btn:hover { color: var(--s-ink); }
 body.fz-classement .h2h-seg-btn.active {
-    background: var(--s-ink);
-    color: var(--s-on-ink);
+    background: var(--s-pick);
+    color: var(--s-on-pick);
 }
 body.fz-classement .h2h-seg-btn:focus-visible { outline: 2px solid var(--s-red-ink); outline-offset: 2px; }
 
@@ -98,9 +98,9 @@ body.fz-classement .h2h-hub-ico svg {
 body.fz-classement .h2h-hub-btn.is-on { color: var(--s-ink); }
 body.fz-classement .h2h-hub-btn.is-on .h2h-hub-ico,
 html[data-theme="light"] body.fz-classement .h2h-hub-btn.is-on .h2h-hub-ico {
-    background: var(--s-ink);
-    border-color: var(--s-ink);
-    color: var(--s-on-ink, var(--s-bg));
+    background: var(--s-pick);
+    border-color: var(--s-pick);
+    color: var(--s-on-pick);
 }
 
 /* ==================== LA FICHE (table) ==================== */
@@ -194,8 +194,8 @@ body.fz-classement .hf-toi {
     margin-left: 6px;
     padding: 1px 5px;
     border-radius: 5px;
-    background: var(--s-ink);
-    color: var(--s-on-ink);
+    background: var(--s-pick);
+    color: var(--s-on-pick);
     font: 800 10px/1.4 'Saira', system-ui, sans-serif;
     letter-spacing: .08em;
     text-transform: uppercase;
@@ -506,7 +506,7 @@ body.fz-classement .h2h-duels-barre .h2h-period-btn {
     font: 600 12px/1 'Saira', system-ui, sans-serif;
     letter-spacing: 0;
 }
-body.fz-classement .h2h-duels-barre .h2h-period-btn.active { background: var(--s-ink); color: var(--s-on-ink); box-shadow: none; }
+body.fz-classement .h2h-duels-barre .h2h-period-btn.active { background: var(--s-pick); color: var(--s-on-pick); box-shadow: none; }
 body.fz-classement .h2h-duels-barre .h2h-week-label .h2h-week-status { display: none; }
 body.fz-classement .h2h-statut::before { content: "·"; margin: 0 5px; color: var(--s-mute); }
 body.fz-classement .h2h-statut { font-weight: 600; }
