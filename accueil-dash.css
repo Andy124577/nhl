@@ -456,7 +456,7 @@ a.fzd-cal-full { text-decoration: none; }
     gap: 12px;
     overflow-x: auto;
     scrollbar-width: none;
-    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
     align-items: stretch;
 }
 .fzd-cal-games::-webkit-scrollbar { display: none; }
@@ -618,7 +618,6 @@ a.fzd-cal-full { text-decoration: none; }
     gap: 6px;
     overflow-x: auto;
     scrollbar-width: none;
-    scroll-snap-type: x mandatory;
     overscroll-behavior-x: contain;
 }
 .fzd-goals-track::-webkit-scrollbar { display: none; }
@@ -725,7 +724,7 @@ a.fzd-cal-full { text-decoration: none; }
     gap: 8px;
     overflow-x: auto;
     scrollbar-width: none;
-    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
 }
 .fzd-gp-track::-webkit-scrollbar { display: none; }
 
@@ -946,7 +945,7 @@ html[data-theme="dark"] .fz-dash-offseason {
 .fzd-off-track {
     display: flex; gap: 12px;
     overflow-x: auto;
-    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
     margin: 0; padding: 0;
 }

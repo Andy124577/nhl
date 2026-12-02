@@ -367,7 +367,6 @@ html.fzb-lock, html.fzb-lock body { overflow: hidden; }
     padding: 0 var(--fzb-pad) 4px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
     scroll-padding-inline: var(--fzb-pad);
     scrollbar-width: none;
     -webkit-tap-highlight-color: transparent;
