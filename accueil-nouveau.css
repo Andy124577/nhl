@@ -132,7 +132,7 @@ html[data-theme="light"] #fzDashOnboard .fzn-points i { background: var(--s-line
 #fzDashOnboard .fzn-points i.is-on { width: 18px; background: var(--s-ink); }
 #fzDashOnboard .fzn-etapes {
     display: flex; gap: 10px; margin: 0; padding: 14px 10px 2px; list-style: none;
-    overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 10px; scrollbar-width: none;
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-padding: 0 10px; scrollbar-width: none;
 }
 #fzDashOnboard .fzn-etapes::-webkit-scrollbar { display: none; }
 #fzDashOnboard .fzn-etape { flex: none; width: 286px; scroll-snap-align: start; border-radius: 20px; background: var(--s-card); border: 1px solid var(--s-line2); overflow: hidden; }

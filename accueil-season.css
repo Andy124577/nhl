@@ -65,7 +65,7 @@ html.fz-anon body {
 .fzs-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--s-red); animation: fzsPulse 1.2s infinite; }
 
 /* Le défilement horizontal des cartes (matchs, meilleurs, meneurs) */
-.fzs-rail { display: flex; gap: 10px; overflow-x: auto; padding: 12px 16px 2px; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; }
+.fzs-rail { display: flex; gap: 10px; overflow-x: auto; padding: 12px 16px 2px; overscroll-behavior-x: contain; scroll-padding: 0 16px; scrollbar-width: none; }
 .fzs-rail::-webkit-scrollbar { display: none; }
 .fzs-rail > li { flex: none; scroll-snap-align: start; }
 

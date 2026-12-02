@@ -167,7 +167,7 @@
     .players-grid {
         display: flex;
         overflow-x: auto;
-        scroll-snap-type: x mandatory;
+        overscroll-behavior-x: contain;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior-x: contain;
         gap: 12px;

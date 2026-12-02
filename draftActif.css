@@ -657,7 +657,6 @@ button.select-button.is-connection-blocked {
   padding: 5px 0 8px;
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-snap-type: x proximity;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
   cursor: grab;

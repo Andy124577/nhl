@@ -359,7 +359,6 @@ body.fz-cal-page { background: var(--cal-bg); }
     gap: 10px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
     scrollbar-width: none;
 }
 .cal-car-track::-webkit-scrollbar { display: none; }
