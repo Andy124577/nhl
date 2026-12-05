@@ -41,6 +41,17 @@ services:
       #     service, and in production an empty list means same origin only.
       #   CSP_MODE — Content-Security-Policy: "enforce" (default), "report"
       #     (only log refusals, via /csp-report) or "off". See lib/securite.js.
+      - key: RESEND_API_KEY
+        # Sends account emails: address confirmation, forgot password, security
+        # notices (services/courriels.js). Create it at resend.com after verifying
+        # the fantazy.ca domain. Without it, nothing is sent (sign-up still works).
+        sync: false
+      - key: COURRIEL_EXPEDITEUR
+        # Sender shown in the inbox. Must use the domain verified at Resend.
+        value: "Fantazy <noreply@fantazy.ca>"
+      - key: SITE_URL
+        # Public address used in email links (never taken from the request).
+        value: https://fantazy.ca
       - key: ANTHROPIC_API_KEY
         # Set this manually in Render Dashboard. Used to check uploaded avatars and
         # pool images (services/moderationImage.js). Without it, uploads are still
