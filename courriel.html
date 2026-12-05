@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Le lien porte un jeton : ne jamais le transmettre à un autre site. -->
+    <meta name="referrer" content="no-referrer">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="Icons/apple-touch-icon.png">
+    <title>Confirmer mon courriel — Fantazy</title>
+    <link rel="stylesheet" href="auth.css?v=20261205">
+</head>
+<body>
+    <header class="auth-topbar">
+        <a href="index.html" class="auth-logo">
+            <img src="Icons/fantazy.png" alt="Fantazy">
+        </a>
+    </header>
+
+    <main class="auth-main">
+        <div class="auth-card state" aria-live="polite">
+            <section id="enCours">
+                <div class="state-icon" aria-hidden="true"><span class="btn-spinner" style="margin:0"></span></div>
+                <h1 class="card-title">Confirmation…</h1>
+                <p class="card-subtitle">Un instant.</p>
+            </section>
+
+            <section id="reussi" hidden>
+                <div class="state-icon is-ok" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </div>
+                <h1 class="card-title">Courriel confirmé</h1>
+                <p class="card-subtitle" id="texteReussi"></p>
+                <a href="index.html" class="btn-submit">Aller à l'accueil</a>
+            </section>
+
+            <section id="echec" hidden>
+                <div class="state-icon is-bad" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                </div>
+                <h1 class="card-title">Lien expiré</h1>
+                <p class="card-subtitle" id="texteEchec"></p>
+                <a href="index.html" class="btn-quiet">Aller à l'accueil</a>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        // Le jeton arrive après « # » : effacé de la barre d'adresse et de
+        // l'historique aussitôt lu. La confirmation est un POST, lancé par la
+        // page : un aperçu de lien qui ne fait qu'un GET ne confirme rien.
+        const jeton = new URLSearchParams(location.hash.slice(1)).get('jeton') || '';
+        if (jeton) history.replaceState(null, '', location.pathname);
+
+        function montrer(id) {
+            for (const e of ['enCours', 'reussi', 'echec']) document.getElementById(e).hidden = e !== id;
+        }
+
+        (async () => {
+            if (!jeton) {
+                document.getElementById('texteEchec').textContent = "Ce lien est incomplet. Ouvre le lien reçu par courriel, ou demande-en un nouveau depuis le menu de ton compte.";
+                montrer('echec');
+                return;
+            }
+            try {
+                const reponse = await fetch('/account/email/confirmer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ jeton })
+                });
+                const donnees = await reponse.json().catch(() => ({}));
+                if (reponse.ok) {
+                    document.getElementById('texteReussi').textContent =
+                        `${donnees.email} est maintenant l'adresse du compte « ${donnees.username} ». Elle servira si tu oublies ton mot de passe.`;
+                    try { sessionStorage.removeItem('fzCourrielInvite'); } catch { /* rien */ }
+                    montrer('reussi');
+                } else {
+                    document.getElementById('texteEchec').textContent = donnees.message || 'Ce lien ne fonctionne plus.';
+                    montrer('echec');
+                }
+            } catch {
+                document.getElementById('texteEchec').textContent = 'Impossible de joindre le serveur. Recharge la page pour réessayer.';
+                montrer('echec');
+            }
+        })();
+    </script>
+</body>
+</html>

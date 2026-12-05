@@ -5625,9 +5625,10 @@ async function menageDonneesDurables() {
         const operations = await db.purgeOldOperations();
         const notifications = await db.purgeOldNotifications(RETENTION_NOTIFICATIONS_JOURS);
         const activite = await db.purgeOldActivity(RETENTION_ACTIVITE_JOURS);
-        if (sessions || operations || notifications || activite) {
+        const liens = await db.purgeAccountTokens();
+        if (sessions || operations || notifications || activite || liens) {
             console.log(`🧹 Menage : ${sessions} session(s), ${operations} operation(s), ` +
-                        `${notifications} notification(s), ${activite} evenement(s)`);
+                        `${notifications} notification(s), ${activite} evenement(s), ${liens} lien(s)`);
         }
     } catch (erreur) {
         console.error('❌ Menage des donnees durables impossible :', erreur.message);

@@ -117,6 +117,7 @@ function initModernNavbar() {
         }
         // Fetch latest avatar in background and update if changed
         refreshNavbarAvatar(username);
+        planifierInviteCourriel();
     }
 }
 
@@ -165,6 +166,8 @@ const NAV_ICON = {
     shieldCheck: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11.5 11.2 13.7 15.2 9.7"/></svg>`,
     key: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>`,
     fileText: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`,
+    mail: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>`,
+    link: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
     smartphone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>`,
     sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>`,
     moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.6 6.6 0 0 0 10.6 10.6z"/></svg>`
@@ -415,6 +418,13 @@ function buildLoggedInNavbar(username, isAdmin, currentPage) {
                                     <span class="dropdown-hint">Vérifier et retirer</span>
                                 </span>
                             </button>
+                            <button type="button" class="dropdown-item" role="menuitem" onclick="lienReinitialisationAdmin()">
+                                <span class="dropdown-icon">${NAV_ICON.link}</span>
+                                <span class="dropdown-text">
+                                    <span class="dropdown-title">Lien de mot de passe</span>
+                                    <span class="dropdown-hint">Pour un membre sans courriel</span>
+                                </span>
+                            </button>
                         </div>
                         <div id="adminUsersList" class="dropdown-group"></div>` : ''}
 
@@ -474,6 +484,13 @@ function buildLoggedInNavbar(username, isAdmin, currentPage) {
 
                         <div class="dropdown-group">
                             <p class="dropdown-label">Sécurité</p>
+                            <button class="dropdown-item" role="menuitem" onclick="ouvrirCourriel()">
+                                <span class="dropdown-icon">${NAV_ICON.mail}</span>
+                                <span class="dropdown-text">
+                                    <span class="dropdown-title">Mon courriel</span>
+                                    <span class="dropdown-hint" id="navCourrielHint">Pour récupérer ton compte</span>
+                                </span>
+                            </button>
                             <button class="dropdown-item" role="menuitem" onclick="changerMotDePasse()">
                                 <span class="dropdown-icon">${NAV_ICON.key}</span>
                                 <span class="dropdown-text">
@@ -1232,7 +1249,7 @@ async function changerMotDePasse() {
 
     const change = await fzModal({
         title: 'Changer mon mot de passe',
-        bodyHTML: `<p>Au moins 6 caractères, et pas un mot de passe trop courant.
+        bodyHTML: `<p>Au moins 8 caractères, et pas un mot de passe trop courant.
             Vos autres appareils seront déconnectés.</p>`,
         confirmLabel: 'Changer',
         icon: 'lock',
@@ -1267,6 +1284,196 @@ async function changerMotDePasse() {
         type: 'success',
         title: 'Mot de passe changé',
         message: 'Vos autres appareils ont été déconnectés.'
+    });
+}
+
+// ==================== COURRIEL DU COMPTE ====================
+/**
+ * L'état du courriel, lu dans /session : { email, emailPending, hasPassword,
+ * emailKnown }. Null si le serveur ne répond pas.
+ */
+async function lireEtatCourriel() {
+    try {
+        const res = await fetch(`${navbarBaseUrl()}/session`, { cache: 'no-store' });
+        if (!res.ok) return null;
+        const session = await res.json();
+        return session && session.authenticated ? session : null;
+    } catch {
+        return null;
+    }
+}
+
+function _hintCourriel(etat) {
+    const hint = document.getElementById('navCourrielHint');
+    if (!hint || !etat) return;
+    hint.textContent = etat.email
+        ? etat.email
+        : (etat.emailPending ? 'À confirmer' : 'Aucun : ajoute-le');
+}
+
+/** Ajouter ou changer l'adresse (POST /account/email). Résout l'adresse en attente, ou null. */
+async function demanderCourriel(etat, { titre, intro, annuler = 'Annuler' } = {}) {
+    const motDePasse = etat.hasPassword !== false;
+    const champs = [
+        { name: 'email', type: 'email', label: 'Adresse courriel', autocomplete: 'email', value: etat.emailPending || '' },
+        motDePasse
+            ? { name: 'secret', type: 'password', label: 'Ton mot de passe', autocomplete: 'current-password' }
+            : { name: 'secret', type: 'text', label: "Ton nom d'utilisateur", autocomplete: 'off' }
+    ];
+    let envoye = null;
+    const ok = await fzModal({
+        title: titre,
+        bodyHTML: `<p>${fzDialog.escape(intro)}</p>
+            <p class="fzd-muted">${motDePasse ? 'Ton mot de passe confirme que c’est bien toi.' : 'Retape ton nom d’utilisateur pour confirmer.'}
+            On t’envoie un lien pour confirmer l’adresse.</p>`,
+        confirmLabel: 'Envoyer le lien',
+        cancelLabel: annuler,
+        icon: 'mail',
+        align: 'start',
+        fields: champs,
+        onSubmit: async (v) => {
+            const email = (v.email || '').trim();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return 'Cette adresse courriel ne semble pas valide.';
+            try {
+                const corps = motDePasse ? { email, password: v.secret } : { email, confirmation: v.secret };
+                const res = await fetch(`${navbarBaseUrl()}/account/email`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(corps)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) return data.message || 'Ajout impossible.';
+                envoye = data.emailPending || email;
+                return null;
+            } catch {
+                return 'Impossible de joindre le serveur.';
+            }
+        }
+    });
+    if (!ok || !envoye) return null;
+    await fzAlert({
+        type: 'success',
+        icon: 'mail',
+        title: 'Regarde tes courriels',
+        message: `On a envoyé un lien à ${envoye}. Ouvre-le pour confirmer ton adresse (pense aux indésirables).`
+    });
+    return envoye;
+}
+
+/** Renvoyer le lien de l'adresse en attente. */
+async function renvoyerLienCourriel() {
+    try {
+        const res = await fetch(`${navbarBaseUrl()}/account/email/renvoyer`, { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        await fzAlert({
+            type: res.ok ? 'success' : 'error',
+            icon: 'mail',
+            title: res.ok ? 'Lien renvoyé' : 'Pas maintenant',
+            message: data.message || (res.ok ? 'Regarde tes courriels.' : 'Renvoi impossible.')
+        });
+    } catch {
+        await fzAlert({ type: 'error', title: 'Hors ligne', message: 'Impossible de joindre le serveur.' });
+    }
+}
+
+/** « Mon courriel », depuis le menu du compte. */
+async function ouvrirCourriel() {
+    document.getElementById('userDropdownMenu')?.classList.remove('show');
+    const etat = await lireEtatCourriel();
+    if (!etat) {
+        await fzAlert({ type: 'error', title: 'Hors ligne', message: 'Impossible de joindre le serveur.' });
+        return;
+    }
+    _hintCourriel(etat);
+
+    await demanderCourriel(etat, {
+        titre: etat.emailPending ? 'Confirme ton courriel' : (etat.email ? 'Changer mon courriel' : 'Ajouter mon courriel'),
+        intro: etat.emailPending
+            ? `Un lien attend d’être ouvert dans ${etat.emailPending}. Pas reçu ? Envoie-le de nouveau, ou corrige l’adresse.`
+            : etat.email
+            ? `Adresse actuelle : ${etat.email}. L’ancienne adresse sera prévenue du changement.`
+            : 'Il sert seulement si tu oublies ton mot de passe, et pour les avis de sécurité. Personne d’autre ne le voit.'
+    });
+}
+
+/**
+ * La fenêtre « Ajoute ton courriel », pour les comptes à mot de passe qui
+ * n'en ont pas. Une fois par visite (sessionStorage) : « Plus tard » la
+ * referme jusqu'à la prochaine. Jamais dans la salle de repêchage, ni
+ * par-dessus une autre fenêtre ; elle laisse la page se poser d'abord.
+ */
+function planifierInviteCourriel() {
+    try {
+        if (sessionStorage.getItem('fzCourrielInvite')) return;
+    } catch { return; }
+    setTimeout(async () => {
+        if (document.body.classList.contains('fz-draft')) return;
+        if (document.documentElement.classList.contains('fzd-lock')) return;
+        if (document.visibilityState === 'hidden') return;
+        if (typeof fzModal !== 'function') return;
+
+        const etat = await lireEtatCourriel();
+        if (!etat || !etat.emailKnown) return;
+        _hintCourriel(etat);
+        try { sessionStorage.setItem('fzCourrielInvite', 'vu'); } catch { /* rien */ }
+        // Comptes Google : l'adresse vient de Google, rien à demander.
+        if (etat.hasPassword === false || etat.email || etat.impersonatedBy) return;
+        if (document.documentElement.classList.contains('fzd-lock')) return;
+
+        if (etat.emailPending) {
+            const renvoyer = await fzModal({
+                title: 'Confirme ton courriel',
+                bodyHTML: `<p>Ouvre le lien envoyé à <strong>${fzDialog.escape(etat.emailPending)}</strong>.
+                    Sans adresse confirmée, un mot de passe oublié ne peut pas être réinitialisé.</p>`,
+                icon: 'mail',
+                align: 'start',
+                confirmLabel: 'Renvoyer le lien',
+                cancelLabel: 'Plus tard'
+            });
+            if (renvoyer) await renvoyerLienCourriel();
+            return;
+        }
+        await demanderCourriel(etat, {
+            titre: 'Ajoute ton courriel',
+            intro: 'Si tu oublies ton mot de passe, on t’enverra un lien pour en choisir un nouveau. Il ne sert qu’à ça et aux avis de sécurité. Personne d’autre ne le voit.',
+            annuler: 'Plus tard'
+        });
+    }, 1500);
+}
+
+/** Administration : un lien de mot de passe pour un membre sans courriel. */
+async function lienReinitialisationAdmin() {
+    document.getElementById('userDropdownMenu')?.classList.remove('show');
+    let resultat = null;
+    const ok = await fzModal({
+        title: 'Lien de mot de passe',
+        bodyHTML: `<p>Pour un membre qui a oublié son mot de passe et n’a pas de courriel confirmé.
+            Le lien vaut 24 heures et ne sert qu’une fois. Transmets-le-lui toi-même.</p>`,
+        confirmLabel: 'Créer le lien',
+        icon: 'lock',
+        align: 'start',
+        fields: [{ name: 'username', type: 'text', label: "Nom d'utilisateur du membre", autocomplete: 'off' }],
+        onSubmit: async (v) => {
+            try {
+                const res = await fetch(`${navbarBaseUrl()}/admin/lien-reinitialisation`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: v.username.trim() })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) return data.message || 'Création impossible.';
+                resultat = data;
+                return null;
+            } catch {
+                return 'Impossible de joindre le serveur.';
+            }
+        }
+    });
+    if (!ok || !resultat) return;
+    await fzCopy({
+        title: `Lien pour ${resultat.username}`,
+        message: 'Valide 24 heures, une seule fois. Envoie-le en privé.',
+        value: resultat.lien
     });
 }
 

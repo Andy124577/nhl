@@ -393,20 +393,20 @@
 
         function updatePasswordRequirements() {
             const password = document.getElementById("newPassword").value;
-            document.getElementById("req-length").classList.toggle("met", password.length >= 6);
-            document.getElementById("req-number").classList.toggle("met", /\d/.test(password));
+            document.getElementById("req-length").classList.toggle("met", password.length >= 8);
         }
 
         async function signup() {
             if (isSubmitting) return;
 
             const username = document.getElementById("newUsername").value.trim();
+            const email = document.getElementById("newEmail").value.trim();
             const password = document.getElementById("newPassword").value;
             const confirmPassword = document.getElementById("confirmPassword").value;
 
             hideMessages();
 
-            if (!username || !password || !confirmPassword) { showError("Veuillez remplir tous les champs."); return; }
+            if (!username || !email || !password || !confirmPassword) { showError("Veuillez remplir tous les champs."); return; }
             if (username.length < 3) { showError("Le nom d'utilisateur doit contenir au moins 3 caractères."); return; }
             if (username.length > 20) { showError("Le nom d'utilisateur ne peut pas dépasser 20 caractères."); return; }
             if (!/^[a-zA-Z0-9_]+$/.test(username)) { showError("Lettres, chiffres et underscores uniquement."); return; }
@@ -415,8 +415,8 @@
             if (typeof contientGrossierete === 'function' && contientGrossierete(username)) {
                 showError("Ce nom d'utilisateur contient un terme inapproprié. Choisissez-en un autre."); return;
             }
-            if (password.length < 6) { showError("Le mot de passe doit contenir au moins 6 caractères."); return; }
-            if (!/\d/.test(password)) { showError("Le mot de passe doit contenir au moins un chiffre."); return; }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { showError("Cette adresse courriel ne semble pas valide."); return; }
+            if (password.length < 8) { showError("Le mot de passe doit contenir au moins 8 caractères."); return; }
             if (password !== confirmPassword) { showError("Les mots de passe ne correspondent pas."); return; }
 
             isSubmitting = true;
@@ -431,7 +431,7 @@
                 const response = await fetch(`${BASE_URL}/signup`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ username, password }),
+                    body: JSON.stringify({ username, email, password }),
                     signal: controller.signal
                 });
                 clearTimeout(timeoutId);
@@ -440,8 +440,11 @@
                 if (response.ok) {
                     localStorage.setItem("isLoggedIn", "true");
                     localStorage.setItem("username", username);
-                    showSuccess("Compte créé ! Redirection…");
-                    setTimeout(() => { window.location.href = "index.html"; }, 500);
+                    // La fenêtre « Confirme ton courriel » attend la prochaine
+                    // visite : l'accueil ne la montre pas tout de suite.
+                    try { sessionStorage.setItem("fzCourrielInvite", "vu"); } catch { /* rien */ }
+                    showSuccess(`Compte créé ! Un lien de confirmation a été envoyé à ${email}.`);
+                    setTimeout(() => { window.location.href = "index.html"; }, 1600);
                 } else {
                     showError(result.message || "Erreur lors de l'inscription.");
                 }
@@ -598,7 +601,7 @@
 
         document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("newPassword").addEventListener("input", updatePasswordRequirements);
-            document.querySelectorAll("#newUsername, #newPassword, #confirmPassword").forEach(el => {
+            document.querySelectorAll("#newUsername, #newEmail, #newPassword, #confirmPassword").forEach(el => {
                 el.addEventListener("keydown", e => { if (e.key === "Enter") signup(); });
             });
             document.getElementById("googleUsername").addEventListener("keydown", e => {
@@ -651,11 +654,16 @@
                 </div>
 
                 <div class="form-group">
+                    <label class="form-label" for="newEmail">Courriel</label>
+                    <input class="form-input" type="email" id="newEmail" placeholder="toi@exemple.com" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+                    <span class="form-hint">Seulement pour récupérer ton compte et les avis de sécurité. Jamais montré aux autres.</span>
+                </div>
+
+                <div class="form-group">
                     <label class="form-label" for="newPassword">Mot de passe</label>
-                    <input class="form-input" type="password" id="newPassword" placeholder="Au moins 6 caractères" autocomplete="new-password" required>
+                    <input class="form-input" type="password" id="newPassword" placeholder="Au moins 8 caractères" autocomplete="new-password" required>
                     <div class="pw-requirements">
-                        <span class="pw-req" id="req-length">6 caractères min.</span>
-                        <span class="pw-req" id="req-number">1 chiffre</span>
+                        <span class="pw-req" id="req-length">8 caractères min.</span>
                     </div>
                 </div>
 

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Le lien porte un jeton : ne jamais le transmettre à un autre site. -->
+    <meta name="referrer" content="no-referrer">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="Icons/apple-touch-icon.png">
+    <title>Mot de passe oublié — Fantazy</title>
+    <link rel="stylesheet" href="auth.css?v=20261205">
+</head>
+<body>
+    <header class="auth-topbar">
+        <a href="index.html" class="auth-logo">
+            <img src="Icons/fantazy.png" alt="Fantazy">
+        </a>
+        <a href="login.html" class="auth-topbar-link">Retour à la <strong>connexion</strong></a>
+    </header>
+
+    <main class="auth-main">
+        <div class="auth-card">
+
+            <!-- 1. Demander un lien -->
+            <section id="etapeDemande">
+                <p class="card-eyebrow">Mot de passe oublié</p>
+                <h1 class="card-title">Recevoir un lien</h1>
+                <p class="card-subtitle">Entre ton courriel ou ton nom d'utilisateur. On envoie un lien à l'adresse confirmée de ton compte.</p>
+
+                <div id="erreurDemande" class="msg msg-error" role="alert"></div>
+
+                <form id="formDemande" novalidate>
+                    <div class="form-group">
+                        <label class="form-label" for="identifiant">Courriel ou nom d'utilisateur</label>
+                        <input class="form-input" type="text" id="identifiant" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+                    </div>
+                    <button type="submit" id="btnDemande" class="btn-submit">Envoyer le lien</button>
+                </form>
+                <p class="login-link">Tu te souviens ? <a href="login.html">Se connecter</a></p>
+            </section>
+
+            <!-- 2. Lien demandé : même message dans tous les cas -->
+            <section id="etapeEnvoye" class="state" hidden>
+                <div class="state-icon is-ok" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+                </div>
+                <h1 class="card-title">Regarde tes courriels</h1>
+                <p class="card-subtitle" id="texteEnvoye"></p>
+                <p class="form-hint" style="margin-bottom:18px">Pas de courriel confirmé sur ton compte ? Écris à l'administrateur de Fantazy : il peut te créer un lien.</p>
+                <a href="login.html" class="btn-quiet">Retour à la connexion</a>
+            </section>
+
+            <!-- 3. Choisir un nouveau mot de passe (lien ouvert) -->
+            <section id="etapeNouveau" hidden>
+                <p class="card-eyebrow">Nouveau mot de passe</p>
+                <h1 class="card-title">Choisis un mot de passe</h1>
+                <p class="card-subtitle" id="texteNouveau">Pour ton compte.</p>
+
+                <div id="erreurNouveau" class="msg msg-error" role="alert"></div>
+
+                <form id="formNouveau" novalidate>
+                    <!-- Le nom aide le gestionnaire de mots de passe à ranger le nouveau. -->
+                    <input type="text" id="nomCompte" autocomplete="username" hidden>
+                    <div class="form-group">
+                        <label class="form-label" for="nouveau">Nouveau mot de passe</label>
+                        <input class="form-input" type="password" id="nouveau" autocomplete="new-password" placeholder="Au moins 8 caractères" required>
+                        <div class="pw-requirements"><span class="pw-req" id="reqLongueur">8 caractères min.</span></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="confirmation">Confirmer</label>
+                        <input class="form-input" type="password" id="confirmation" autocomplete="new-password" placeholder="Répète le mot de passe" required>
+                    </div>
+                    <button type="submit" id="btnNouveau" class="btn-submit">Changer le mot de passe</button>
+                </form>
+            </section>
+
+            <!-- 4. Lien expiré ou déjà utilisé -->
+            <section id="etapeInvalide" class="state" hidden>
+                <div class="state-icon is-bad" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                </div>
+                <h1 class="card-title">Lien expiré</h1>
+                <p class="card-subtitle">Ce lien a déjà servi ou a plus d'une heure. Demandes-en un nouveau.</p>
+                <button type="button" class="btn-submit" onclick="afficher('etapeDemande')">Demander un nouveau lien</button>
+            </section>
+
+            <!-- 5. Terminé -->
+            <section id="etapeFini" class="state" hidden>
+                <div class="state-icon is-ok" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </div>
+                <h1 class="card-title">Mot de passe changé</h1>
+                <p class="card-subtitle">Tu es connecté. Tes autres appareils ont été déconnectés.</p>
+                <a href="index.html" class="btn-submit">Aller à l'accueil</a>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const ETAPES = ['etapeDemande', 'etapeEnvoye', 'etapeNouveau', 'etapeInvalide', 'etapeFini'];
+        function afficher(id) {
+            for (const e of ETAPES) document.getElementById(e).hidden = e !== id;
+            const champ = document.querySelector(`#${id} input:not([hidden])`);
+            if (champ) champ.focus();
+        }
+
+        // Le jeton arrive après « # » : il ne part jamais au serveur dans
+        // l'adresse, et on l'efface de la barre d'adresse et de l'historique.
+        const jeton = new URLSearchParams(location.hash.slice(1)).get('jeton') || '';
+        if (jeton) {
+            history.replaceState(null, '', location.pathname);
+            document.getElementById('etapeDemande').hidden = true;
+        }
+
+        async function poster(route, corps) {
+            const controleur = new AbortController();
+            const minuterie = setTimeout(() => controleur.abort(), 15000);
+            try {
+                const reponse = await fetch(route, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(corps),
+                    signal: controleur.signal
+                });
+                const donnees = await reponse.json().catch(() => ({}));
+                return { ok: reponse.ok, donnees };
+            } catch {
+                return { ok: false, donnees: { message: navigator.onLine ? 'Impossible de joindre le serveur. Réessaie.' : 'Pas de connexion internet.' } };
+            } finally {
+                clearTimeout(minuterie);
+            }
+        }
+
+        function erreur(id, texte) {
+            const el = document.getElementById(id);
+            el.textContent = texte || '';
+            el.style.display = texte ? 'block' : 'none';
+        }
+
+        function occupe(bouton, enCours, libelle) {
+            bouton.disabled = enCours;
+            bouton.innerHTML = enCours ? '<span class="btn-spinner"></span>Un instant…' : libelle;
+        }
+
+        document.getElementById('formDemande').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const identifiant = document.getElementById('identifiant').value.trim();
+            erreur('erreurDemande', '');
+            if (!identifiant) { erreur('erreurDemande', "Entre ton courriel ou ton nom d'utilisateur."); return; }
+            const bouton = document.getElementById('btnDemande');
+            occupe(bouton, true);
+            const { ok, donnees } = await poster('/account/mot-de-passe-oublie', { identifiant });
+            occupe(bouton, false, 'Envoyer le lien');
+            if (!ok) { erreur('erreurDemande', donnees.message || 'Demande impossible.'); return; }
+            document.getElementById('texteEnvoye').textContent = donnees.message;
+            afficher('etapeEnvoye');
+        });
+
+        const champNouveau = document.getElementById('nouveau');
+        champNouveau.addEventListener('input', () => {
+            document.getElementById('reqLongueur').classList.toggle('met', champNouveau.value.length >= 8);
+        });
+
+        document.getElementById('formNouveau').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const password = champNouveau.value;
+            erreur('erreurNouveau', '');
+            if (password.length < 8) { erreur('erreurNouveau', 'Le mot de passe doit contenir au moins 8 caractères.'); return; }
+            if (password !== document.getElementById('confirmation').value) {
+                erreur('erreurNouveau', 'Les deux mots de passe ne correspondent pas.'); return;
+            }
+            const bouton = document.getElementById('btnNouveau');
+            occupe(bouton, true);
+            const { ok, donnees } = await poster('/account/reinitialiser', { jeton, password });
+            occupe(bouton, false, 'Changer le mot de passe');
+            if (!ok) {
+                if (donnees.code === 'lien_invalide') afficher('etapeInvalide');
+                else erreur('erreurNouveau', donnees.message || 'Changement impossible.');
+                return;
+            }
+            try {
+                localStorage.setItem('isLoggedIn', 'true');
+                localStorage.setItem('username', donnees.username);
+                localStorage.setItem('avatarUrl', donnees.avatarUrl || '');
+                if (donnees.isAdmin) localStorage.setItem('isAdmin', 'true'); else localStorage.removeItem('isAdmin');
+            } catch { /* stockage bloqué : la session serveur suffit */ }
+            afficher('etapeFini');
+        });
+
+        (async () => {
+            if (!jeton) { afficher('etapeDemande'); return; }
+            const { ok, donnees } = await poster('/account/reinitialiser/etat', { jeton });
+            if (!ok || !donnees.valide) { afficher('etapeInvalide'); return; }
+            document.getElementById('texteNouveau').textContent = `Pour le compte « ${donnees.username} ». Tes autres appareils seront déconnectés.`;
+            document.getElementById('nomCompte').value = donnees.username;
+            afficher('etapeNouveau');
+        })();
+    </script>
+</body>
+</html>

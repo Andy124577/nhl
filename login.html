@@ -302,6 +302,14 @@
         .btn-google.is-loading { opacity: 0.7; pointer-events: none; }
         .btn-google svg { width: 18px; height: 18px; flex: none; }
 
+        .label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+        .forgot-link {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--primary-text);
+            text-decoration: none;
+        }
+        .forgot-link:hover { text-decoration: underline; }
         .signup-link {
             text-align: center;
             margin-top: 24px;
@@ -497,7 +505,10 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label" for="password">Mot de passe</label>
+                <div class="label-row">
+                    <label class="form-label" for="password">Mot de passe</label>
+                    <a class="forgot-link" href="motdepasse.html">Mot de passe oublié ?</a>
+                </div>
                 <input class="form-input" type="password" id="password" placeholder="Votre mot de passe" autocomplete="current-password" required>
             </div>
 

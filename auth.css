@@ -1,0 +1,418 @@
+/* Pages de compte sans barre de navigation : mot de passe oublié (motdepasse.html)
+   et confirmation du courriel (courriel.html). Mêmes valeurs que signup.html et
+   login.html, qui gardent leurs styles en ligne. */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        /* Page sombre seulement (pas de theme.js ici) : les valeurs sombres
+           d'index.css — échelle d'Apple et rouge signal. La carte est le
+           matériau translucide d'Apple, posé sur un flou de 20px. */
+        :root {
+            --bg: #000000;
+            --card: rgba(28,28,30,0.72);
+            --border: #38383A;
+            --primary: #E62030;
+            --primary-deep: #C41A28;
+            --primary-rgb: 230, 32, 48;
+            --primary-text: #FF5C66;
+            --on-primary: #FFFFFF;
+            --danger: var(--primary-text);
+            --text: #F5F5F7;
+            --text-muted: #A1A1A6;
+            --text-hint: #6E6E73;
+            --input-bg: #2C2C2E;
+            --input-border: #636366;
+            --input-focus: rgba(var(--primary-rgb),0.4);
+            --success: #30D158;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            pointer-events: none;
+            z-index: 0;
+        }
+        body::before {
+            width: 500px; height: 500px;
+            background: rgba(var(--primary-rgb),0.08);
+            top: -100px; right: -100px;
+        }
+        body::after {
+            width: 400px; height: 400px;
+            background: rgba(var(--primary-rgb),0.08);
+            bottom: -80px; left: -80px;
+        }
+
+        /* ── Minimal top bar ── */
+        .auth-topbar {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 32px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(22,22,23,0.8);
+            backdrop-filter: blur(12px);
+        }
+
+        .auth-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            transition: opacity 0.2s;
+        }
+        .auth-logo:hover { opacity: 0.8; }
+        .auth-logo img { height: 32px; width: auto; }
+        .auth-logo span {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text);
+            letter-spacing: 0.5px;
+        }
+
+        .auth-topbar-link {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .auth-topbar-link:hover { color: var(--primary-text); }
+        .auth-topbar-link strong { color: var(--primary-text); }
+
+        /* ── Main content ── */
+        .auth-main {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 16px;
+        }
+
+        /* ── Card ── */
+        .auth-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 44px 40px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 24px 64px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+            animation: cardIn 0.4s cubic-bezier(0.16,1,0.3,1);
+        }
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-eyebrow {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--primary-text);
+            margin-bottom: 8px;
+        }
+
+        .card-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.2;
+            margin-bottom: 8px;
+        }
+
+        .card-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 32px;
+            line-height: 1.5;
+        }
+
+        /* ── Form ── */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            letter-spacing: 0.3px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+            outline: none;
+        }
+        .form-input::placeholder { color: var(--text-hint); }
+        .form-input:hover { border-color: var(--text-muted); }
+        .form-input:focus {
+            border-color: var(--primary);
+            background: rgba(var(--primary-rgb),0.05);
+            box-shadow: 0 0 0 3px var(--input-focus);
+        }
+
+        /* ── Password requirements ── */
+        .pw-requirements {
+            display: flex;
+            gap: 12px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+        .pw-req {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            transition: color 0.2s;
+        }
+        .pw-req::before {
+            content: '○';
+            font-size: 0.7rem;
+        }
+        .pw-req.met {
+            color: var(--success);
+        }
+        .pw-req.met::before {
+            content: '✓';
+        }
+
+        /* ── Messages ── */
+        .msg {
+            display: none;
+            font-size: 0.875rem;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+        .msg-error {
+            background: rgba(var(--primary-rgb),0.12);
+            border: 1px solid rgba(var(--primary-rgb),0.35);
+            color: var(--danger);
+        }
+        .msg-success {
+            background: rgba(48,209,88,0.12);
+            border: 1px solid rgba(48,209,88,0.35);
+            color: var(--success);
+        }
+
+        /* ── Submit button ── */
+        .btn-submit {
+            width: 100%;
+            padding: 13px;
+            margin-top: 8px;
+            /* Action principale : l'aplat rouge (--primary), libellé blanc
+               (--on-primary, 4,55:1), comme partout ailleurs sur le site. */
+            background: var(--primary);
+            color: var(--on-primary);
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+            letter-spacing: 0.3px;
+        }
+        .btn-submit:hover:not(:disabled) {
+            transform: translateY(-2px);
+            /* Glow is the hover/live signal, not a rest-state halo — matches
+               how every other primary button on the site treats it. */
+            box-shadow: 0 8px 24px rgba(var(--primary-rgb),0.4);
+            background: var(--primary-deep);
+        }
+        .btn-submit:active:not(:disabled) { transform: translateY(0); }
+        .btn-submit:disabled {
+            background: #2C2C2E;
+            color: var(--text-muted);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-spinner {
+            display: inline-block;
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 24px 0 0;
+            color: var(--text-muted);
+            font-size: 0.82rem;
+        }
+        .divider::before, .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .divider-top { margin: 20px 0; }
+
+        /* ── Google ── thème sombre des consignes de marque Google : fond
+           #131314, contour #8E918F, logo « G » en couleurs d'origine. */
+        .btn-google {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 12px;
+            background: #131314;
+            color: #e3e3e3;
+            border: 1px solid #8e918f;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            font-family: inherit;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+        }
+        .btn-google:hover { background: #1e1e21; border-color: #b4b7b5; }
+        .btn-google:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--input-focus); }
+        .btn-google.is-loading { opacity: 0.7; pointer-events: none; }
+        .btn-google svg { width: 18px; height: 18px; flex: none; }
+
+        .card-subtitle strong { color: var(--text); font-weight: 600; }
+
+        .form-hint {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        /* Bascule entre « nouveau compte » et « lier un compte existant ». */
+        .switch-note {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+        }
+        .link-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            font: inherit;
+            color: var(--primary-text);
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .link-btn:hover { text-decoration: underline; }
+        .link-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 2px; }
+
+        .login-link {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .login-link a {
+            color: var(--primary-text);
+            text-decoration: none;
+            font-weight: 600;
+            transition: opacity 0.2s;
+        }
+        .login-link a:hover { opacity: 0.8; text-decoration: underline; }
+
+        .consent-note {
+            text-align: center;
+            margin-top: 14px;
+            font-size: 0.78rem;
+            line-height: 1.55;
+            color: var(--text-muted);
+        }
+        .consent-note a {
+            color: var(--text-muted);
+            text-decoration: underline;
+            font-weight: 600;
+        }
+        .consent-note a:hover { color: var(--primary-text); }
+
+        @media (max-width: 480px) {
+            .auth-topbar { padding: 14px 20px; }
+            .auth-card { padding: 32px 24px; border-radius: 16px; }
+            .card-title { font-size: 1.5rem; }
+        }
+
+/* ── Ajouts des pages de compte ── */
+.label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.text-link {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--primary-text);
+    text-decoration: none;
+}
+.text-link:hover { text-decoration: underline; }
+.state {
+    text-align: center;
+}
+.state-icon {
+    width: 52px; height: 52px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+}
+.state-icon svg { width: 24px; height: 24px; }
+.state-icon.is-ok { background: rgba(48,209,88,0.14); color: var(--success); }
+.state-icon.is-bad { background: rgba(var(--primary-rgb),0.14); color: var(--primary-text); }
+.state .card-subtitle { margin-bottom: 24px; }
+/* Action secondaire : gris plein (pas de bouton blanc). */
+.btn-quiet {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-top: 10px;
+    background: #262A29;
+    color: var(--text);
+    border: none;
+    border-radius: 10px;
+    font: 600 0.95rem/1.2 inherit;
+    font-family: inherit;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+.btn-quiet:hover { background: #303433; }
+a.btn-submit { display: block; text-align: center; text-decoration: none; }

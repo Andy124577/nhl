@@ -154,6 +154,7 @@ html.fzd-lock { overflow: hidden; }
 }
 .fzd-body p { margin: 0 0 10px; }
 .fzd-body p:last-child { margin-bottom: 0; }
+.fzd-body .fzd-muted { font-size: 0.85em; opacity: 0.72; }
 .fzd-body strong { color: var(--text-main, #F5F5F7); font-weight: 700; }
 .fzd-body ul { margin: 0 0 10px; padding-left: 20px; text-align: left; }
 .fzd-body li { margin-bottom: 6px; }

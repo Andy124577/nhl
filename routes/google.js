@@ -25,6 +25,7 @@ const session = require('../lib/session.js');
 const { contientGrossierete } = require('../profanity.js');
 const { ECHEC_CONNEXION } = require('./identity.js');
 const { refuserTropDeTentatives } = require('../lib/limiteTentatives.js');
+const { normaliserCourriel, erreurCourriel } = require('../lib/courriel.js');
 
 const ATTENTE_EXPIREE = "Votre connexion Google a expiré. Recommencez.";
 const NOM_GROSSIER = "Ce nom d'utilisateur contient un terme inapproprié. Choisissez-en un autre.";
@@ -75,6 +76,45 @@ function monter(app, ctx) {
     }
 
     const nomPris = async (nom) => !!(await identite.lireCompte(nom));
+
+    /** L'adresse que Google garantit, en minuscules ; '' s'il ne la garantit pas. */
+    function courrielVerifie(profil) {
+        const email = normaliserCourriel(profil && profil.email);
+        return profil && profil.emailVerifie && email && !erreurCourriel(email) ? email : '';
+    }
+
+    /**
+     * Garde l'adresse vérifiée par Google sur un compte qui n'en a pas encore
+     * (les comptes Google ouverts avant la migration 0013). Silencieux : si
+     * un autre compte la porte déjà, rien ne change.
+     */
+    async function completerCourriel(compte, profil) {
+        const email = courrielVerifie(profil);
+        if (!email || !identite.courriels || compte.email) return;
+        try {
+            const { magasin, idDe } = identite.courriels;
+            const id = compte.id != null ? idDe(compte) : await identite.identifiantDe(compte.username);
+            if (await magasin.poserVerifieSiLibre(id, email)) {
+                logger.log(`✉️ Courriel Google gardé : ${compte.username}`);
+            }
+        } catch (erreur) {
+            logger.error('Courriel Google non gardé :', erreur.message);
+        }
+    }
+
+    /**
+     * Un compte à mot de passe dont l'adresse CONFIRMÉE est celle que Google
+     * garantit : c'est la même personne des deux côtés. Google s'y rattache
+     * au lieu d'ouvrir un second compte vide. Jamais si l'adresse n'est
+     * confirmée que d'un côté : taper l'adresse de quelqu'un ne doit pas
+     * ouvrir son compte, ni l'inverse.
+     */
+    async function compteParCourrielConfirme(profil) {
+        const email = courrielVerifie(profil);
+        if (!email || !identite.courriels) return null;
+        const compte = await identite.courriels.magasin.compteParCourriel(email);
+        return compte && !compte.googleSub ? compte : null;
+    }
 
     async function connecter(req, res, compte) {
         await auth.ouvrirSession(res, {
@@ -158,8 +198,30 @@ function monter(app, ctx) {
                 return echec('erreur');
             }
 
-            const compte = await compteGoogle(profil.sub);
+            let compte = await compteGoogle(profil.sub);
+            if (!compte) {
+                const parCourriel = await compteParCourrielConfirme(profil);
+                if (parCourriel) {
+                    const lie = usePostgres
+                        ? await db.linkGoogleAccount(parCourriel.username, profil.sub)
+                        : await (async () => {
+                            const utilisateurs = await chargerUtilisateurs();
+                            const ligne = utilisateurs.find(u => u.username === parCourriel.username);
+                            if (!ligne || ligne.googleSub) return false;
+                            ligne.googleSub = profil.sub;
+                            await sauvegarderUtilisateurs(utilisateurs);
+                            return true;
+                        })();
+                    if (lie) {
+                        compte = parCourriel;
+                        logger.log(`🔗 Google lié par courriel confirmé : ${compte.username}`);
+                        identite.courriels.service.envoyer(parCourriel.email, 'googleLie', { username: compte.username })
+                            .catch(() => {});
+                    }
+                }
+            }
             if (compte) {
+                await completerCourriel(compte, profil);
                 await connecter(req, res, compte);
                 ajouterCookie(res, effacer(google.COOKIE_ETAT));
                 logger.log(`✅ Connexion Google : ${compte.username}`);
@@ -212,11 +274,20 @@ function monter(app, ctx) {
                 if (await nomPris(username)) return res.status(409).json({ message: NOM_PRIS });
 
                 // Pas de mot de passe : ce compte ne s'ouvre que par Google.
+                // L'adresse vérifiée par Google devient celle du compte, sauf
+                // si un autre compte l'a déjà confirmée.
+                let email = courrielVerifie(profil) || null;
+                if (email && identite.courriels && await identite.courriels.magasin.compteParCourriel(email)) email = null;
                 if (usePostgres) {
-                    await db.createUser(username, null, false, profil.sub);
+                    try {
+                        await db.createUser(username, null, false, profil.sub, { email });
+                    } catch (erreur) {
+                        if (erreur && erreur.code !== 'courriel_pris') throw erreur;
+                        await db.createUser(username, null, false, profil.sub);
+                    }
                 } else {
                     const utilisateurs = await chargerUtilisateurs();
-                    utilisateurs.push({ username, password: null, isAdmin: false, googleSub: profil.sub });
+                    utilisateurs.push({ username, password: null, isAdmin: false, googleSub: profil.sub, email });
                     await sauvegarderUtilisateurs(utilisateurs);
                 }
                 compte = { username, isAdmin: false, avatarUrl: '' };
@@ -275,6 +346,7 @@ function monter(app, ctx) {
                 await sauvegarderUtilisateurs(utilisateurs);
             }
 
+            await completerCourriel(compte, profil);
             await connecter(req, res, compte);
             ajouterCookie(res, effacer(google.COOKIE_ATTENTE));
             logger.log(`🔗 Compte lié à Google : ${compte.username}`);

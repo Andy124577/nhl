@@ -355,17 +355,22 @@ async function getAllUsers() {
 
 function compteDepuisLigne(row) {
     return {
+        id: row.id,
         username: row.username,
         password: row.password,
         isAdmin: row.is_admin,
         avatarUrl: row.avatar_url || '',
-        googleSub: row.google_sub || null
+        googleSub: row.google_sub || null,
+        email: row.email || null,
+        emailPending: row.email_pending || null
     };
 }
 
+const COLONNES_COMPTE = 'id, username, password, is_admin, avatar_url, google_sub, email, email_pending';
+
 async function getUserByUsername(username) {
     const result = await pool.query(
-        'SELECT username, password, is_admin, avatar_url, google_sub FROM users WHERE username = $1',
+        `SELECT ${COLONNES_COMPTE} FROM users WHERE username = $1`,
         [username]
     );
     return result.rows.length === 0 ? null : compteDepuisLigne(result.rows[0]);
@@ -374,7 +379,7 @@ async function getUserByUsername(username) {
 /** Le compte rattaché à un identifiant Google (`sub`), ou null. */
 async function getUserByGoogleSub(googleSub) {
     const result = await pool.query(
-        'SELECT username, password, is_admin, avatar_url, google_sub FROM users WHERE google_sub = $1',
+        `SELECT ${COLONNES_COMPTE} FROM users WHERE google_sub = $1`,
         [googleSub]
     );
     return result.rows.length === 0 ? null : compteDepuisLigne(result.rows[0]);
@@ -407,6 +412,133 @@ async function updateUserPassword(username, hashedPassword) {
         [username, hashedPassword]
     );
     return result.rowCount > 0;
+}
+
+// =============================================
+// COURRIELS ET LIENS À USAGE UNIQUE (0013_courriels.sql)
+// =============================================
+
+/** Le compte dont l'adresse CONFIRMÉE est celle-ci (déjà en minuscules), ou null. */
+async function getUserByEmail(email) {
+    const result = await pool.query(`SELECT ${COLONNES_COMPTE} FROM users WHERE email = $1`, [email]);
+    return result.rows.length === 0 ? null : compteDepuisLigne(result.rows[0]);
+}
+
+/** Pose (ou retire, avec null) l'adresse en attente de confirmation. */
+async function setPendingEmail(userId, email) {
+    await pool.query('UPDATE users SET email_pending = $2 WHERE id = $1', [userId, email]);
+}
+
+/**
+ * L'adresse est confirmée : elle devient celle du compte. Renvoie l'ancienne
+ * adresse confirmée (pour la prévenir), ou null. L'index unique lance 23505
+ * si un autre compte l'a confirmée entre-temps.
+ */
+async function confirmEmail(userId, email) {
+    const result = await pool.query(
+        `WITH avant AS (SELECT email FROM users WHERE id = $1)
+         UPDATE users SET email = $2, email_verified_at = NOW(),
+                email_pending = CASE WHEN email_pending = $2 THEN NULL ELSE email_pending END
+          WHERE id = $1
+          RETURNING (SELECT email FROM avant) AS ancien`,
+        [userId, email]
+    );
+    return result.rowCount > 0 ? { ancien: result.rows[0].ancien || null } : null;
+}
+
+/**
+ * Adresse déjà vérifiée ailleurs (Google) : posée seulement si le compte n'en
+ * a pas et qu'aucun autre ne la porte. Renvoie true si elle a été posée.
+ */
+async function setVerifiedEmailIfFree(userId, email) {
+    const result = await pool.query(
+        `UPDATE users SET email = $2, email_verified_at = NOW(),
+                email_pending = CASE WHEN email_pending = $2 THEN NULL ELSE email_pending END
+          WHERE id = $1 AND email IS NULL
+            AND NOT EXISTS (SELECT 1 FROM users WHERE email = $2)
+          RETURNING id`,
+        [userId, email]
+    );
+    return result.rowCount > 0;
+}
+
+/**
+ * Un nouveau lien. Les liens encore valables du même compte et du même but
+ * sont effacés : seul le dernier envoyé fonctionne.
+ */
+async function createAccountToken(userId, purpose, tokenHash, email, expiresAt) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        await client.query('DELETE FROM account_tokens WHERE user_id = $1 AND purpose = $2', [userId, purpose]);
+        await client.query(
+            `INSERT INTO account_tokens (user_id, purpose, token_hash, email, expires_at)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [userId, purpose, tokenHash, email, expiresAt]
+        );
+        await client.query('COMMIT');
+    } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
+    } finally {
+        client.release();
+    }
+}
+
+function jetonDepuisLigne(row) {
+    return {
+        userId: row.user_id,
+        email: row.email || null,
+        username: row.username,
+        password: row.password,
+        isAdmin: !!row.is_admin,
+        avatarUrl: row.avatar_url || '',
+        emailCompte: row.compte_email || null,
+        emailPending: row.email_pending || null
+    };
+}
+
+const SELECT_JETON = `SELECT t.user_id, t.email, u.username, u.password, u.is_admin, u.avatar_url,
+                             u.email AS compte_email, u.email_pending
+                        FROM account_tokens t JOIN users u ON u.id = t.user_id`;
+
+/** Le lien encore valable, sans le consommer (pour afficher le formulaire). */
+async function peekAccountToken(purpose, tokenHash) {
+    const result = await pool.query(
+        `${SELECT_JETON} WHERE t.purpose = $1 AND t.token_hash = $2
+            AND t.used_at IS NULL AND t.expires_at > NOW()`,
+        [purpose, tokenHash]
+    );
+    return result.rows.length === 0 ? null : jetonDepuisLigne(result.rows[0]);
+}
+
+/** Consomme le lien : une seule requête gagne, même en double clic. */
+async function consumeAccountToken(purpose, tokenHash) {
+    const result = await pool.query(
+        `WITH pris AS (
+            UPDATE account_tokens SET used_at = NOW()
+             WHERE purpose = $1 AND token_hash = $2 AND used_at IS NULL AND expires_at > NOW()
+             RETURNING user_id, email
+         )
+         SELECT p.user_id, p.email, u.username, u.password, u.is_admin, u.avatar_url,
+                u.email AS compte_email, u.email_pending
+           FROM pris p JOIN users u ON u.id = p.user_id`,
+        [purpose, tokenHash]
+    );
+    return result.rows.length === 0 ? null : jetonDepuisLigne(result.rows[0]);
+}
+
+async function deleteAccountTokens(userId, purpose) {
+    await pool.query('DELETE FROM account_tokens WHERE user_id = $1 AND purpose = $2', [userId, purpose]);
+}
+
+/** Ménage : liens utilisés ou expirés depuis plus d'un jour. */
+async function purgeAccountTokens() {
+    const result = await pool.query(
+        `DELETE FROM account_tokens
+          WHERE expires_at < NOW() - INTERVAL '1 day' OR used_at < NOW() - INTERVAL '1 day'`
+    );
+    return result.rowCount;
 }
 
 /** `verifiee` : l'analyse automatique a-t-elle regardé la photo ? */
@@ -491,17 +623,29 @@ async function existingPhotoIds(ids) {
     return result.rows.map(row => row.id);
 }
 
-async function createUser(username, hashedPassword, isAdmin = false, googleSub = null) {
+/**
+ * `courriel` : { email } pour une adresse déjà vérifiée (Google), ou
+ * { emailPending } pour une adresse tapée qui attend son lien.
+ */
+async function createUser(username, hashedPassword, isAdmin = false, googleSub = null, courriel = {}) {
+    const email = (courriel && courriel.email) || null;
+    const emailPending = (courriel && courriel.emailPending) || null;
     try {
         const result = await pool.query(
-            'INSERT INTO users (username, password, is_admin, google_sub) VALUES ($1, $2, $3, $4) RETURNING username, is_admin',
-            [username, hashedPassword, isAdmin, googleSub]
+            `INSERT INTO users (username, password, is_admin, google_sub, email, email_verified_at, email_pending)
+             VALUES ($1, $2, $3, $4, $5, CASE WHEN $5::text IS NULL THEN NULL ELSE NOW() END, $6)
+             RETURNING id, username, is_admin`,
+            [username, hashedPassword, isAdmin, googleSub, email, emailPending]
         );
         return {
+            id: result.rows[0].id,
             username: result.rows[0].username,
             isAdmin: result.rows[0].is_admin
         };
     } catch (error) {
+        if (error.code === '23505' && /email/.test(error.constraint || error.detail || '')) {
+            throw Object.assign(new Error('Email already exists'), { code: 'courriel_pris' });
+        }
         if (error.code === '23505') { // Unique violation
             throw new Error('Username already exists');
         }
@@ -1737,6 +1881,15 @@ module.exports = {
     // Users
     getAllUsers,
     getUserByUsername,
+    getUserByEmail,
+    setPendingEmail,
+    confirmEmail,
+    setVerifiedEmailIfFree,
+    createAccountToken,
+    peekAccountToken,
+    consumeAccountToken,
+    deleteAccountTokens,
+    purgeAccountTokens,
     getUserByGoogleSub,
     linkGoogleAccount,
     createUser,
