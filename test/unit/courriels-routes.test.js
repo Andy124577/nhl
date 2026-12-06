@@ -258,3 +258,33 @@ test('lib/courriel : normaliser, valider, masquer, jetons', () => {
     assert.equal(courrielLib.empreinteJetonLien(jeton), empreinte);
     assert.equal(courrielLib.jetonRecu('../../x'), '');
 });
+
+// ───────────────────────── Connexion par courriel ─────────────────────────
+
+test('connexion avec le courriel confirmé, quelle que soit la casse', async () => {
+    const h = await banc();
+    const res = await h.appeler('POST', '/login', { body: { username: ' Alice@Exemple.com ', password: MOT_DE_PASSE } });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.username, 'alice', 'la page range le vrai nom, pas le courriel');
+});
+
+test("une adresse seulement en attente n'ouvre pas le compte, et le refus est le même qu'ailleurs", async () => {
+    const h = await banc();
+    h.fiche('bob').emailPending = 'bob@exemple.com';
+    const enAttente = await h.appeler('POST', '/login', { body: { username: 'bob@exemple.com', password: MOT_DE_PASSE } });
+    const inconnue = await h.appeler('POST', '/login', { body: { username: 'personne@exemple.com', password: MOT_DE_PASSE } });
+    const mauvais = await h.appeler('POST', '/login', { body: { username: 'alice@exemple.com', password: 'mauvais-mdp' } });
+    assert.equal(enAttente.statusCode, 401);
+    assert.deepEqual(enAttente.body, inconnue.body);
+    assert.deepEqual(inconnue.body, mauvais.body);
+});
+
+test('alterner nom et courriel ne donne pas plus d’essais', async () => {
+    const h = await banc();
+    for (let i = 0; i < 6; i++) {
+        const qui = i % 2 ? 'alice' : 'alice@exemple.com';
+        await h.appeler('POST', '/login', { body: { username: qui, password: 'faux-mdp' }, headers: { 'cf-connecting-ip': `10.1.0.${i}` } });
+    }
+    const res = await h.appeler('POST', '/login', { body: { username: 'alice', password: MOT_DE_PASSE }, headers: { 'cf-connecting-ip': '10.1.0.99' } });
+    assert.equal(res.statusCode, 429);
+});

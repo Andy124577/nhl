@@ -361,7 +361,7 @@
             hideMessages();
 
             if (!username || !password) { showError("Veuillez remplir tous les champs."); return; }
-            if (username.length < 3) { showError("Le nom d'utilisateur doit contenir au moins 3 caractères."); return; }
+            if (username.length < 3) { showError("Entre ton nom d'utilisateur ou ton courriel."); return; }
             if (password.length < 4) { showError("Le mot de passe doit contenir au moins 4 caractères."); return; }
 
             isSubmitting = true;
@@ -389,7 +389,7 @@
                     localStorage.setItem("isLoggedIn", "true");
                     localStorage.setItem("username", result.username || username);
                     localStorage.setItem("avatarUrl", result.avatarUrl || '');
-                    if (isAdminLogin) localStorage.setItem("isAdmin", "true");
+                    if (result.isAdmin || isAdminLogin) localStorage.setItem("isAdmin", "true");
                     showSuccess("Connexion réussie ! Redirection…");
                     setTimeout(() => { window.location.href = "index.html"; }, 500);
                 } else {
@@ -500,8 +500,8 @@
             </div>
 
             <div class="form-group">
-                <label class="form-label" for="username">Nom d'utilisateur</label>
-                <input class="form-input" type="text" id="username" placeholder="Votre nom d'utilisateur" autocomplete="username" required>
+                <label class="form-label" for="username">Nom d'utilisateur ou courriel</label>
+                <input class="form-input" type="text" id="username" placeholder="Ton nom d'utilisateur ou ton courriel" autocomplete="username" autocapitalize="off" spellcheck="false" required>
             </div>
 
             <div class="form-group">

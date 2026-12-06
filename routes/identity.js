@@ -41,7 +41,7 @@ const REPONSE_OUBLI = "Si un compte correspond, un courriel vient d'être envoy�
  * Réponse volontairement identique pour « compte inconnu » et « mot de passe
  * incorrect ». Distinguer les deux dit à un inconnu quels noms existent.
  */
-const ECHEC_CONNEXION = "Nom d'utilisateur ou mot de passe incorrect.";
+const ECHEC_CONNEXION = "Identifiant ou mot de passe incorrect.";
 
 /** Coût bcrypt des empreintes de comptes. */
 const TOURS_BCRYPT = 10;
@@ -100,13 +100,33 @@ function monter(app, ctx) {
     }
 
     /**
+     * Le nom d'utilisateur derrière ce qui a été tapé. Un courriel inconnu
+     * est rendu tel quel (en minuscules) : il échouera comme un nom inconnu,
+     * avec le même message et le même temps de réponse.
+     */
+    async function nomDepuisIdentifiant(identifiant) {
+        const brut = typeof identifiant === 'string' ? identifiant.trim() : '';
+        if (!brut.includes('@')) return brut;
+        const email = normaliserCourriel(brut);
+        if (erreurCourriel(email)) return email;
+        const compte = await magasinCourriels.compteParCourriel(email);
+        return compte ? compte.username : email;
+    }
+
+    /**
      * `verifier`, derrière le compteur de tentatives (lib/limiteTentatives.js).
      *
      * Renvoie { compte } — null si refusé — ou { attenteMs } quand il faut
      * patienter : la vérification n'a alors même pas lieu. Un appel sans nom
      * ou sans mot de passe n'est pas un essai et ne compte pas.
      */
-    async function verifierAvecLimite(req, username, password) {
+    async function verifierAvecLimite(req, identifiant, password) {
+        // On se connecte avec son nom d'utilisateur OU son courriel CONFIRMÉ.
+        // Une adresse seulement en attente n'ouvre rien : sinon, taper
+        // l'adresse de quelqu'un sur son propre compte suffirait à se faire
+        // passer pour lui ici. Le compteur suit le compte trouvé, pas ce qui
+        // a été tapé : alterner nom et courriel ne double pas les essais.
+        const username = await nomDepuisIdentifiant(identifiant);
         const qui = { compte: username, adresse: adresseDe(req) };
         const attenteMs = tentatives.attente('connexion', qui);
         if (attenteMs > 0) return { compte: null, attenteMs };
