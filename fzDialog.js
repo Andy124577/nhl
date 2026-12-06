@@ -40,6 +40,7 @@
         help:     SVG('<path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>', 2.6),
         offline:  SVG('<path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8M5 12.9a10 10 0 0 1 5.2-2.7M16.8 11.2a10 10 0 0 1 2.2 1.7M12 20h.01"/>'),
         trash:    SVG('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/>'),
+        mail:     SVG('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>'),
         lock:     SVG('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
         unlock:   SVG('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.8-1.2"/>'),
         link:     SVG('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
@@ -126,7 +127,7 @@
      *   (null = pas de bouton Annuler), danger, align ('center' | 'start'),
      *   wide, dismissible (Échap, clic à côté, croix — vrai par défaut),
      *   password / confirmation (champ à remplir), fields (plusieurs champs :
-     *   [{ name, type, label, autocomplete }]), copyValue (lien à copier),
+     *   [{ name, type ('text' | 'password' | 'email'), label, autocomplete, value }]), copyValue (lien à copier),
      *   onSubmit(valeur) -> message d'erreur ou rien : la fenêtre reste
      *   ouverte tant qu'il y a une erreur.
      *
@@ -168,8 +169,9 @@
                 <input type="text" class="fzd-input" autocomplete="off" autocapitalize="off"
                        spellcheck="false" placeholder="Votre nom d’utilisateur" aria-label="Nom d’utilisateur">` : '',
             champs.map(c => `
-                <input type="${c.type === 'password' ? 'password' : 'text'}" class="fzd-input"
+                <input type="${c.type === 'password' || c.type === 'email' ? c.type : 'text'}" class="fzd-input"
                        name="${echapper(c.name)}" autocomplete="${echapper(c.autocomplete || 'off')}"
+                       ${c.type === 'email' ? 'inputmode="email"' : ''} value="${echapper(c.value || '')}"
                        autocapitalize="off" spellcheck="false"
                        placeholder="${echapper(c.label || '')}" aria-label="${echapper(c.label || c.name)}">`).join(''),
             opts.copyValue != null ? `

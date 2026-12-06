@@ -31,9 +31,9 @@ test('la limite de 72 se compte en octets : 40 lettres accentuées sont refusée
 });
 
 test('un mot de passe trop court, courant ou égal au nom est refusé', () => {
-    assert.match(regles.erreurMotDePasse('k7!q'), /au moins 6/);
-    assert.match(regles.erreurMotDePasse('Bilbo42', { username: 'bilbo42' }), /nom d'utilisateur/);
-    for (const courant of ['123456', 'password', 'Azerty', 'HOCKEY', 'Canadiens', 'motdepasse', 'aaaaaaa', '9999999']) {
+    assert.match(regles.erreurMotDePasse('k7!q'), /au moins 8/);
+    assert.match(regles.erreurMotDePasse('Bilbo4242', { username: 'bilbo4242' }), /nom d'utilisateur/);
+    for (const courant of ['12345678', 'password', 'Azerty123', 'HOCKEY123', 'Canadiens', 'motdepasse', 'aaaaaaaa', '99999999']) {
         assert.match(regles.erreurMotDePasse(courant), /trop courant/, courant);
     }
     assert.equal(regles.erreurMotDePasse('Rondelle-Bleue-27'), null);

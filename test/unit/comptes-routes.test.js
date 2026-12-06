@@ -72,18 +72,18 @@ test('/signup refuse un nom porteur de HTML, même envoyé sans passer par le fo
 
 test('/signup refuse un mot de passe courant ou trop long en octets', async () => {
     const h = await banc();
-    let res = await h.appeler('POST', '/signup', { body: { username: 'nouveau', password: 'Hockey' } });
+    let res = await h.appeler('POST', '/signup', { body: { username: 'nouveau', email: 'n@exemple.com', password: 'Hockey123' } });
     assert.equal(res.statusCode, 400);
     assert.match(res.body.message, /trop courant/);
 
-    res = await h.appeler('POST', '/signup', { body: { username: 'nouveau', password: 'é'.repeat(40) } });
+    res = await h.appeler('POST', '/signup', { body: { username: 'nouveau', email: 'n@exemple.com', password: 'é'.repeat(40) } });
     assert.equal(res.statusCode, 400);
     assert.match(res.body.message, /72 octets/);
 });
 
 test('/signup crée le compte quand le nom et le mot de passe passent', async () => {
     const h = await banc();
-    const res = await h.appeler('POST', '/signup', { body: { username: 'nouveau_1', password: MOT_DE_PASSE } });
+    const res = await h.appeler('POST', '/signup', { body: { username: 'nouveau_1', email: 'n1@exemple.com', password: MOT_DE_PASSE } });
     assert.equal(res.statusCode, 200);
     const cree = h.utilisateurs().find(u => u.username === 'nouveau_1');
     assert.ok(cree && await bcrypt.compare(MOT_DE_PASSE, cree.password));
@@ -161,7 +161,7 @@ test('changer son mot de passe exige l actuel, et refuse un nouveau trop faible'
     assert.equal(res.statusCode, 401);
 
     res = await h.appeler('POST', '/account/password', {
-        body: { currentPassword: MOT_DE_PASSE, newPassword: '123456' }, auth: ALICE
+        body: { currentPassword: MOT_DE_PASSE, newPassword: '12345678' }, auth: ALICE
     });
     assert.equal(res.statusCode, 400);
     assert.match(res.body.message, /trop courant/);

@@ -55,7 +55,7 @@ test("l'adresse d'autorisation porte l'état, le défi et les portées OpenID", 
 
 test("le jeton d'identité : accepté quand émetteur, audience et expiration concordent", () => {
     const profil = google.lireJetonIdentite(jeton(), { clientId: CLIENT_ID, maintenant: MAINTENANT });
-    assert.deepEqual(profil, { sub: '1100220033', email: 'jean@example.com', nom: 'Jérôme Tremblay', prenom: 'Jérôme' });
+    assert.deepEqual(profil, { sub: '1100220033', email: 'jean@example.com', emailVerifie: false, nom: 'Jérôme Tremblay', prenom: 'Jérôme' });
 });
 
 test("le jeton d'identité : refusé pour un autre client, un autre émetteur, expiré, sans sub ou abîmé", () => {
@@ -277,7 +277,7 @@ test('créer : le compte naît sans mot de passe, rattaché à Google, et la ses
     });
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.username, 'Jerome_7');
-    assert.deepEqual(h.utilisateurs(), [{ username: 'Jerome_7', password: null, isAdmin: false, googleSub: '1100220033' }]);
+    assert.deepEqual(h.utilisateurs(), [{ username: 'Jerome_7', password: null, isAdmin: false, googleSub: '1100220033', email: null }]);
     assert.equal(h.sessions[0].username, 'Jerome_7');
     assert.equal(h.valeurCookie(res, google.COOKIE_ATTENTE), '', "l'attente est consommée");
 });
@@ -340,4 +340,51 @@ test('compte Google : la suppression se confirme par le nom du compte, et /sessi
     const res = await h.appeler('POST', '/account/delete', { auth, body: { confirmation: 'jerome' } });
     assert.equal(res.statusCode, 200);
     assert.equal(h.utilisateurs().length, 0);
+});
+
+// ───────────────────────── Courriel vérifié par Google ─────────────────────────
+
+const googleVerifie = () => ({
+    ok: true,
+    json: async () => ({ id_token: jeton({ exp: Math.floor(Date.now() / 1000) + 3600, email_verified: true, email: 'Jean@Example.com' }) })
+});
+
+async function retourGoogle(h) {
+    const { etatCookie, etat } = await aller(h);
+    return h.appeler('GET', `/auth/google/callback?state=${etat}&code=CODE`, { cookies: { [google.COOKIE_ETAT]: etatCookie } });
+}
+
+test('compte Google connu sans courriel : l’adresse vérifiée par Google est gardée', async () => {
+    const h = banc({ reponseGoogle: googleVerifie(), utilisateurs: [{ username: 'jerome', password: null, isAdmin: false, googleSub: '1100220033' }] });
+    await retourGoogle(h);
+    assert.equal(h.utilisateurs()[0].email, 'jean@example.com');
+});
+
+test('même adresse confirmée des deux côtés : Google se lie au compte à mot de passe', async () => {
+    const h = banc({ reponseGoogle: googleVerifie(), utilisateurs: [{ username: 'andy', password: 'x', isAdmin: false, email: 'jean@example.com' }] });
+    const res = await retourGoogle(h);
+    assert.equal(res.redirection, '/login.html?google=ok');
+    assert.equal(h.utilisateurs()[0].googleSub, '1100220033');
+    assert.equal(h.sessions[0].username, 'andy');
+});
+
+test('adresse seulement en attente : aucun rattachement automatique', async () => {
+    const h = banc({ reponseGoogle: googleVerifie(), utilisateurs: [{ username: 'andy', password: 'x', isAdmin: false, emailPending: 'jean@example.com' }] });
+    const res = await retourGoogle(h);
+    assert.equal(res.redirection, '/signup.html?google=nouveau');
+    assert.equal(h.utilisateurs()[0].googleSub, undefined);
+    assert.equal(h.sessions.length, 0);
+});
+
+test('adresse non vérifiée par Google : ni gardée, ni rattachée', async () => {
+    const h = banc({ utilisateurs: [{ username: 'andy', password: 'x', isAdmin: false, email: 'jean@example.com' }] });
+    const res = await retourGoogle(h);
+    assert.equal(res.redirection, '/signup.html?google=nouveau');
+});
+
+test('créer avec une adresse vérifiée : elle devient celle du compte', async () => {
+    const h = banc();
+    const attente = google.scellerAttente({ sub: '77', email: 'Neuf@Gmail.com', emailVerifie: true, nom: 'N', prenom: 'N' }, SECRET);
+    await h.appeler('POST', '/auth/google/creer', { cookies: { [google.COOKIE_ATTENTE]: attente }, body: { username: 'neuf_1' } });
+    assert.equal(h.utilisateurs()[0].email, 'neuf@gmail.com');
 });
