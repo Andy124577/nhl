@@ -302,6 +302,18 @@ function fzEquipeDuJoueur(poolData, noms) {
         el('careerStatsTable').dataset.season = season;
     }
 
+    /* La séquence de points (« 🔥 6 ») à côté de la position, comme dans Mon
+       équipe : la même liste (/point-streaks), lue une fois par onglet. */
+    function afficherSerie(playerId) {
+        if (typeof window.fzSeriesPoints !== 'function') return;
+        window.fzSeriesPoints().then(series => {
+            if (!active || String(activeId) !== String(playerId)) return;
+            const html = window.fzSerieHTML(series[playerId]);
+            const ligne = el('careerPlayerPosition');
+            if (html && ligne && !ligne.querySelector('.fz-serie')) ligne.insertAdjacentHTML('beforeend', html);
+        });
+    }
+
     function renderProfile(data, playerId) {
         active = data;
         const code = teamCode(data.currentTeam), team = teams[code] || data.currentTeam || 'Sans équipe NHL';
@@ -310,6 +322,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         for (const id of ['careerPlayerTeam', 'careerBannerTeam', 'careerPortraitTeam']) el(id).textContent = team;
         const role = data.isGoalie ? 'Gardien' : data.position === 'D' ? 'Défenseur' : 'Attaquant';
         el('careerPlayerPosition').textContent = `${role}   |   ${data.position || '—'}`;
+        if (!data.isGoalie) afficherSerie(playerId);
         const number = data.sweaterNumber ?? data.jerseyNumber;
         el('careerArtNumber').textContent = number ?? '';
         el('careerJerseyNumber').textContent = number != null ? `#${number}` : code;

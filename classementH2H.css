@@ -196,7 +196,7 @@ body.fz-classement .hf-toi {
     border-radius: 5px;
     background: var(--s-pick);
     color: var(--s-on-pick);
-    font: 800 10px/1.4 'Saira', system-ui, sans-serif;
+    font: 800 var(--fs-micro, 11px)/1.4 'Saira', system-ui, sans-serif;
     letter-spacing: .08em;
     text-transform: uppercase;
     vertical-align: 2px;
@@ -212,7 +212,7 @@ body.fz-classement .hf-pastilles i {
     border-radius: 4px;
     display: grid;
     place-items: center;
-    font: 800 10px/1 'Saira', system-ui, sans-serif;
+    font: 800 var(--fs-micro, 11px)/1 'Saira', system-ui, sans-serif;
     font-style: normal;
 }
 body.fz-classement .hf-pastilles i.is-w { background: var(--s-green-soft); color: var(--s-green); }
@@ -483,7 +483,7 @@ body.fz-classement .h2h-duels-barre .h2h-week-label {
 }
 body.fz-classement .h2h-duels-barre .h2h-week-status {
     padding: 2px 7px;
-    font-size: 10px;
+    font-size: var(--fs-micro, 11px);
     letter-spacing: .04em;
 }
 body.fz-classement .h2h-duels-barre .h2h-week-dates { margin-top: 1px; font-size: 12px; white-space: nowrap; }

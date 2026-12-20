@@ -823,16 +823,40 @@ function classementDePeriode(standings, periode, byDays) {
     return lignes;
 }
 
-/** « En tête », « −37 du 1er », « À égalité » ; '' tant que la période n'est pas lue. */
-function ecartDuPremier(ligne, tete, enAttente) {
-    if (enAttente) return '';
-    if (ligne.rang === 1) return 'En tête';
-    if (ligne.valeur === null || ligne.valeur === undefined || tete === null || tete === undefined) return '—';
-    const ecart = tete - ligne.valeur;
-    return ecart > 0 ? `−${fmtPeriodPts(ecart)} du 1<sup>er</sup>` : 'À égalité';
+/** « 1<sup>er</sup> », « 4<sup>e</sup> ». */
+function rangOrdinalHTML(rang) {
+    return rang === 1 ? '1<sup>er</sup>' : `${rang}<sup>e</sup>`;
 }
 
-function rangeeClassementHTML(ligne, ctx) {
+/**
+ * L'écart qui se rattrape : les points derrière l'équipe JUSTE AU-DESSUS
+ * (« −2 du 4e »), et pour le premier, son avance (« Mène par 3 »).
+ *
+ * Avant, chaque rangée disait son retard sur le premier : « −37 du 1er »
+ * décourage le 7e, alors que deux points le séparent peut-être du 6e. Les
+ * notes vidéo d'andy (2026-12-20, vidéo 6) le disent : c'est l'écart presque
+ * comblé qui fait revenir. '' tant que la période n'est pas lue.
+ */
+function ecartAuPrecedent(ligne, precedente, suivante, enAttente) {
+    if (enAttente) return { html: '', titre: '' };
+    const connue = l => l && l.valeur !== null && l.valeur !== undefined;
+    if (!precedente) {
+        if (!connue(ligne) || !connue(suivante)) return { html: 'En tête', titre: 'Premier du classement' };
+        const avance = ligne.valeur - suivante.valeur;
+        return avance > 0
+            ? { html: `Mène par ${fmtPeriodPts(avance)}`, titre: `${fmtPeriodPts(avance)} pt${avance >= 2 ? 's' : ''} devant le 2e` }
+            : { html: 'À égalité', titre: 'À égalité avec le 2e' };
+    }
+    if (!connue(ligne) || !connue(precedente)) return { html: '—', titre: '' };
+    const retard = precedente.valeur - ligne.valeur;
+    const rang = precedente.rang;
+    const rangTexte = rang === 1 ? '1er' : `${rang}e`;
+    return retard > 0
+        ? { html: `−${fmtPeriodPts(retard)} du ${rangOrdinalHTML(rang)}`, titre: `${fmtPeriodPts(retard)} pt${retard >= 2 ? 's' : ''} derrière le ${rangTexte}`, proche: retard <= 10 }
+        : { html: 'À égalité', titre: `À égalité avec le ${rangTexte}`, proche: true };
+}
+
+function rangeeClassementHTML(ligne, ctx, index = 0) {
     const s = ligne.s;
     const nom = getDisplayName(s.teamName, s.members);
     const estMoi = (s.members || []).includes(ctx.moi);
@@ -853,7 +877,7 @@ function rangeeClassementHTML(ligne, ctx) {
         .join('');
 
     const total = saison ? fmtPeriodPts(s.points) : (ctx.enAttente ? '·' : fmtPeriodPts(ligne.valeur));
-    const ecart = ecartDuPremier(ligne, ctx.tete, ctx.enAttente);
+    const ecart = ecartAuPrecedent(ligne, ctx.lignes ? ctx.lignes[index - 1] : null, ctx.lignes ? ctx.lignes[index + 1] : null, ctx.enAttente);
     const podium = ['', 'is-or', 'is-argent', 'is-bronze'][ligne.rang] || '';
     const logo = getTeamLogoHTML(s.nhlTeams, 42) || `<span class="st-avatar-fallback">${escapeHtmlText(initialsFromName(nom))}</span>`;
 
@@ -866,7 +890,7 @@ function rangeeClassementHTML(ligne, ctx) {
                 <span class="st-nom-ligne"><span class="st-nom" title="${escapeAttr(nom)}">${escapeHtmlText(nom)}</span>${estMoi ? '<span class="st-toi">Toi</span>' : ''}${evoHTML}</span>
                 <span class="st-chiffres">${chiffres}</span>
             </span>
-            <span class="st-total"><span class="st-total-v">${total}${saison ? soirHTML : ''}</span>${ecart ? `<span class="st-ecart${ligne.rang === 1 ? ' is-tete' : ''}">${ecart}</span>` : ''}</span>
+            <span class="st-total"><span class="st-total-v">${total}${saison ? soirHTML : ''}</span>${ecart.html ? `<span class="st-ecart${index === 0 ? ' is-tete' : estMoi && ecart.proche ? ' is-proche' : ''}"${ecart.titre ? ` title="${escapeAttr(ecart.titre)}"` : ''}>${ecart.html}</span>` : ''}</span>
             ${ST_ICONE.chevron}
         </div>`;
 }
@@ -877,7 +901,7 @@ function aideClassementHTML() {
         ['Pts', 'Les points de la saison : c’est eux qui font le classement. Patineurs : 1 par but et 1 par passe. Gardiens : 2 par victoire, 5 pour une victoire par blanchissage (pas 2 + 5), 1 par défaite en prolongation. Clubs de la LNH : 2 par victoire, 1 par défaite en prolongation.'],
         ['Saison · Hier · 7 · 30 jours', 'Range la liste sur les points de la période. Le rang et l’écart suivent ; à égalité, la saison départage.'],
         ['1 j · 7 j · 30 j', 'Les points de la dernière soirée, des 7 et des 30 derniers jours, selon les mêmes règles. La dernière soirée est celle d’hier jusqu’au premier match du jour.'],
-        ['Écart', 'Les points derrière le premier, pour la période choisie.'],
+        ['Écart', 'Sous le total : les points qui te séparent de l’équipe juste au-dessus (« −2 du 4e »), pour la période choisie. Le premier y lit son avance sur le deuxième.'],
         ['▲ ▼', 'Les places gagnées ou perdues au classement de la saison pendant la dernière soirée. Le matin, c’est le mouvement d’hier ; à la première mise au jeu, la pastille repart à zéro et suit la soirée en direct.'],
         ['PJ', 'Parties jouées par tout l’alignement de l’équipe cette saison.']
     ];
@@ -1208,12 +1232,12 @@ async function renderPoolStandings(poolData, poolName) {
             moi: localStorage.getItem('username'),
             rangAvant: rangsAvantSoiree(standings, byDays && byDays[1]),
             enAttente: periode !== 'saison' && !byDays,
-            tete: lignes.length ? lignes[0].valeur : null
+            lignes
         };
         standingsList.innerHTML = `
             ${ongletsPeriodeHTML(periode, byDays)}
             <section class="st-carte" aria-label="Classement du pool">
-                <div class="st-rangees">${lignes.map(l => rangeeClassementHTML(l, ctx)).join('')}</div>
+                <div class="st-rangees">${lignes.map((l, i) => rangeeClassementHTML(l, ctx, i)).join('')}</div>
                 ${aideClassementHTML()}
             </section>`;
         if (aideOuverte) standingsList.querySelector('.st-aide').open = true;
@@ -1683,7 +1707,8 @@ function rosterSqueletteHTML(actifs) {
                 <div class="rr-rank">${i + 1}</div>
                 <div class="rr-shot"><div class="rr-avatar fz-bone"></div></div>
                 <div class="rr-main">
-                    <div class="rr-name-line">${os('rr-sk-name', Math.round(nom))}<span class="rr-sk-meta"></span></div>
+                    <div class="rr-eyebrow"><span class="rr-sk-meta"></span></div>
+                    <div class="rr-name-line">${os('rr-sk-name', Math.round(nom))}</div>
                     <div class="rr-stats">${stat(12, 'PJ')}${stat(8, l1)}${stat(8, l2)}${stat(12, 'Pts')}</div>
                 </div>
                 <div class="rr-soiree"><span class="st-sk-evo rr-sk-evo"></span></div>
@@ -1990,6 +2015,30 @@ function joueurDeFiche(playerName, category) {
     };
 }
 
+// ==================== SÉQUENCES DE POINTS ====================
+// « 🔥 6 » au-dessus du nom (notes vidéo d'andy, vidéo 9). La
+// liste arrive à part (fzSeriesPoints, fzReactif.js) : la fiche ne l'attend
+// pas, elle pose la pastille quand la liste est là.
+let seriesFiche = null;
+
+function serieFicheHTML(playerId) {
+    if (!seriesFiche || !playerId || typeof window.fzSerieHTML !== 'function') return '';
+    return window.fzSerieHTML(seriesFiche[playerId]);
+}
+
+function chargerSeriesFiche() {
+    if (typeof window.fzSeriesPoints !== 'function') return;
+    window.fzSeriesPoints().then(series => {
+        seriesFiche = series || {};
+        document.querySelectorAll('#rosterList .roster-row[data-pid]').forEach(row => {
+            const sourcil = row.querySelector('.rr-eyebrow');
+            if (!sourcil || sourcil.querySelector('.fz-serie')) return;
+            const html = serieFicheHTML(row.dataset.pid);
+            if (html) sourcil.insertAdjacentHTML('beforeend', html);
+        });
+    });
+}
+
 /**
  * Une rangée de la fiche d'équipe (partant, club ou joueur de banc), et ce
  * que le panneau de mise en vente en reprend.
@@ -1998,6 +2047,7 @@ function rangeeFiche(player, numero, extremes) {
     const row = document.createElement('div');
     row.className = 'roster-row';
     row.dataset.player = player.name;
+    if (player.playerId) row.dataset.pid = String(player.playerId);
 
     const alignable = alignementFiche.modifiable && LIB_POSTE[player.category];
     if (alignable) {
@@ -2086,9 +2136,9 @@ function rangeeFiche(player, numero, extremes) {
             <span class="rr-sale-dot" aria-hidden="true">${tagIcon(10)}</span>
         </div>
         <div class="rr-main">
+            <div class="rr-eyebrow"><span class="rr-meta">${escapeHtmlText(meta)}</span>${estClub ? '' : serieFicheHTML(player.playerId)}</div>
             <div class="rr-name-line">
                 <span class="rr-name">${nomHTML}</span>${estClub ? '' : injBadge(player.name, teamAbbrev)}
-                <span class="rr-meta">${escapeHtmlText(meta)}</span>
                 <span class="rr-sale">En vente</span>${demain ? `<span class="rr-demain">${demain}</span>` : ''}
             </div>
             <div class="rr-stats">${statsRangeeHTML(chiffres)}</div>
@@ -2182,6 +2232,7 @@ function renderTeamRoster(roster, activeListings = []) {
     // La soirée de l'équipe affichée : repères, pastille de la soirée et PJ du soir.
     if (soireeFiche.cle !== cleFicheAffichee()) soireeFiche = { cle: null, joueurs: {}, clubs: {}, bascule: null };
     chargerSoireeFiche();
+    chargerSeriesFiche();
 }
 
 /** Les rangées de la fiche affichée, telles que renderTeamRoster les a bâties. */

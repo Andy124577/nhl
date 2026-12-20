@@ -564,13 +564,18 @@ body.fz-vue-equipe-attente #rosterSkeleton { display: block !important; }
    échanges, qui n'ont plus d'onglet. */
 .rh-actions {
     grid-area: act;
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     align-items: center;
     gap: 8px;
 }
+/* Deux boutons côte à côte ont la même largeur, sur ordinateur aussi (notes
+   vidéo d'andy, vidéo 3) : le plus long donne la mesure. */
 .rh-act {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
     min-height: 36px;
     padding: 0 14px;
@@ -628,7 +633,14 @@ body.fz-classement a.rh-act:hover { color: var(--rr-btn-hover-ink); }
 
 /* -------------------- La liste -------------------- */
 /* Le conteneur des requêtes plus bas : c'est la largeur de la bande, pas
-   celle de l'écran, qui décide du nom court et de la marque « En vente ». */
+   celle de l'écran, qui décide du nom court et de la marque « En vente ».
+
+   L'échelle de texte du site (couleurs.css, notes vidéo d'andy) : un
+   sur-titre de 11 px (club · position, et la séquence de points), le nom à
+   16, les stats à 13 sur des libellés de 11, les PPts à 24 en chiffres
+   condensés. Chaque mini-colonne a la même largeur dans chaque rangée et
+   des chiffres de même largeur : PJ, B, P et Pts tombent les uns sous les
+   autres d'un joueur à l'autre. */
 .roster-rows {
     container-type: inline-size;
     background: var(--rr-surface);
@@ -697,7 +709,15 @@ body.fz-classement a.rh-act:hover { color: var(--rr-btn-hover-ink); }
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
+}
+/* Le sur-titre : « MTL · C », puis la séquence de points s'il y en a une. */
+.rr-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: 18px;
 }
 .rr-name-line {
     display: flex;
@@ -707,7 +727,8 @@ body.fz-classement a.rh-act:hover { color: var(--rr-btn-hover-ink); }
 }
 .rr-name {
     min-width: 0;
-    font-size: 14.5px;
+    font-size: var(--fs-body, 16px);
+    line-height: 1.2;
     font-weight: 600;
     color: var(--rr-ink);
     white-space: nowrap;
@@ -717,10 +738,17 @@ body.fz-classement a.rh-act:hover { color: var(--rr-btn-hover-ink); }
 .rr-name-short { display: none; }
 .rr-name-line .inj-slot { flex: none; align-self: center; }
 .rr-meta {
-    flex: none;
-    font-size: 10.5px;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--fs-micro, 11px);
+    font-weight: 700;
+    line-height: var(--lh-mid, 1.3);
     color: var(--rr-muted);
-    letter-spacing: 0.03em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 /* « En vente » : pastille après club · position sur une bande large,
@@ -735,7 +763,7 @@ body.fz-classement a.rh-act:hover { color: var(--rr-btn-hover-ink); }
     border-radius: 4px;
     background: var(--rr-sale-bg);
     color: var(--rr-sale-ink);
-    font-size: 10px;
+    font-size: var(--fs-micro, 11px);
     font-weight: 700;
     letter-spacing: 0.02em;
     line-height: 1.2;
@@ -758,7 +786,7 @@ body.fz-classement a.rh-act:hover { color: var(--rr-btn-hover-ink); }
    que sur les plus petits téléphones. */
 .rr-stats {
     display: flex;
-    gap: 2px;
+    gap: 4px;
     min-width: 0;
 }
 .rr-stat {
@@ -767,10 +795,10 @@ body.fz-classement a.rh-act:hover { color: var(--rr-btn-hover-ink); }
     display: flex;
     flex-direction: column;
     align-items: center;
-    line-height: 1.1;
+    line-height: var(--lh-tight, 1.1);
 }
-.rr-stat .rr-v { font-size: 12.5px; color: var(--rr-num); }
-.rr-stat .rr-l { font-size: 9.5px; color: var(--rr-dim); }
+.rr-stat .rr-v { font-size: var(--fs-small, 13px); font-weight: 600; color: var(--rr-num); }
+.rr-stat .rr-l { font-size: var(--fs-micro, 11px); color: var(--rr-dim); }
 .rr-stat.is-zero .rr-v { color: var(--rr-dim); }
 
 /* La pastille de la dernière soirée : celle de la tendance du classement
@@ -787,9 +815,12 @@ body.fz-classement a.rh-act:hover { color: var(--rr-btn-hover-ink); }
     align-items: center;
     line-height: 1.1;
 }
-.rr-ppts .rr-v { font-size: 18px; font-weight: 700; color: var(--rr-strong); }
+.rr-ppts .rr-v {
+    font: 800 var(--fs-title, 24px)/var(--lh-tight, 1.1) 'Saira Condensed', 'Saira', sans-serif;
+    color: var(--rr-strong);
+}
 .rr-ppts.is-zero .rr-v { color: var(--rr-muted); }
-.rr-ppts .rr-l { font-size: 9.5px; color: var(--rr-muted); }
+.rr-ppts .rr-l { font-size: var(--fs-micro, 11px); color: var(--rr-muted); }
 
 /* Repères de la rangée, côte à côte en haut à droite des PPts (classement.js,
    marquesHTML) : en jeu, joue plus tard aujourd'hui, meilleur ou pire choix

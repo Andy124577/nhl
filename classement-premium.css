@@ -245,7 +245,7 @@ body.fz-classement .st-evo {
   gap: 3px;
   padding: 3px 7px;
   border-radius: 6px;
-  font: 700 10.5px/1 'Helvetica Neue', Helvetica, sans-serif;
+  font: 700 var(--fs-micro, 11px)/1 'Helvetica Neue', Helvetica, sans-serif;
 }
 body.fz-classement .st-evo svg { flex-shrink: 0; }
 body.fz-classement .st-evo-up { background: var(--fzc-good-bg); color: var(--fzc-good); }
@@ -337,19 +337,20 @@ body.fz-classement .rr-sk-name {
   flex: 0 1 auto;
   width: var(--w);
   max-width: calc(100% - 40px);
-  height: 12px;
-  margin: 2.5px 0;
+  height: 13px;
+  margin: 3px 0;
 }
 body.fz-classement .rr-sk-meta {
   flex: none;
   display: block;
-  width: 34px;
+  width: 44px;
   height: 9px;
+  margin: 2.5px 0;
   border-radius: 3px;
   background: var(--rr-bone);
 }
-body.fz-classement .rr-sk-v { width: var(--w); height: 9px; margin: 2.5px 0; border-radius: 3px; }
-body.fz-classement .rr-sk-pts { width: 22px; height: 16px; margin: 2px 0; }
+body.fz-classement .rr-sk-v { width: var(--w); height: 10px; margin: 2px 0; border-radius: 3px; }
+body.fz-classement .rr-sk-pts { width: 24px; height: 20px; margin: 2px 0; }
 body.fz-classement .st-sk-evo.rr-sk-evo { width: 28px; height: 16px; margin: 0; border-radius: 6px; }
 body.fz-classement .rr-sk .rr-l,
 body.fz-classement .rr-sk .rr-chev { opacity: .65; }

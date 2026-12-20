@@ -385,6 +385,27 @@ html[data-theme="light"] body.fz-pool-page {
 .mp-roster-empty { padding: 8px 0 2px; font: 400 13px/18px 'Saira', sans-serif; color: var(--s-faint); }
 
 /* ---- Règles ---- */
+/* Règles : des titres numérotés à deux graisses (« 01 Le POINTAGE »), qui se
+   lisent dans l'ordre comme un règlement (notes vidéo d'andy, vidéo 10). Le
+   premier colle au haut du volet. */
+.mp-sh-num { align-items: baseline; gap: 10px; }
+.mp-pane > .mp-sh-num:first-child { margin-top: 14px; }
+.mp-sh-n { flex: none; font: 800 var(--fs-small, 13px)/1 'Saira Condensed', sans-serif; letter-spacing: .06em; color: var(--s-red-ink); font-variant-numeric: tabular-nums; }
+.mp-sh-num h2 { font-size: var(--fs-title, 24px); line-height: 1.1; letter-spacing: .02em; }
+.mp-sh-mince { font-weight: 400; color: var(--s-mute); }
+.mp-intro { margin: -2px 6px 12px; font: 400 var(--fs-small, 13px)/1.6 'Saira', sans-serif; color: var(--s-mute); text-wrap: pretty; }
+/* Le barème : un groupe par poste, le geste à gauche, sa valeur à droite,
+   toutes les valeurs sur le même bord. */
+.mp-bareme-groupe + .mp-bareme-groupe { border-top: 1px solid var(--s-line); }
+.mp-bareme-groupe h3 { margin: 0; padding: 14px 14px 4px; font: 700 var(--fs-micro, 11px)/1 'Saira', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--s-faint); }
+.mp-bareme dl { margin: 0; padding: 0 0 6px; }
+.mp-bareme dl > div { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 14px; }
+.mp-bareme dl > div + div { border-top: 1px solid var(--s-line2, var(--s-line)); }
+.mp-bareme dt { flex: 1; min-width: 0; font: 400 var(--fs-body, 16px)/1.3 'Saira', sans-serif; color: var(--s-ink2, var(--s-ink)); }
+.mp-bareme dd { flex: none; min-width: 64px; margin: 0; text-align: right; font: 700 var(--fs-body, 16px)/1 'Saira', sans-serif; color: var(--s-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Une carte sous un titre numéroté le suit de près. */
+.mp-sh-num + .mp-facts, .mp-body .ps-block-saisons { margin-top: 0; }
+
 .mp-facts { margin-top: 12px; }
 .mp-fact + .mp-fact { border-top: 1px solid var(--s-line); }
 .mp-fact-row { min-height: 50px; display: flex; align-items: center; gap: 12px; padding: 0 14px; }

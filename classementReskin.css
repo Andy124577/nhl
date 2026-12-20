@@ -240,8 +240,8 @@ body.fz-classement .st-toi {
     border-radius: 5px;
     background: var(--s-pick);
     color: var(--s-on-pick);
-    font: 700 9px/18px 'Saira', sans-serif;
-    letter-spacing: .8px;
+    font: 700 var(--fs-micro, 11px)/18px 'Saira', sans-serif;
+    letter-spacing: .06em;
     text-transform: uppercase;
 }
 
@@ -251,37 +251,47 @@ body.fz-classement .st-rangee .st-evo {
     height: 18px;
     padding: 0 6px;
     border-radius: 5px;
-    font: 700 10px/1 'Saira', sans-serif;
+    font: 700 var(--fs-micro, 11px)/1 'Saira', sans-serif;
 }
 body.fz-classement .st-rangee .st-evo svg { fill: currentColor; }
 body.fz-classement .st-rangee .st-evo-up { background: var(--s-green-soft); color: var(--s-green); }
 body.fz-classement .st-rangee .st-evo-down { background: var(--s-red-soft); color: var(--s-red-ink); }
 body.fz-classement .st-rangee .st-evo-flat { background: var(--s-chip); color: var(--s-mute); }
 
-body.fz-classement .st-chiffres { display: flex; gap: 12px; }
-body.fz-classement .st-chiffre { display: flex; flex-direction: column; gap: 3px; }
-body.fz-classement .st-chiffre b { font: 600 13px/1 'Saira', sans-serif; color: var(--s-mute); }
+/* Lignes d'alignement (notes vidéo d'andy, vidéo 2) : chaque colonne a la
+   même largeur dans chaque rangée et ses chiffres s'alignent à droite, sur
+   un seul bord. PJ, 1 j, 7 j et 30 j tombent pile les uns sous les autres. */
+body.fz-classement .st-chiffres { display: flex; gap: 8px; }
+body.fz-classement .st-chiffre { flex: none; width: 30px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+body.fz-classement .st-chiffre b { font: 600 var(--fs-small, 13px)/1 'Saira', sans-serif; color: var(--s-mute); }
 body.fz-classement .st-chiffre.is-zero b { color: var(--s-faint); }
 /* La période choisie s'allume dans chaque rangée. */
 body.fz-classement .st-chiffre.is-on b { color: var(--s-ink); }
 body.fz-classement .st-chiffre small {
-    font: 500 9px/1 'Saira', sans-serif;
-    letter-spacing: .6px;
+    font: 500 var(--fs-micro, 11px)/1 'Saira', sans-serif;
+    letter-spacing: .04em;
     text-transform: uppercase;
+    white-space: nowrap;
     color: var(--s-mute);
 }
 
+/* Collés à droite : les totaux partagent un seul bord droit. */
 body.fz-classement .st-total { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+/* Le total : le pas « titre » de l'échelle (24), en chiffres condensés,
+   comme les PPts de Mon équipe. L'écart dessous, au pas « petit » (13). */
 body.fz-classement .st-total-v {
     display: flex;
     align-items: center;
     gap: 6px;
-    font: 800 30px/26px 'Saira Condensed', sans-serif;
+    font: 800 var(--fs-title, 24px)/var(--lh-tight, 1.1) 'Saira Condensed', sans-serif;
     color: var(--s-ink);
 }
-body.fz-classement .st-ecart { font: 500 11px/1 'Saira', sans-serif; color: var(--s-mute); white-space: nowrap; }
+body.fz-classement .st-ecart { font: 500 var(--fs-small, 13px)/1 'Saira', sans-serif; color: var(--s-mute); white-space: nowrap; }
 body.fz-classement .st-ecart sup { font-size: .75em; }
-body.fz-classement .st-ecart.is-tete { color: var(--s-or); }
+/* L'or : l'avance du premier, et mon propre écart quand il tient en dix
+   points (la marche est à portée). Les autres écarts restent discrets. */
+body.fz-classement .st-ecart.is-tete,
+body.fz-classement .st-ecart.is-proche { color: var(--s-or); }
 body.fz-classement .st-rangee > .st-ico { flex: none; margin-left: -4px; color: var(--s-dim); }
 
 /* Ce que le soir a ajouté au total, en direct (pointsSoirHTML). */
@@ -483,8 +493,8 @@ body.fz-classement .hof-toi {
     border-radius: 5px;
     background: var(--s-pick);
     color: var(--s-on-pick);
-    font: 700 9px/18px 'Saira', sans-serif;
-    letter-spacing: .8px;
+    font: 700 var(--fs-micro, 11px)/18px 'Saira', sans-serif;
+    letter-spacing: .06em;
     text-transform: uppercase;
 }
 body.fz-classement .hof-quand { font: 400 12px/1.2 'Saira', sans-serif; color: #A8A6A3; }
@@ -511,9 +521,9 @@ body.fz-classement .hof-pire {
     background: rgba(10, 10, 11, .6);
     border: 1px solid rgba(255, 255, 255, .06);
 }
-body.fz-classement .hof-pire-l { font: 600 10px/1 'Saira', sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: #8E8B88; }
+body.fz-classement .hof-pire-l { font: 600 var(--fs-micro, 11px)/1 'Saira', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #8E8B88; }
 body.fz-classement .hof-pire-pts { display: flex; align-items: baseline; gap: 3px; font: 800 20px/1 'Saira Condensed', sans-serif; color: #C9C7C4; }
-body.fz-classement .hof-pire-pts small { font: 600 10px/1 'Saira', sans-serif; text-transform: uppercase; color: #8E8B88; }
+body.fz-classement .hof-pire-pts small { font: 600 var(--fs-micro, 11px)/1 'Saira', sans-serif; text-transform: uppercase; color: #8E8B88; }
 body.fz-classement .hof-pire-equipe { flex: 1; gap: 6px; font: 500 13px/1.2 'Saira', sans-serif; color: #C9C7C4; text-align: left; }
 body.fz-classement .hof-pire-equipe .hof-toi { height: 16px; padding: 0 5px; border-radius: 4px; background: #2A2A2F; color: #C9C7C4; line-height: 16px; }
 body.fz-classement .hof-pire-quand {
@@ -526,7 +536,7 @@ body.fz-classement .hof-pire-quand {
     white-space: nowrap;
 }
 /* Une semaine ou un mois pas fini : le pire peut encore tomber. */
-body.fz-classement .hof-live { font: 600 9.5px/1 'Saira', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #7FD49B; }
+body.fz-classement .hof-live { font: 600 var(--fs-micro, 11px)/1 'Saira', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #7FD49B; }
 
 /* ---- La liste des périodes : elle choisit le record de la carte ---- */
 body.fz-classement .hof-liste {
@@ -570,7 +580,7 @@ body.fz-classement .hof-rangee-txt { flex: 1; min-width: 0; display: flex; flex-
 body.fz-classement .hof-rangee-titre { display: flex; align-items: center; gap: 6px; font: 600 14px/1 'Saira', sans-serif; }
 body.fz-classement .hof-point { width: 6px; height: 6px; border-radius: 50%; background: var(--s-green); animation: stPouls 1.6s infinite; }
 body.fz-classement .hof-grille { display: grid; grid-template-columns: 34px auto minmax(0, 1fr); align-items: center; gap: 4px 8px; }
-body.fz-classement .hof-k { font: 600 9px/1 'Saira', sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--s-or-ink); }
+body.fz-classement .hof-k { font: 600 var(--fs-micro, 11px)/1 'Saira', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--s-or-ink); }
 body.fz-classement .hof-k.is-pire { color: var(--s-mute); }
 body.fz-classement .hof-v { font: 800 18px/1 'Saira Condensed', sans-serif; color: var(--s-ink); }
 body.fz-classement .hof-rangee.is-on .hof-v:not(.is-pire) { color: var(--s-or); }
@@ -656,13 +666,22 @@ body.fz-classement .hof-sk-e.is-court { width: 90px; }
 @media (max-width: 680px) {
     body.fz-classement .st-tete { margin-bottom: 12px; padding: 4px 6px 0; }
 }
-@media (max-width: 359px) {
-    body.fz-classement .st-tete .page-title { font-size: 28px; line-height: 27px; }
+/* Téléphones étroits (375, 360) : l'écart sous le total prend un peu plus de
+   place qu'avant (13 px) ; la rangée se resserre pour que le nom, surtout le
+   sien avec « Toi », garde ses lettres. */
+@media (max-width: 389px) {
     body.fz-classement .st-rangee { gap: 9px; padding-left: 10px; }
     body.fz-classement .st-logo,
     body.fz-classement .st-logo img,
+    body.fz-classement .st-logo .st-avatar-fallback { width: 36px; height: 36px; }
+    body.fz-classement .st-chiffres { gap: 6px; }
+    body.fz-classement .st-chiffre { width: 28px; }
+}
+@media (max-width: 359px) {
+    body.fz-classement .st-tete .page-title { font-size: 28px; line-height: 27px; }
+    body.fz-classement .st-logo,
+    body.fz-classement .st-logo img,
     body.fz-classement .st-logo .st-avatar-fallback { width: 34px; height: 34px; }
-    body.fz-classement .st-chiffres { gap: 9px; }
     body.fz-classement .hof-gros { font-size: 60px; line-height: 52px; }
 }
 @media (min-width: 681px) {
