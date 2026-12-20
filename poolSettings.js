@@ -251,7 +251,6 @@
         const total = cases.reduce((somme, c) => somme + c.nombre, 0);
 
         const lignes = [
-            ligneFait('classement', 'Pointage', mode),
             ligneFait('groupe', 'Participants', `${etat.inscrits} (max. ${etat.max})`),
             ligneFait('echange', 'Échanges', donnees.allowTrades !== false ? 'Autorisés' : 'Désactivés'),
             blocAcces(nom, donnees),
@@ -262,24 +261,105 @@
             creeLe ? ligneFait('jour', 'Créé le', creeLe) : ''
         ].join('');
 
+        const h2h = (donnees.poolMode || 'cumulative') === 'head-to-head';
+        const avecClubs = cases.some(c => c.cle === 'eq');
+        const avecGardiens = cases.some(c => c.cle === 'gar');
+
         return `
             <div class="ps-pane mp-pane" data-pane="regles">
-                <ul class="mp-card mp-facts">${lignes}</ul>
+                ${enteteSection(1, 'Le ', 'pointage', `<span class="mp-sh-hot">${mode}</span>`)}
+                <p class="mp-intro">${h2h
+                    ? 'Chaque semaine, un duel : l’équipe qui fait le plus de points l’emporte.'
+                    : 'Les points de la saison s’additionnent : le plus haut total mène le pool.'}</p>
+                ${blocBareme(h2h, avecGardiens, avecClubs)}
 
-                <header class="mp-sh"><h2>Alignement</h2><span class="mp-sh-hot">${total} choix / équipe</span></header>
+                ${enteteSection(2, 'L’', 'alignement', `<span class="mp-sh-count">${total} choix / équipe</span>`)}
                 <div class="mp-slots" style="--n:${cases.length}">
                     ${cases.map(c => `
                         <div class="mp-slot mp-pos-${c.cle}"><strong>${c.nombre}</strong><span>${c.tag}</span></div>`).join('')}
                 </div>
                 <p class="mp-note">${mpIcone('info', 16)}<span>Les règles sont fixées à la création et ne changent plus : les équipes repêchées en dépendent.</span></p>
 
-                ${blocSaisons(donnees)}
+                ${enteteSection(3, 'Le ', 'pool')}
+                <ul class="mp-card mp-facts">${lignes}</ul>
+
+                ${blocSaisons(donnees, 4)}
                 ${estCreateur(donnees) && etat.etat === 'termine' ? blocNouvelleSaison() : ''}
             </div>`;
     }
 
+    /*
+     * Les titres des Règles, numérotés et à deux graisses (« 01 Le POINTAGE ») :
+     * la page se lit comme un règlement, dans l'ordre (notes vidéo d'andy,
+     * 2026-12-20, vidéo 10).
+     */
+    function enteteSection(n, article, mot, extra = '') {
+        return `
+                <header class="mp-sh mp-sh-num"><span class="mp-sh-n" aria-hidden="true">${String(n).padStart(2, '0')}</span><h2><span class="mp-sh-mince">${article}</span>${mot}</h2>${extra}</header>`;
+    }
+
+    /*
+     * Le barème : ce que vaut chaque geste, lu aux sources du pointage
+     * (lib/scoring.js) plutôt que recopié. Au cumulatif, les vrais points du
+     * hockey et le barème des gardiens et des clubs ; en tête-à-tête, le barème
+     * fantasy (FANTASY_SCORING), où les clubs ne comptent pas.
+     */
+    function blocBareme(h2h, avecGardiens, avecClubs) {
+        const pts = v => {
+            const n = Number(v) || 0;
+            const signe = n < 0 ? '−' : '';
+            return `${signe}${Math.abs(n).toLocaleString('fr-CA')} pt${Math.abs(n) >= 2 ? 's' : ''}`;
+        };
+        const bonus = v => `+${pts(v)}`;
+        const groupe = (titre, rangees) => `
+                    <section class="mp-bareme-groupe">
+                        <h3>${titre}</h3>
+                        <dl>${rangees.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+                    </section>`;
+
+        if (h2h) {
+            const B = window.FANTASY_SCORING;
+            if (!B) return '';
+            return `
+                <div class="mp-card mp-bareme">${groupe('Patineurs', [
+                    ['But', pts(B.goal)],
+                    ['Passe', pts(B.assist)],
+                    ['Tir au but', pts(B.shot)],
+                    ['Différentiel (+/−), par unité', `±${pts(B.plusMinus)}`],
+                    ['Point en avantage numérique', bonus(B.powerPlayPoint)],
+                    ['But en avantage numérique', bonus(B.powerPlayGoal)],
+                    ['Point en infériorité numérique', bonus(B.shorthandedPoint)],
+                    ['But en infériorité numérique', bonus(B.shorthandedGoal)],
+                    ['But gagnant', bonus(B.gameWinningGoal)]
+                ])}${avecGardiens ? groupe('Gardiens', [
+                    ['Victoire', pts(B.win)],
+                    ['Blanchissage', bonus(B.shutout)],
+                    ['Arrêt', pts(B.save)],
+                    ['But accordé', pts(B.goalsAgainst)]
+                ]) : ''}
+                </div>
+                <p class="mp-note">${mpIcone('info', 16)}<span>Les « + » s’ajoutent aux points du but ou de la passe.${avecClubs ? ' Les clubs de la LNH ne comptent pas en tête-à-tête.' : ''}</span></p>`;
+        }
+
+        const gardien = window.goaliePoolPoints, club = window.clubPoolPoints;
+        if (typeof gardien !== 'function' || typeof club !== 'function') return '';
+        return `
+                <div class="mp-card mp-bareme">${groupe('Patineurs', [
+                    ['But', pts(1)],
+                    ['Passe', pts(1)]
+                ])}${avecGardiens ? groupe('Gardiens', [
+                    ['Victoire', pts(gardien({ wins: 1 }))],
+                    ['Victoire par blanchissage, au total', pts(gardien({ wins: 1, shutouts: 1 }))],
+                    ['Défaite en prolongation', pts(gardien({ otLosses: 1 }))]
+                ]) : ''}${avecClubs ? groupe('Clubs de la LNH', [
+                    ['Victoire', pts(club({ wins: 1 }))],
+                    ['Défaite en prolongation', pts(club({ otLosses: 1 }))]
+                ]) : ''}
+                </div>`;
+    }
+
     /** Le classement final des saisons passées, la plus récente d'abord. */
-    function blocSaisons(donnees) {
+    function blocSaisons(donnees, numero) {
         const saisons = (donnees.saisonsPrecedentes || []).slice().reverse();
         if (!saisons.length) return '';
         const etiquette = (id) => {
@@ -287,8 +367,8 @@
             return t.length === 8 ? `${t.slice(0, 4)}-${t.slice(6, 8)}` : 'Saison passée';
         };
         return `
-                <section class="ps-block">
-                    <h3 class="ps-block-title">Saisons passées</h3>
+                ${enteteSection(numero, 'Les ', 'saisons passées')}
+                <section class="ps-block ps-block-saisons">
                     ${saisons.map(saison => `
                         <p class="ps-season-name">${echapper(etiquette(saison.saison))}</p>
                         <ol class="ps-season-rank">

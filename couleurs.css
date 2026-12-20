@@ -15,6 +15,10 @@
    - Les couleurs d'état et de position partagent la même clarté et la même
      intensité (OKLCH ≈ 79 / 0,11 au sombre, ≈ 52 / 0,12 au clair) : seule
      la teinte change, aucune ne crie plus fort que les autres.
+   - Une feuille (--s-sheet) un cran au-dessus de la carte, pour ce qui
+     flotte sans voile : menu du compte, panneau des alertes.
+   - L'échelle du texte (--fs-*) : 11 · 13 · 16 · 24 · 36, rien sous 11 px
+     (notes vidéo d'andy, 2026-12-20 ; DESIGN.md, « Text scale »).
    ============================================================ */
 :root {
     /* Surfaces */
@@ -74,6 +78,34 @@
     --s-pos-gar: 216, 197, 105;   /* #D8C569 */
     --s-pos-rec: 200, 164, 243;   /* #C8A4F3 */
     --s-pos-eq: 201, 199, 196;    /* #C9C7C4 */
+
+    /* Feuilles et menus flottants : la surface la plus haute, donc la plus
+       claire au sombre (notes vidéo d'andy, vidéo 7 : « plus une surface est
+       haute, plus elle est claire »). Page → carte → feuille, à pas égaux
+       en clarté OKLCH (0,18 → 0,24 → 0,28), même teinte que la carte. Ce
+       qui se pose dessus (survol, séparateur) monte d'un cran aussi. */
+    --s-sheet: #262A29;
+    --s-sheet-raise: #303433;
+    --s-sheet-line: #393D3C;
+
+    /* ÉCHELLE DE TEXTE — cinq tailles, pas une de plus (notes vidéo d'andy,
+       vidéo 4). Base 16 px, × 1,5 en montant (24, 36), ÷ 1,2 en descendant
+       (13, 11). Plus le texte est gros, plus l'interligne est serré.
+         micro    11  étiquettes en capitales, en-têtes de colonne, sur-titre
+         small    13  stats secondaires, club, heure du match, écart
+         body     16  noms d'équipes et de joueurs, texte courant
+         title    24  titre de page, total d'une rangée (chiffres condensés)
+         display  36  LE chiffre de l'écran (ton total à l'accueil) — un seul
+       Rien sous 11 px. Interlignes : 1,1 titres et gros chiffres, 1,3 rangées
+       de tableau, 1,6 texte suivi (règles, aide). */
+    --fs-micro: 11px;
+    --fs-small: 13px;
+    --fs-body: 16px;
+    --fs-title: 24px;
+    --fs-display: 36px;
+    --lh-tight: 1.1;
+    --lh-mid: 1.3;
+    --lh-body: 1.6;
 }
 
 html[data-theme="light"] {
@@ -118,4 +150,10 @@ html[data-theme="light"] {
     --s-pos-gar: 124, 103, 5;     /* #7C6705 */
     --s-pos-rec: 122, 84, 162;    /* #7A54A2 */
     --s-pos-eq: 52, 52, 58;       /* #34343A */
+
+    /* Au clair, la feuille est blanche comme la carte : c'est l'ombre qui la
+       détache (DESIGN.md, « Elevation »). */
+    --s-sheet: #FFFFFF;
+    --s-sheet-raise: #F6F5F2;
+    --s-sheet-line: #E8E6E2;
 }

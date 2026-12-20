@@ -59,6 +59,7 @@ const routesInstantane = require("./routes/instantDraft.js");
 const routesEchanges = require("./routes/trades.js");
 const routesH2H = require("./routes/h2h.js");
 const routesRecords = require("./routes/records.js");
+const routesSequences = require("./routes/sequences.js");
 const routesSoiree = require("./routes/soiree.js");
 const routesRecents = require("./routes/recents.js");
 const routesNotifications = require("./routes/notifications.js");
@@ -803,6 +804,8 @@ routesInstantane.monter(app, contexteRoutes);
 routesEchanges.monter(app, contexteRoutes);
 routesH2H.monter(app, contexteRoutes);
 routesRecords.monter(app, contexteRoutes);
+// Séquences de points (« 🔥 6 », cinq matchs ou plus) : Mon équipe, Joueurs, la fiche.
+routesSequences.monter(app, { ...contexteRoutes, saisonCourante: () => currentSeasonString(), confianceMs: CONFIANCE_MS });
 routesSoiree.monter(app, contexteRoutes);
 contexteRoutes.decrireActivite = routesNotifications.monter(app, contexteRoutes).decrire;
 routesRecents.monter(app, contexteRoutes);

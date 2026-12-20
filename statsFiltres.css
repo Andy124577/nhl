@@ -134,8 +134,8 @@ body.fz-stats #tableContainer #playerTable tbody.sj-section th {
     background: var(--sj-bg);
     border-bottom: 1px solid var(--sj-line);
     color: var(--sj-faint);
-    font: 700 10px/1 'Saira', sans-serif;
-    letter-spacing: 1px;
+    font: 700 var(--fs-micro, 11px)/1 'Saira', sans-serif;
+    letter-spacing: .06em;
     text-align: center;
 }
 body.fz-stats #tableContainer #playerTable :is(thead, tbody.sj-section) th.player-col { text-align: left; font-weight: 600; }
@@ -185,7 +185,7 @@ body.fz-stats #tableContainer #playerTable tbody tr:nth-child(-n+3) td.rank-col 
 body.fz-stats #tableContainer #playerTable tbody td.points-column {
     padding-right: 14px;
     text-align: right;
-    font: 800 21px/1 'Saira Condensed', sans-serif;
+    font: 800 var(--fs-title, 24px)/1.1 'Saira Condensed', sans-serif;
     color: var(--sj-mute);
 }
 body.fz-stats #tableContainer #playerTable tbody td.is-sorted-col { color: var(--sj-ink); }
@@ -208,25 +208,30 @@ body.fz-stats .player-cell { gap: 9px; }
 body.fz-stats .player-initials { font-size: 12px; }
 body.fz-stats .team-logo-cell { width: 32px; height: 32px; }
 body.fz-stats #tableContainer #playerTable .player-ident { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+/* L'échelle du texte (notes vidéo d'andy, vidéo 4) : 11 · 13 · 16 · 24. Le
+   nom à 16, le club et les pastilles à 11 (rien plus petit), les chiffres à
+   13, les points à 24 en condensé. */
 body.fz-stats #tableContainer #playerTable .player-name {
-    font: 600 14px/18px 'Saira', sans-serif;
+    font: 600 var(--fs-body, 16px)/1.2 'Saira', sans-serif;
     color: var(--sj-ink);
 }
-body.fz-stats .player-meta { gap: 5px; margin-top: 0; flex-wrap: nowrap; }
-body.fz-stats .player-team { font: 500 10px/1 'Saira', sans-serif; letter-spacing: 0; color: var(--sj-soft); }
+body.fz-stats .player-meta { gap: 5px; margin-top: 0; flex-wrap: nowrap; min-width: 0; overflow: hidden; }
+body.fz-stats .player-team { font: 500 var(--fs-micro, 11px)/1 'Saira', sans-serif; letter-spacing: .02em; color: var(--sj-soft); }
 
-/* Pastilles : position, recrue, TOI / LIBRE. */
+/* Pastilles : position, recrue, TOI / LIBRE, et la séquence de points (🔥 6),
+   toutes de la même hauteur. */
 body.fz-stats .pos-tag,
 body.fz-stats .sj-tag {
     flex: none;
     min-width: 0;
-    height: 15px;
-    padding: 0 4px;
+    height: 18px;
+    padding: 0 5px;
     border-radius: 4px;
-    font: 700 9px/15px 'Saira', sans-serif;
+    font: 700 var(--fs-micro, 11px)/18px 'Saira', sans-serif;
     letter-spacing: 0;
     text-decoration: none;
 }
+body.fz-stats .player-meta .fz-serie { flex: none; }
 body.fz-stats .pos-tag[data-pos="C"],
 body.fz-stats .pos-tag[data-pos="L"],
 body.fz-stats .pos-tag[data-pos="R"] { --pos-bg: var(--sj-att-soft); --pos-fg: var(--sj-att); }
@@ -234,8 +239,8 @@ body.fz-stats .pos-tag[data-pos="D"] { --pos-bg: var(--sj-def-soft); --pos-fg: v
 body.fz-stats .pos-tag[data-pos="G"] { --pos-bg: var(--sj-gar-soft); --pos-fg: var(--sj-gar); }
 /* Recrue : la couleur de position des recrues, pas l'or de l'attente. */
 body.fz-stats .sj-tag-recrue { background: var(--sj-rec-soft); color: var(--sj-rec); }
-body.fz-stats .sj-tag { box-sizing: border-box; line-height: 13px; border: 1px solid transparent; }
-body.fz-stats .sj-tag-recrue { line-height: 13px; }
+body.fz-stats .sj-tag { box-sizing: border-box; line-height: 16px; border: 1px solid transparent; }
+body.fz-stats .sj-tag-recrue { line-height: 16px; }
 body.fz-stats .sj-tag-moi { background: var(--s-pick); border-color: var(--s-pick); color: var(--s-on-pick); letter-spacing: .4px; }
 body.fz-stats .sj-tag-libre { background: transparent; border-color: var(--sj-ink); color: var(--sj-ink); letter-spacing: .4px; }
 
@@ -513,7 +518,7 @@ body.fz-stats .sj-voir:focus-visible { outline: 2px solid var(--sj-ink); outline
     body.fz-stats #tableContainer #playerTable thead th:first-child { border-top-left-radius: 16px; }
     body.fz-stats #tableContainer #playerTable thead th:last-child { border-top-right-radius: 16px; }
     body.fz-stats #tableContainer #playerTable tbody tr.is-clickable:hover { background: var(--sj-chip-on); }
-    body.fz-stats #tableContainer #playerTable tbody td { padding-top: 10px; padding-bottom: 10px; font-size: 14px; }
+    body.fz-stats #tableContainer #playerTable tbody td { padding-top: 10px; padding-bottom: 10px; }
     body.fz-stats #tableContainer #playerTable colgroup col:first-child { width: 52px; }
     body.fz-stats #tableContainer #playerTable thead th.rank-col,
     body.fz-stats #tableContainer #playerTable tbody td.rank-col { padding-left: 20px; }
@@ -526,7 +531,6 @@ body.fz-stats .sj-voir:focus-visible { outline: 2px solid var(--sj-ink); outline
     body.fz-stats #tableContainer #playerTable:has(col:nth-child(9)) col:nth-child(n+3) { width: 72px; }
     body.fz-stats #tableContainer #playerTable:has(col:nth-child(9)) col:last-child { width: 90px; }
     body.fz-stats { --d-photo: 40px; }
-    body.fz-stats #tableContainer #playerTable .player-name { font-size: 15px; }
     /* La feuille devient une fenêtre au centre de l'écran. */
     body.fz-stats .sj-feuille { align-items: center; justify-content: center; padding: 24px; }
     body.fz-stats .sj-feuille-corps {

@@ -245,7 +245,7 @@ All of these share one lightness and one intensity (OKLCH about 79 / 0.11 in dar
 | Job | Token | Dark | Light |
 | --- | --- | --- | --- |
 | Good: points gained, trade done, switch on | `--s-green` | `#7FD49B` | `#1A7A43` |
-| Waiting: for sale, deadline | `--s-gold` | `#E8B26A` | `#976111` |
+| Waiting: for sale, deadline. Also "within reach": a point streak (🔥 5+), your own gap when it is 10 points or less, the leader's lead | `--s-gold` | `#E8B26A` | `#976111` |
 | Neutral news: NHL transaction | `--s-info` | `#8FBEFA` | `#286CAB` |
 | Attaquants (C, AG, AD) | `--s-pos-att` | `#7FD49B` | `#1A7A43` |
 | Défenseurs | `--s-pos-def` | `#80C7F8` | `#286CAB` |
@@ -310,6 +310,27 @@ Light is a full peer theme, applied via `html[data-theme="light"]` and set befor
 
 ## Typography
 
+### Text scale (current, 2026-12-20)
+
+The app now sets everything in **Saira** (text, 100–900) and **Saira Condensed** (big numbers and page titles, 400–800), self-hosted in `fonts/polices.css`, with **JetBrains Mono** kept for the draft room. The older sections below describe legacy pages (Bebas Neue, Segoe UI) and stay as history.
+
+Every reading surface sits on five sizes, a 1.5× step from a 16px base (`couleurs.css`, `--fs-*`), from andy's "UX video notes" (video 4):
+
+| Step | Token | Size | Line height | Job |
+| --- | --- | --- | --- | --- |
+| Micro | `--fs-micro` | 11px | `--lh-tight` 1.1 | Eyebrows (« EDM · C »), column labels, position chips, streak chip |
+| Small | `--fs-small` | 13px | `--lh-mid` 1.3 | Stats in a row, sub-lines, gaps (« −2 du 6e »), filters |
+| Body | `--fs-body` | 16px | `--lh-body` 1.6 for prose, 1.2 for a name | Player and team names, rules rows |
+| Title | `--fs-title` | 24px | 1.1 | The number a row is about (PPts, Pts, +2 ce soir), section titles |
+| Display | `--fs-display` | 36px | 1.0 | One number per screen (your points on the home card) |
+
+- **Nothing under 11px.** A label that does not fit at 11px gets shorter, not smaller.
+- **Row totals are Saira Condensed 800 at 24px**, in a fixed-width column with `tabular-nums`, so every total in a list shares one right edge (video 2). Small stat columns are fixed widths too (`.st-chiffre`, `.rr-stat`, `.pcr-stat`).
+- **The eyebrow sits above the name.** Club · position in 11px uppercase, then the name at 16px, then the stats at 13px over 11px labels.
+- **Rules read in order.** Section titles on the Règles tab are numbered and use two weights: « 01 Le **pointage** » (video 10).
+
+### Legacy typography
+
 **Display Font:** Bebas Neue (with `'Segoe UI', sans-serif` fallback) — loaded on 10 of 16 pages
 **Body Font:** Segoe UI (with `Tahoma, Geneva, Verdana, sans-serif`)
 **Numeric Font:** JetBrains Mono (with `ui-monospace, SFMono-Regular, Menlo, monospace`) — weights 500 and 700, currently loaded only on the draft room
@@ -373,6 +394,8 @@ Depth comes from **tonal layering first, neutral shadow second, and colored glow
 
 - **Dark theme:** the page is `#0F1316`, cards rise to `#1C201F` and raised elements to `#242827`, and that stack does all the work. A shadow on a near-black page barely shows, so in dark theme elevation *is* the surface ladder, plus the separator on the card's edge.
 - **Light theme:** white cards on `#F3F2EF` separate only faintly by tone, and the shadow ladder below carries them.
+
+- **Floating without a scrim:** the user menu, the notification panel and its toast take the sheet step `--s-sheet` (`#262A29`, line `--s-sheet-line` `#393D3C`), one step lighter than a card, so they come forward over the cards they cover (video 7). A dialog behind a dark scrim keeps the card colour: the scrim already separates it. In light, the sheet is white like the card.
 
 Neutral shadow is reserved for genuine z-separation — things that float above the page and could be dismissed: modals, dropdowns, drawers, toasts. A red glow is **state, not elevation**: it appears on focus and on live/current elements, and it disappears when that state does.
 

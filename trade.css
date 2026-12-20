@@ -299,12 +299,12 @@ body.fz-trade .tr-pos {
     flex: none;
     display: inline-flex;
     align-items: center;
-    height: 16px;
+    height: 18px;
     padding: 0 5px;
     border-radius: 4px;
     background: rgba(var(--s-pc), .16);
     color: rgb(var(--s-pc));
-    font: 800 10px/1 'Saira Condensed', sans-serif;
+    font: 800 var(--fs-micro, 11px)/1 'Saira Condensed', sans-serif;
     letter-spacing: .4px;
 }
 body.fz-trade .tr-pos[data-cat="D"] { --s-pc: var(--s-pos-def); }
@@ -529,7 +529,7 @@ body.fz-trade .pcr-name {
     align-items: center;
     gap: 6px;
     min-width: 0;
-    font: 600 14px/1.1 'Saira', sans-serif;
+    font: 600 var(--fs-body, 16px)/1.2 'Saira', sans-serif;
     color: var(--s-ink);
 }
 body.fz-trade .pcr-name > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -540,8 +540,8 @@ body.fz-trade .pcr-forsale-badge {
     border-radius: 4px;
     background: rgba(232, 178, 106, .16);
     color: var(--s-gold);
-    font: 700 9px/16px 'Saira', sans-serif;
-    letter-spacing: .6px;
+    font: 700 var(--fs-micro, 11px)/16px 'Saira', sans-serif;
+    letter-spacing: .04em;
     text-transform: uppercase;
 }
 body.fz-trade .pcr-team {
@@ -549,12 +549,14 @@ body.fz-trade .pcr-team {
     align-items: center;
     gap: 6px;
     min-width: 0;
-    font: 400 11px/1 'Saira', sans-serif;
+    font: 400 var(--fs-small, 13px)/1 'Saira', sans-serif;
     color: var(--s-mute);
     white-space: nowrap;
 }
-body.fz-trade .pcr-stats { font: 500 13px/1 'Saira', sans-serif; color: var(--s-faint); font-variant-numeric: tabular-nums; }
-body.fz-trade .pcr-stat.pcr-pts { font: 700 17px/1 'Saira', sans-serif; color: var(--s-ink); }
+/* L'échelle du texte (couleurs.css) : nom 16, club 13, pastilles 11, chiffres
+   13 et points à 24 en condensé, sur des colonnes de largeur fixe. */
+body.fz-trade .pcr-stats { font: 500 var(--fs-small, 13px)/1 'Saira', sans-serif; color: var(--s-faint); font-variant-numeric: tabular-nums; }
+body.fz-trade .pcr-stat.pcr-pts { font: 800 var(--fs-title, 24px)/1.1 'Saira Condensed', 'Saira', sans-serif; color: var(--s-ink); }
 
 /* Chargement : rangées en os (fzSquelette.css) aux hauteurs des lignes. */
 body.fz-trade .tr-sk-row { cursor: default; pointer-events: none; opacity: 0; animation: fzOsMonte .35s ease-out forwards; animation-delay: calc(var(--i, 0) * 40ms); }
@@ -642,7 +644,7 @@ body.fz-trade .tb-card-name {
     text-overflow: ellipsis;
 }
 body.fz-trade .tb-card.is-ghost .tb-card-name { color: var(--s-faint); }
-body.fz-trade .tb-card-meta { font: 400 10px/1.2 'Saira', sans-serif; color: var(--s-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.fz-trade .tb-card-meta { font: 400 var(--fs-micro, 11px)/1.2 'Saira', sans-serif; color: var(--s-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.fz-trade .tb-card-remove {
     flex: none;
     width: 22px;

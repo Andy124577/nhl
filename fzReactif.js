@@ -318,3 +318,42 @@
     // Un demi-tour de cadran suffit : la ligne n'apparaît qu'après 1 s.
     setInterval(majBarre, 500);
 })();
+
+/* ============================================================
+   6. Les séquences de points — « 🔥 6 », cinq matchs de suite ou plus
+   ------------------------------------------------------------
+   Notes vidéo d'andy (2026-12-20, vidéo 9) : un compteur en cours rend une
+   liste de joueurs vivante. /point-streaks (routes/sequences.js) donne les
+   patineurs qui ont marqué au moins un point dans chacun de leurs 3 derniers
+   matchs ou plus ; la liste ne bouge qu'après un match, elle est gardée dix
+   minutes dans l'onglet (FZMemo). Une panne rend une liste vide : la
+   séquence n'est qu'un repère, jamais une raison d'attendre.
+   ============================================================ */
+(function () {
+    'use strict';
+    if (window.fzSeriesPoints) return;
+
+    const FLAMME = '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+
+    /** { [playerId]: matchs de suite } ; {} si le serveur ne répond pas. */
+    window.fzSeriesPoints = function () {
+        const url = ((window.FZPool && FZPool.BASE_URL) || '') + '/point-streaks';
+        const lecture = window.FZMemo
+            ? FZMemo.json(url, { fraisMs: 10 * 60 * 1000 })
+            : fetch(url).then(r => (r.ok ? r.json() : null));
+        return lecture.then(r => (r && r.series) || {}, () => ({}));
+    };
+
+    /**
+     * La pastille : une flamme et le nombre de matchs, rien d'autre (andy,
+     * 2026-12-20), à partir de cinq matchs de suite (SERIE_MIN,
+     * lib/sequencesPoints.js ; le serveur ne renvoie déjà que celles-là).
+     */
+    const SERIE_MIN = 5;
+    window.fzSerieHTML = function (n) {
+        const matchs = Number(n) || 0;
+        if (matchs < SERIE_MIN) return '';
+        const titre = `Au moins un point dans chacun de ses ${matchs} derniers matchs`;
+        return `<span class="fz-serie" title="${titre}" aria-label="${titre}">${FLAMME}<b>${matchs}</b></span>`;
+    };
+})();

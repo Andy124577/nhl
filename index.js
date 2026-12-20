@@ -658,7 +658,8 @@ async function populatePlayerTable(t) {
         const g = photoJoueur(d, o, a),
             p = n?.position || t.positionCode || "N/A",
             y = document.createElement("tr");
-        y.innerHTML = `\n            <td class="rank-col">${index + 1}</td>\n            <td class="player-col"><div class="player-cell">${g}<div class="player-ident"><span class="player-name">${nomJoueurHTML(a)}${injBadge(a, o)}${watchBadge(a, o)}</span>${metaJoueur(o, p, pastillesJoueur(a, estRecrue(t)))}</div></div></td>\n            <td>${c}</td>\n            <td>${u}</td>\n            <td>${m}</td>\n            <td class="points-column">${h}</td>\n        `;
+        if (t.playerId) y.dataset.pid = String(t.playerId);
+        y.innerHTML = `\n            <td class="rank-col">${index + 1}</td>\n            <td class="player-col"><div class="player-cell">${g}<div class="player-ident"><span class="player-name">${nomJoueurHTML(a)}${injBadge(a, o)}${watchBadge(a, o)}</span>${metaJoueur(o, p, pastillesJoueur(a, estRecrue(t)) + serieStatsHTML(t.playerId, src === n))}</div></div></td>\n            <td>${c}</td>\n            <td>${u}</td>\n            <td>${m}</td>\n            <td class="points-column">${h}</td>\n        `;
         // Une fiche de la trousse sans identifiant LNH n'a pas de fiche à ouvrir.
         t.playerId && makeRowInteractive(y, () => showCareerStats(t.playerId, t.skaterFullName, !1),
             `Voir la fiche de ${a}`);
@@ -666,7 +667,35 @@ async function populatePlayerTable(t) {
     });
     ajouterSections(e, autres, false);
     marquerColonneTriee(e);
-    renderStatsPagination(t.length)
+    renderStatsPagination(t.length);
+    chargerSeriesStats();
+}
+
+/*
+ * La séquence de points (« 🔥 6 » : six matchs de suite avec au moins un
+ * point), à côté du club et de la position. Elle se lit une fois par onglet
+ * (/point-streaks, gardé dix minutes par FZMemo) ; les lignes déjà dessinées
+ * la reçoivent à l'arrivée. Saison en cours seulement : en projection ou
+ * avant les premiers matchs, la colonne parle d'une autre saison.
+ */
+let seriesStats = null;
+function serieStatsHTML(playerId, saisonCourante) {
+    if (!saisonCourante || !seriesStats || !playerId || typeof window.fzSerieHTML !== "function") return "";
+    return window.fzSerieHTML(seriesStats[playerId]);
+}
+function chargerSeriesStats() {
+    if (seriesStats || typeof window.fzSeriesPoints !== "function") return;
+    if (modeProjection() || !statsCourantesPretes()) return;
+    window.fzSeriesPoints().then(series => {
+        seriesStats = series || {};
+        if (modeProjection() || !statsCourantesPretes()) return;
+        document.querySelectorAll("#playerTable tbody tr[data-pid] .player-meta").forEach(meta => {
+            if (meta.querySelector(".fz-serie")) return;
+            const pid = meta.closest("tr").dataset.pid;
+            const html = window.fzSerieHTML(seriesStats[pid]);
+            if (html) meta.insertAdjacentHTML("beforeend", html);
+        });
+    });
 }
 
 /**

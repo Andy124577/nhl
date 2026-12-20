@@ -121,3 +121,27 @@ body:has(.cal-return:not([hidden])) .fz-attente {
         bottom: calc(152px + env(safe-area-inset-bottom, 0px));
     }
 }
+
+/* ============================================================
+   La séquence de points (fzSerieHTML, fzReactif.js) : une flamme et un
+   nombre, en or — Mon équipe, Joueurs, la fiche du joueur.
+   ============================================================ */
+.fz-serie {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 18px;
+    padding: 0 6px 0 5px;
+    border-radius: 999px;
+    background: var(--s-gold-soft);
+    color: var(--s-gold);
+    font: 700 11px/1 'Saira', system-ui, sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.fz-serie svg { flex: none; }
+.fz-serie b { font-weight: 700; }

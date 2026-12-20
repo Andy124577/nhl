@@ -346,6 +346,16 @@ html[data-theme="light"] .theme-toggle-icon.is-moon { opacity: 1; transform: non
     overflow: hidden auto;
 }
 .user-dropdown.show { animation: navDropdownIn .18s ease; }
+/* L'élévation au sombre (notes vidéo d'andy, vidéo 7) : la page est la plus
+   sombre, les cartes un ton au-dessus, et ce qui flotte sans voile par-dessus
+   (ce menu, les alertes) encore un ton plus clair (--s-sheet, couleurs.css).
+   Le noir de la barre, plus sombre que la page, faisait reculer le menu au
+   lieu de l'avancer. Le clair garde son blanc cassé. */
+html:not([data-theme="light"]) .user-dropdown {
+    --navbar-bg: var(--s-sheet, #262A29);
+    --navbar-border: var(--s-sheet-line, #393D3C);
+    background: var(--navbar-bg);
+}
 
 @keyframes navDropdownIn {
     from { opacity: 0; transform: translateY(-6px) scale(.985) }

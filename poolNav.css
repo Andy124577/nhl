@@ -227,6 +227,16 @@ body.fz-drawer-open { overflow: hidden; }
     --fzn-pool-3-bg: rgba(160, 174, 192, .16); --fzn-pool-3-fg: #C3CCD6;
 }
 
+/* Au sombre, le panneau flotte sans voile au-dessus des cartes : il prend
+   le ton de feuille (--s-sheet), un cran plus clair que la carte, pour se
+   détacher d'elles (notes vidéo d'andy, vidéo 7). Tout ce qui, dedans, se
+   mêle à --card suit. Le clair est déjà blanc sur un fond gris. */
+html:not([data-theme="light"]) .fz-notif-panel,
+html:not([data-theme="light"]) .fz-notif-toast {
+    --card: var(--s-sheet, #262A29);
+    --border-light: var(--s-sheet-line, #393D3C);
+}
+
 html[data-theme="light"] .fz-notif-panel,
 html[data-theme="light"] .fz-notif-toast {
     --fzn-unread: color-mix(in srgb, var(--primary) 3%, var(--card));

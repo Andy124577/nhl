@@ -96,6 +96,7 @@ function fzsHeroHTML(activeName, movement) {
     const neuf = avant !== null && soirMoi > avant ? ' is-new' : '';
     const ecart = Math.abs(delta || 0);
     const meta = [
+        fzsCibleHTML(ranking, rank),
         soirMoi ? `<span class="fzs-hero-live${neuf}"><i></i>+${fzsPts(soirMoi)} ce soir</span>` : '',
         delta ? `<span class="fzs-hero-move ${delta > 0 ? 'is-up' : 'is-down'}" title="Depuis ce matin">${delta > 0 ? '▲' : '▼'} ${fzsPluriel(ecart, 'place')}</span>` : ''
     ].join('');
@@ -109,6 +110,26 @@ function fzsHeroHTML(activeName, movement) {
             </span>
             ${fzsIcone('chevron', 24)}
         </a>`;
+}
+
+/* La prochaine marche : combien de points me séparent de l'équipe juste
+   au-dessus (« À 3 pts du 2e »), ou, en tête, mon avance sur le 2e. Un
+   petit écart donne envie de revenir ce soir ; il s'écrit en or quand il
+   tient en dix points. Les points du soir y sont déjà comptés. */
+function fzsCibleHTML(ranking, rank) {
+    if (rank < 0 || ranking.length < 2) return '';
+    const pts = n => `${fzsPts(n)} pt${n >= 2 ? 's' : ''}`;
+    const moi = Number(ranking[rank].score) || 0;
+    if (rank === 0) {
+        const avance = moi - (Number(ranking[1].score) || 0);
+        if (avance <= 0) return '<span class="fzs-hero-cible">À égalité au 1<sup>er</sup> rang</span>';
+        return `<span class="fzs-hero-cible${avance <= 10 ? ' is-proche' : ''}" title="Ton avance sur le 2e">En tête par ${pts(avance)}</span>`;
+    }
+    const devant = ranking[rank - 1];
+    const manque = (Number(devant.score) || 0) - moi;
+    const place = rank === 1 ? '1<sup>er</sup>' : `${rank}<sup>e</sup>`;
+    if (manque <= 0) return `<span class="fzs-hero-cible is-proche">À égalité avec le ${place}</span>`;
+    return `<span class="fzs-hero-cible${manque <= 10 ? ' is-proche' : ''}" title="${escapeHTML(devant.teamName)}">À ${pts(manque)} du ${place}</span>`;
 }
 
 function fzsActualiserRang() {
