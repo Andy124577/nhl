@@ -128,8 +128,9 @@
 #careerStatsModal .cmh-bar.is-current[aria-pressed="true"] { background:linear-gradient(180deg,var(--hero-em),var(--hero-em2)); box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--text-main); }
 #careerStatsModal .cmh-bar:focus-visible { outline-offset:2px; }
 /* Saison en cours : le reste à faire à ce rythme, en pointillé au-dessus de la barre. */
-#careerStatsModal .cmh-pace { position:absolute; left:0; right:0; bottom:100%; border:1.5px dashed var(--hero-trait, var(--text-gray)); border-bottom:0; border-radius:4px 4px 0 0; background:repeating-linear-gradient(135deg,#ffffff10 0 4px,transparent 4px 8px); pointer-events:none; }
-#careerStatsModal .cmh-pace b { position:absolute; bottom:100%; left:50%; margin-bottom:3px; transform:translateX(-50%); color:var(--text-main); font:700 11px/1 'Saira','Segoe UI',sans-serif; white-space:nowrap; }
+#careerStatsModal .cmh-pace { position:absolute; left:0; right:0; bottom:100%; border:1px dashed #ffffff33; border-bottom:0; border-radius:4px 4px 0 0; background:#ffffff08; pointer-events:none; }
+html[data-theme="light"] #careerStatsModal .cmh-pace { border-color:#00000033; background:#00000008; }
+#careerStatsModal .cmh-pace b { position:absolute; bottom:100%; left:50%; margin-bottom:3px; transform:translateX(-50%); color:var(--text-gray); font:700 11px/1 'Saira','Segoe UI',sans-serif; white-space:nowrap; }
 #careerStatsModal .cmh-bar.is-best.has-pace::before { content:none; }
 #careerStatsModal .cmh-read-pace { flex-basis:100%; color:var(--text-gray); font:500 12px/1.35 'Saira','Segoe UI',sans-serif; }
 #careerStatsModal .cmh-read-pace b { color:var(--text-main); font-weight:700; }
