@@ -65,6 +65,28 @@ describe('rangAuPoste', () => {
     });
 });
 
+describe('rangAuPoste, recrues', () => {
+    test('une recrue se classe parmi les recrues patineurs (attaquants et défenseurs)', () => {
+        const joueurs = releve();
+        for (const id of [5, 20, 45]) joueurs.find(p => p.playerId === id).isRookie = true;
+        const r = D.rangAuPoste(joueurs, 20);
+        assert.equal(r.recrue, true);
+        assert.equal(r.libelle, 'recrues');
+        assert.equal(r.sur, 3);
+        assert.equal(r.rang, 2, 'derrière la recrue 5, devant le défenseur 45');
+        assert.equal(D.rangAuPoste(joueurs, 3).libelle, 'attaquants', 'les autres gardent leur poste');
+    });
+
+    test('seule recrue de sa famille : rang à son poste', () => {
+        const joueurs = releve();
+        joueurs.find(p => p.playerId === 61).isRookie = true;
+        joueurs.find(p => p.playerId === 5).isRookie = true;
+        const g = D.rangAuPoste(joueurs, 61);
+        assert.equal(g.recrue, false);
+        assert.equal(g.libelle, 'gardiens');
+    });
+});
+
 describe('pourcentageDetenu', () => {
     const format = { equipes: 10, F: 2, D: 1, G: 1, R: 0, banc: 0 };
 
