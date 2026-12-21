@@ -83,7 +83,7 @@ describe('carte de duel', () => {
             team1Top: [{ name: 'A', fantasyPoints: 14, matchs: 3 }]
         }), 'Ligue', false);
 
-        assert.match(html, /14<small> FPts<\/small><\/span><span class="fa-stat" title="Matchs joués"><b>3<\/b> PJ<\/span>.*<b>2<\/b> B.*<b>1<\/b> A/s);
+        assert.match(html, /14<small> FPts<\/small><\/span>\s*<span class="fa-statsl"><span class="fa-stat" title="Matchs joués"><b>3<\/b> PJ<\/span>.*<b>2<\/b> B.*<b>1<\/b> A/s);
         assert.doesNotMatch(html, /> T<|PAN|\+\/−/, 'seulement l’essentiel : FPts, PJ, B, A');
         assert.match(html, /<b>2<\/b> PJ.*<b>1<\/b> V/s);
         assert.doesNotMatch(html, /ARR/);
@@ -136,7 +136,7 @@ describe('carte de duel', () => {
         assert.equal(rangees.length, 2);
         assert.match(rangees[0], /N\. MacKinnon[\s\S]*ATT[\s\S]*N\. Suzuki/);
         assert.match(rangees[1], /C\. Makar[\s\S]*DÉF[\s\S]*L\. Hutson/);
-        assert.match(html, /class="fa-direct" title="En direct">\+3</);
+        assert.doesNotMatch(html, /fa-direct/, "andy : plus de « ● +X » dans les rangées");
         assert.match(html, /teams\/MTL\.png/);
         assert.match(html, /class="fz-photo fz-shot fa-photo"/, 'la photo du joueur à côté de son nom');
         assert.match(html, /&lt;b&gt;Rouge&lt;\/b&gt;/, 'le nom saisi reste échappé');
