@@ -3463,7 +3463,6 @@ async function renderH2HMatchupsForPeriod(poolName) {
 
     try {
         let data;
-        let recap = null;
         const bande = document.getElementById('h2hJoursBande');
         if (bande) { bande.innerHTML = ''; bande.hidden = h2hPeriod !== 'today'; }
         if (h2hPeriod === 'today') {
@@ -3481,13 +3480,12 @@ async function renderH2HMatchupsForPeriod(poolName) {
         } else if (h2hSemaineVue) {
             // Une autre semaine que la courante : /h2h/matchup la sert figée
             // si elle est close (un échange de mardi ne la réécrit pas),
-            // provisoire sinon. Le récap n'existe que pour une semaine close.
+            // provisoire sinon.
             const semaine = h2hSemaineVue;
             const q = `poolName=${encodeURIComponent(poolName)}&week=${semaine}`;
             const res = await fetch(`${BASE_URL}/h2h/matchup?${q}`, { cache: 'no-store' });
             if (!res.ok) throw new Error('Failed');
             data = await res.json();
-            if (data.fige) recap = await lireRecapH2H(poolName, semaine);
             if (perime()) return;
             weekHeader.innerHTML = h2hEnteteSemaineHTML(poolName, data.weekNumber, data);
         } else {
@@ -3521,8 +3519,8 @@ async function renderH2HMatchupsForPeriod(poolName) {
         const ws = data.weekStatus || 'ongoing';
         h2hCotesSemaine = !h2hSemaineVue && ['ongoing', 'upcoming'].includes(ws) && data.weekEnd
             ? { debut: String(data.weekStart || '').slice(0, 10), fin: String(data.weekEnd).slice(0, 10) } : null;
-        matchupsList.innerHTML = (recap ? h2hFaitsSaillantsHTML(recap, poolName) : '')
-            + buildMatchupCardHTML(premier, poolName, true)
+        // Pas de « Faits saillants » au-dessus du duel (andy, 2026-12-21).
+        matchupsList.innerHTML = buildMatchupCardHTML(premier, poolName, true)
             + (autres.length ? `<h3 class="fa-autres-titre">Autres duels</h3>${autres.map(m => h2hDuelRepliHTML(m, poolName)).join('')}` : '');
         if (h2hCotesSemaine) remplirChancesDuels(poolName);
 
@@ -3554,64 +3552,6 @@ function h2hEnteteSemaineHTML(poolName, numero, data) {
             </div>
             ${fleche(1, 'Semaine suivante', numero >= total)}
         </div>`;
-}
-
-/** Le récap figé d'une semaine close (routes/records.js), ou null. */
-async function lireRecapH2H(poolName, semaine) {
-    try {
-        const res = await fetch(`${BASE_URL}/api/pools/${encodeURIComponent(poolName)}/recap?week=${semaine}`, { cache: 'no-store' });
-        if (!res.ok) return null;
-        const corps = await res.json();
-        return corps && corps.recap && Number(corps.weekNumber) === Number(semaine) ? corps.recap : null;
-    } catch (_) {
-        return null;
-    }
-}
-
-/**
- * Faits saillants d'une semaine close, tirés du récap (lib/recap.js). Chaque
- * catégorie absente du récap est simplement absente ici : le serveur l'a
- * retirée faute de donnée fiable, et rien ne la remplace.
- */
-function h2hFaitsSaillantsHTML(recap, poolName) {
-    const equipes = (allPoolsData[poolName] && allPoolsData[poolName].teams) || {};
-    const nom = cle => escapeHtmlText(getDisplayName(cle, (equipes[cle] && equipes[cle].members) || []));
-    const pts = v => fmtH2HPts(v);
-    const duel = d => `${nom(d.team1)} ${pts(d.team1Points)} – ${pts(d.team2Points)} ${nom(d.team2)}`;
-    const lignes = [];
-
-    for (const section of recap.sections || []) {
-        switch (section.categorie) {
-            case 'meilleur_score':
-                lignes.push(['Meilleur score', `${section.equipes.map(nom).join(', ')} · ${pts(section.points)}`]);
-                break;
-            case 'duel_serre':
-                lignes.push([section.egalite ? 'Égalité parfaite' : 'Duel le plus serré', section.duels.map(duel).join('<br>')]);
-                break;
-            case 'plus_gros_ecart':
-                lignes.push(['Plus gros écart', `${section.duels.map(duel).join('<br>')} (${pts(section.ecart)})`]);
-                break;
-            case 'joueur_semaine':
-                lignes.push(['Joueur de la semaine', section.joueurs
-                    .map(j => `${escapeHtmlText(j.name)}${j.equipe ? ` (${nom(j.equipe)})` : ''}`)
-                    .join(', ') + ` · ${pts(section.points)}`]);
-                break;
-            case 'serie':
-                lignes.push(['Séries en cours', section.series.slice(0, 3)
-                    .map(x => `${nom(x.equipe)} : ${x.longueur} ${x.issue === 'victoire' ? 'victoires' : 'défaites'}`)
-                    .join('<br>')]);
-                break;
-        }
-    }
-    if (lignes.length === 0) return '';
-
-    return `
-        <section class="h2h-recap" aria-label="Faits saillants de la semaine">
-            <h3 class="h2h-recap-title">Faits saillants</h3>
-            <dl class="h2h-recap-list">
-                ${lignes.map(([cle, valeur]) => `<div class="h2h-recap-row"><dt>${cle}</dt><dd>${valeur}</dd></div>`).join('')}
-            </dl>
-        </section>`;
 }
 
 // ==================== H2H — CALENDRIER DE LA SAISON ====================
