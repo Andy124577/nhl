@@ -453,6 +453,23 @@ test('une semaine échue mais non pointée est « en attente de finalisation »,
         'annoncer « terminée » une semaine sans résultat afficherait un score final qui n existe pas');
 });
 
+test("le mode « Jour » sert un jour choisi d'une semaine choisie", async () => {
+    const mardi = dates.ajouterJours(S1.debut, 1);
+    const feuilles = [feuille('Attaquant A', S1.debut, 2), feuille('Attaquant A', mardi, 1)];
+    const h = banc({ feuilles, calendrier: async () => 1 });
+
+    const res = await h.appeler('GET', '/h2h/today-scores', { auth: ALICE, query: { poolName: 'Ligue', week: '1', date: mardi } });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.weekNumber, 1);
+    assert.equal(res.body.date, mardi);
+    const a = [...res.body.matchups[0].team1Players, ...res.body.matchups[0].team2Players].find(j => j.name === 'Attaquant A');
+    assert.equal(a.matchs, 1, 'seulement le match du mardi');
+
+    // Un jour hors de la semaine retombe sur son lundi.
+    const hors = await h.appeler('GET', '/h2h/today-scores', { auth: ALICE, query: { poolName: 'Ligue', week: '1', date: '1999-01-01' } });
+    assert.equal(hors.body.date, S1.debut);
+});
+
 test('le centre des duels sert une semaine close depuis son résultat figé', async () => {
     const feuilles = [feuille('Attaquant A', S1.debut, 2), feuille('Attaquant B', S1.debut, 1)];
     const h = banc({ feuilles, calendrier: async (j) => (j === S1.debut ? 1 : 0) });

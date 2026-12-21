@@ -521,6 +521,28 @@ body.fz-classement .h2h-duels-barre .h2h-period-btn {
 }
 body.fz-classement .h2h-duels-barre .h2h-period-btn.active { background: var(--s-pick); color: var(--s-on-pick); box-shadow: none; }
 body.fz-classement .h2h-duels-barre .h2h-week-label .h2h-week-status { display: none; }
+/* Mode « Jour » : lundi → dimanche de la semaine affichée, sur toute la largeur. */
+body.fz-classement .h2h-jours { flex: 1 0 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+body.fz-classement .h2h-jours[hidden] { display: none; }
+body.fz-classement .h2h-jour {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 6px 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--s-ink2);
+    font: 600 11px/1 'Saira', system-ui, sans-serif;
+    cursor: pointer;
+}
+body.fz-classement .h2h-jour span { color: var(--s-mute); }
+body.fz-classement .h2h-jour b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+body.fz-classement .h2h-jour.is-auj b { color: var(--s-red-ink); }
+body.fz-classement .h2h-jour.is-actif { background: var(--s-pick); color: var(--s-on-pick); }
+body.fz-classement .h2h-jour.is-actif span,
+body.fz-classement .h2h-jour.is-actif b { color: inherit; }
+body.fz-classement .h2h-jour:disabled { opacity: .35; cursor: default; }
 body.fz-classement .h2h-statut::before { content: "·"; margin: 0 5px; color: var(--s-mute); }
 body.fz-classement .h2h-statut { font-weight: 600; }
 body.fz-classement .h2h-statut.status-ongoing { color: var(--s-red-ink); }
