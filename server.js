@@ -1727,16 +1727,22 @@ app.get("/current-stats", async (req, res) => {
             completerRepechesEnFond();
         }
 
+        // Les joueurs hors des 32 effectifs (junior, Europe, Ligue américaine)
+        // sont marqués d'après la photo de minuit : les estimations de points
+        // ne leur prêtent pas les matchs du club qui a leurs droits.
+        const effectifs = saison.hasStarted ? await effectifsDeRepere().catch(() => null) : null;
+
         // Gardé par le navigateur mais revérifié à chaque fois : un 304 tant
-        // que la collecte n'a pas tourné.
+        // que la collecte n'a pas tourné, ni la photo des effectifs.
         res.set('Cache-Control', 'no-cache');
         if (repondreSiInchange(req, res, etiquetteDe(
-            'stats', stats.lastUpdated, stats.season, stats.players.length, stats.seasonStarted, saison.hasStarted
+            'stats', stats.lastUpdated, stats.season, stats.players.length, stats.seasonStarted, saison.hasStarted,
+            (effectifs && effectifs.capturedAt) || ''
         ))) return;
         // Un cache écrit avant l'introduction de la règle ne porte pas le
         // drapeau : on le renseigne à la volée pour que le classement et
         // l'accueil sachent toujours à quoi s'en tenir.
-        res.json({ seasonStarted: saison.hasStarted, ...statsPubliques(stats) });
+        res.json({ seasonStarted: saison.hasStarted, ...joueursRepeches.marquerHorsLNH(statsPubliques(stats), effectifs) });
     } catch (error) {
         console.error("❌ Error in /current-stats route:", error);
         res.status(500).json({ message: "Error fetching current stats" });
@@ -3679,6 +3685,9 @@ async function saveRosterSnapshot(snapshot) {
     } else {
         fs.writeFileSync(ROSTER_SNAPSHOT_FILE, JSON.stringify(snapshot));
     }
+    // La copie de six heures (effectifsDeRepere) suit la nouvelle photo :
+    // /current-stats marque les joueurs hors LNH d'après elle.
+    effectifsRepere = { valeur: snapshot, le: Date.now() };
 }
 
 // Le journal LNH en mémoire : /nhl-transactions le servait en le relisant en

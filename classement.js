@@ -3167,6 +3167,7 @@ function h2hPtsCelluleHTML(j, gagne) {
     if (j.proj == null) {
         return `<span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>`;
     }
+    if (j.horsLNH) return '<span class="fa-pts is-proj is-repos" title="Pas sur un effectif de la LNH en ce moment">–<small> hors LNH</small></span>';
     if (!j.matchsPrevus) return '<span class="fa-pts is-proj is-repos">–<small> aucun match</small></span>';
     const moy = j.parMatch != null ? h2hMoyenneTexte(j.parMatch) : null;
     const titre = `Estimation : ${j.matchsPrevus} match${j.matchsPrevus > 1 ? 's' : ''}${moy ? `, ${moy} FPts par match en moyenne` : ''}`;
@@ -3393,9 +3394,12 @@ function h2hProjectionJoueur(j, matchs, clubs, partDe) {
     const D = window.FZDuelAccueil;
     let st = null;
     try { st = getCurrentPlayerStats(j.name, j.playerId); } catch (_) { st = null; }
-    const club = String((st && st.teamAbbrev) || j.teamAbbrev || '').split(',').pop().trim();
+    // Hors des 32 effectifs de la LNH (junior, Europe, Ligue américaine), ou
+    // absent du relevé : pas d'estimation, même si le club qui a ses droits joue.
+    if (!st || st.horsLNH) return { proj: 0, matchsPrevus: 0, parMatch: null, horsLNH: true };
+    const club = String(st.teamAbbrev || j.teamAbbrev || '').split(',').pop().trim();
     const siens = (club && matchs[club]) || [];
-    if (!st || !siens.length) return { proj: 0, matchsPrevus: siens.length, parMatch: st ? D.rythmeJoueur(st).parMatch : null };
+    if (!siens.length) return { proj: 0, matchsPrevus: 0, parMatch: D.rythmeJoueur(st).parMatch };
     const estimation = D.estimerMatchs(st, siens, {
         clubs,
         matchsDuClub: (clubs.get(club) || {}).gamesPlayed,
@@ -3487,7 +3491,8 @@ function chancesDuel(poolName, cotes) {
         const td = equipes[cle] || {};
         return ['offensive', 'defensive', 'goalie', 'rookie'].flatMap(cat => (td[cat] || []).map(nom => {
             const st = getCurrentPlayerStats(nom, ficheJoueur(nom, cat).playerId);
-            if (!st || !st.teamAbbrev) return { moyenne: 0, variance: 0, matchs: 0 };
+            // Hors LNH (junior, Europe, Ligue américaine) : aucun match à jouer.
+            if (!st || !st.teamAbbrev || st.horsLNH) return { moyenne: 0, variance: 0, matchs: 0 };
             const club = String(st.teamAbbrev).split(',').pop().trim();
             const rythme = D.rythmeJoueur(st, (clubs.get(club) || {}).gamesPlayed);
             const blessure = typeof getPlayerInjury === 'function' ? getPlayerInjury(nom, club) : null;

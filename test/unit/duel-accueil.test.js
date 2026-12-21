@@ -170,6 +170,11 @@ test('Gardiens : part des départs, un blessé laisse les siens, le 2e soir va s
     const sansNo1 = D.partsDesGardiens([no1, no2], 30, l => l === no1);
     assert.equal(sansNo1.get(no1).part, 0);
     assert.equal(sansNo1.get(no2).part, 0.95, 'le no 2 prend les départs du no 1 blessé');
+    // Un gardien cédé à la Ligue américaine (horsLNH) laisse ses départs comme un blessé.
+    const cede = { ...no1, horsLNH: true };
+    const sansCede = D.partsDesGardiens([cede, no2], 30);
+    assert.equal(sansCede.get(cede).part, 0);
+    assert.equal(sansCede.get(no2).part, 0.95);
 });
 
 test('Estimation : au jour le jour, moitié au 1er match seulement ; absent, rien ; un gardien selon le soir', () => {

@@ -3,7 +3,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { nomsRepeches, joueursAAjouter, fusionnerReleves } = require('../../lib/joueursRepeches.js');
+const { nomsRepeches, joueursAAjouter, fusionnerReleves, marquerHorsLNH, EFFECTIF_MINIMUM } = require('../../lib/joueursRepeches.js');
 
 /** Un pool à une équipe, dans la forme stockée. */
 function pool(equipe) {
@@ -271,5 +271,38 @@ describe('fusionnerReleves', () => {
 
         assert.equal(ajoutees, 1);
         assert.equal(stats.players.length, 2);
+    });
+});
+
+describe('marquerHorsLNH', () => {
+    /** Une photo des effectifs : les identifiants donnés, plus assez d'autres pour passer le minimum. */
+    function photo(ids) {
+        const players = {};
+        for (let i = 0; i < EFFECTIF_MINIMUM; i++) players[String(9000000 + i)] = { name: `Remplissage ${i}`, team: 'MTL', pos: 'C' };
+        for (const id of ids) players[String(id)] = { name: `Joueur ${id}`, team: 'MTL', pos: 'C' };
+        return { capturedAt: '2026-12-21T05:00:00Z', players };
+    }
+    const stats = {
+        lastUpdated: 'x',
+        players: [
+            { playerId: 8480018, playerName: 'Nick Suzuki', teamAbbrev: 'MTL' },
+            { playerId: 8484958, playerName: 'Espoir Junior', teamAbbrev: 'MTL' },
+            { playerId: 8481540, playerName: 'Ancien drapeau', teamAbbrev: 'MTL', horsLNH: true }
+        ]
+    };
+
+    test('marque ceux qui ne sont sur aucun effectif, efface un vieux drapeau', () => {
+        const r = marquerHorsLNH(stats, photo([8480018, 8481540]));
+        assert.equal(r.lastUpdated, 'x');
+        assert.equal(r.players[0].horsLNH, undefined);
+        assert.equal(r.players[1].horsLNH, true);
+        assert.equal('horsLNH' in r.players[2], false, 'revenu sur un effectif');
+        assert.equal(stats.players[1].horsLNH, undefined, 'le relevé en mémoire ne change pas');
+    });
+
+    test('sans photo, ou une photo trop maigre, personne n’est marqué', () => {
+        assert.equal(marquerHorsLNH(stats, null), stats);
+        assert.equal(marquerHorsLNH(stats, { players: { 8480018: {} } }), stats);
+        assert.equal(marquerHorsLNH(null, photo([])), null);
     });
 });
