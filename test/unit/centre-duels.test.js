@@ -137,7 +137,7 @@ describe('carte de duel', () => {
         assert.match(rangees[0], /N\. MacKinnon[\s\S]*ATT[\s\S]*N\. Suzuki/);
         assert.match(rangees[1], /C\. Makar[\s\S]*DÉF[\s\S]*L\. Hutson/);
         assert.doesNotMatch(html, /fa-direct/, "andy : plus de « ● +X » dans les rangées");
-        assert.match(html, /teams\/MTL\.png/);
+        assert.doesNotMatch(html, /fa-club/, 'andy : plus de logo de club à côté du nom');
         assert.match(html, /class="fz-photo fz-shot fa-photo"/, 'la photo du joueur à côté de son nom');
         assert.match(html, /&lt;b&gt;Rouge&lt;\/b&gt;/, 'le nom saisi reste échappé');
     });

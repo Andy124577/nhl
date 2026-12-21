@@ -3094,8 +3094,8 @@ function h2hLigneStatsHTML(j) {
 }
 
 /**
- * Une moitié de rangée du face-à-face : la photo, et empilés à côté le
- * nom et son club, les FPts de la période, puis PJ, B et A. Le côté droit
+ * Une moitié de rangée du face-à-face : la photo (sur la couleur du club),
+ * et empilés à côté le nom, les FPts de la période, puis PJ, B et A. Le côté droit
  * est en miroir (photo au bord).
  */
 function h2hCelluleJoueur(j, cote, gagne, sansStats = false) {
@@ -3104,12 +3104,11 @@ function h2hCelluleJoueur(j, cote, gagne, sansStats = false) {
     if (!abrev) { try { abrev = clubDuJoueur(j); } catch (_) { abrev = null; } }
     abrev = abrev ? String(abrev).split(',').pop().trim() : null;
     if (!/^[A-Z]{2,3}$/.test(abrev || '')) abrev = null;
-    const club = abrev ? `<img class="fa-club" src="teams/${abrev}.png" alt="" onerror="this.remove()">` : '';
     return `
         <div class="fa-j fa-${cote}">
             ${photoJoueurHTML(j.name, j.playerId, abrev, 'fa-photo')}
             <div class="fa-qui">
-                <span class="fa-nomj">${cote === 'd' ? club : ''}<b title="${escapeAttr(j.name)}">${escapeHtmlText(nomCourtJoueur(j.name))}</b>${cote === 'g' ? club : ''}</span>
+                <span class="fa-nomj"><b title="${escapeAttr(j.name)}">${escapeHtmlText(nomCourtJoueur(j.name))}</b></span>
                 <span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>
                 ${(l => (l ? `<span class="fa-statsl">${l}</span>` : ''))(sansStats ? '' : h2hLigneStatsHTML(j))}
             </div>
