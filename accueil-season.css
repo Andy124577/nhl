@@ -426,99 +426,87 @@ html.fzs-zone-ouverte { overflow: hidden; }
 .fzs-tag.is-live { background: var(--s-red-soft); color: var(--s-red-ink); }
 
 /* ---- Versus (tête-à-tête) ----
-   Le tableau d'affichage d'un match (match.css), pour mon duel : chaque
-   équipe sur sa moitié aux couleurs de son club repêché (--a-*, --b-*,
-   teamBannerTokens), séparées en biais ; les points de la semaine sur une
-   plaque sombre au centre ; les chances de gagner dessous. Fond sombre dans
-   les deux thèmes, comme le tableau d'un match. */
+   Maquette G2a d'andy, façon ESPN Fantasy : l'écusson et le gros pointage de
+   chaque côté, la projection dessous, une barre verte de chances par équipe,
+   les noms et bilans, puis un pied « Voir le duel ». Le fond est une carte
+   grise où montent les lueurs des deux clubs repêchés (--a-g1/--a-g2,
+   --b-g1/--b-g2, en « r, g, b »). Toute la carte est le bouton : relief,
+   reflet en haut, elle monte au survol et s'enfonce au toucher. Sombre dans
+   les deux thèmes. */
 .fzs .fzs-vs {
-    --a-surface: #2c2f36; --a-edge: #8995a8; --a-trim: #8995a8; --a-crest: none;
-    --b-surface: #2c2f36; --b-edge: #8995a8; --b-trim: #8995a8; --b-crest: none;
+    --a-g1: 90, 98, 110; --a-g2: 90, 98, 110; --b-g1: 90, 98, 110; --b-g2: 90, 98, 110;
+    --vs-vert: #2FD15A;
     display: block; padding: 0; gap: 0;
-    border: 1px solid #38383a; border-radius: 18px;
-    background: #141414; color: #f5f5f7;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, .22);
+    border: 1px solid #343a3b; border-radius: 16px;
+    background:
+        radial-gradient(ellipse 70% 120% at 0% 0%, rgba(var(--a-g1), .42), transparent 65%),
+        radial-gradient(ellipse 50% 90% at 0% 100%, rgba(var(--a-g2), .16), transparent 65%),
+        radial-gradient(ellipse 55% 110% at 100% 0%, rgba(var(--b-g1), .5), transparent 62%),
+        radial-gradient(ellipse 50% 90% at 100% 100%, rgba(var(--b-g2), .36), transparent 65%),
+        #1C201F;
+    color: #f5f5f7;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .45), inset 0 1px rgba(255, 255, 255, .06);
+    transition: transform .15s ease, box-shadow .15s ease;
 }
 .fzs-vs::before, .fzs-vs::after { content: none; }
-html[data-theme="light"] .fzs-vs { box-shadow: 0 8px 22px rgba(20, 20, 30, .16); }
+html[data-theme="light"] .fzs-vs { box-shadow: 0 8px 22px rgba(20, 20, 30, .2), inset 0 1px rgba(255, 255, 255, .06); }
+@media (hover: hover) {
+    .fzs .fzs-vs:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(0, 0, 0, .5), inset 0 1px rgba(255, 255, 255, .07); }
+}
+.fzs .fzs-vs:active { transform: scale(.98); }
 
-.fzs-vs-board {
-    position: relative; isolation: isolate; overflow: hidden;
-    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px;
-    padding: 14px 12px 15px;
-    background:
-        linear-gradient(100deg, rgba(255, 255, 255, .06), transparent 38%),
-        linear-gradient(280deg, rgba(255, 255, 255, .06), transparent 38%),
-        radial-gradient(ellipse 34% 95% at 50% 50%, rgba(0, 0, 0, .45), transparent),
-        linear-gradient(104deg, var(--a-surface) 0 calc(50% - 1px), #000 calc(50% - 1px) calc(50% + 1px), var(--b-surface) calc(50% + 1px));
-}
-/* Le filet du haut et le liseré du bas, chacun aux couleurs de sa moitié. */
-.fzs-vs-board::before, .fzs-vs-board::after { content: ''; position: absolute; left: 0; right: 0; pointer-events: none; }
-.fzs-vs-board::before { top: 0; height: 1px; background: linear-gradient(90deg, var(--a-edge) 50%, var(--b-edge) 50%); }
-.fzs-vs-board::after { bottom: 0; height: 3px; background: linear-gradient(90deg, var(--a-trim) 50%, var(--b-trim) 50%); }
+.fzs-vs-body { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 14px; }
+.fzs-vs-top, .fzs-vs-odds, .fzs-vs-names { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.fzs-vs-odds { gap: 18px; }
 
-.fzs-vs-side { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; text-align: center; }
-/* L'écusson géant délavé, rogné par le bord. */
-.fzs-vs-side::before {
-    content: ''; position: absolute; z-index: -1; top: -60px; bottom: -70px; width: 170px;
-    background: var(--crest) center / contain no-repeat; opacity: .16; filter: saturate(.85) contrast(1.15); pointer-events: none;
-}
-.fzs-vs-side.is-me::before { --crest: var(--a-crest); left: -70px; transform: rotate(-13deg); }
-.fzs-vs-side.is-opp::before { --crest: var(--b-crest); right: -70px; transform: rotate(13deg); }
-.fzs-vs-logo {
-    position: relative; display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 2px;
-}
-.fzs-vs-logo img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); }
+.fzs-vs-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fzs-vs-side.is-opp { justify-content: flex-end; }
+.fzs-vs-logo { position: relative; display: grid; place-items: center; flex: none; width: 48px; height: 48px; }
+.fzs-vs-logo img { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .4)); }
 .fzs-vs-logo:not(:has(img))::after {
-    content: attr(data-i); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+    content: attr(data-i); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
     background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2);
     font: 800 14px/1 'Saira', sans-serif; color: #f5f5f7;
 }
-.fzs-vs-name {
-    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font: 800 17px/1.05 'Saira Condensed', 'Arial Narrow', sans-serif; letter-spacing: .2px; text-transform: uppercase;
-    text-shadow: 0 2px 3px rgba(0, 0, 0, .3);
-}
-.fzs-vs-meta { display: flex; align-items: center; gap: 5px; font: 700 11px/1 'Saira', sans-serif; letter-spacing: .08em; color: rgba(245, 245, 247, .8); font-variant-numeric: tabular-nums; }
-.fzs-vs-meta em { padding: 2px 4px; border-radius: 4px; background: rgba(0, 0, 0, .35); font-style: normal; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: #f5f5f7; }
-.fzs-vs-live { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font: 700 11px/1 'Saira', sans-serif; color: #fff; white-space: nowrap; }
-.fzs-vs-live i { width: 5px; height: 5px; border-radius: 50%; background: #ff5a4a; animation: fzsPulse 1.2s infinite; }
+.fzs-vs-num { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.is-opp > .fzs-vs-num { align-items: flex-end; }
+.fzs-vs-score { font: 800 36px/.9 'Saira Condensed', 'Arial Narrow', sans-serif; font-variant-numeric: tabular-nums; color: #f5f5f7; white-space: nowrap; }
+.fzs-vs-score.is-behind { color: rgba(245, 245, 247, .72); }
+.fzs-vs-proj { display: inline-flex; align-items: center; gap: 4px; font: 600 11px/1 'Saira', sans-serif; color: #a9aeb1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fzs-vs-proj i { font-style: normal; font-size: 9px; }
+.fzs-vs-proj i.is-up { color: var(--vs-vert); }
+.fzs-vs-proj i.is-down { color: #ff5a4a; }
 
-/* La plaque des points. */
-.fzs-vs-plate {
-    display: flex; flex-direction: column; align-items: center; gap: 5px;
-    padding: 8px 10px 7px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px;
-    background: rgba(0, 0, 0, .72); box-shadow: inset 0 1px rgba(255, 255, 255, .07), 0 6px 18px rgba(0, 0, 0, .4);
-}
-.fzs-vs-scores { display: flex; align-items: baseline; gap: 10px; }
-.fzs-vs-scores i { font: 700 11px/1 'Saira', sans-serif; font-style: normal; text-transform: uppercase; color: #a1a1a6; }
-.fzs-vs-score { font: 800 30px/.9 'Saira Condensed', 'Arial Narrow', sans-serif; font-variant-numeric: tabular-nums; color: #f5f5f7; white-space: nowrap; }
-.fzs-vs-score.is-behind { color: rgba(245, 245, 247, .5); }
-.fzs-vs-pill {
-    display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 6px;
-    background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22);
-    font: 700 9px/1.2 'Saira', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #fff; white-space: nowrap;
-}
-.fzs-vs-pill.is-live { box-shadow: none; background: var(--s-red, #E5372B); }
-.fzs-vs-pill.is-live i { width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: fzsPulse 1.4s infinite; }
-.fzs-vs-pill.is-win { box-shadow: none; background: #2f8f57; }
-.fzs-vs-when { font: 700 9px/1 'Saira', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #a1a1a6; white-space: nowrap; }
+/* Une barre verte par équipe : la mienne part de la gauche, la sienne de la droite. */
+.fzs-vs-chance { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fzs-vs-chance > b { min-width: 32px; font: 700 12px/1 'Saira', sans-serif; font-variant-numeric: tabular-nums; color: #f5f5f7; }
+.fzs-vs-chance.is-opp > b { text-align: right; }
+.fzs-vs-bar { position: relative; flex: 1; display: block; height: 6px; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, .14); }
+.fzs-vs-bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px; background: var(--vs-vert); transition: width .4s ease; }
+.is-opp > .fzs-vs-bar i { left: auto; right: 0; }
 
-/* Les chances de gagner : la part de chaque côté, à ses couleurs. */
-.fzs-vs-odds { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 14px 10px; }
-.fzs-vs-odds > b { min-width: 36px; font: 800 15px/1 'Saira', sans-serif; font-variant-numeric: tabular-nums; color: #a1a1a6; }
-.fzs-vs-odds > b:last-child { text-align: right; }
-.fzs-vs-odds > b.is-fav { color: #f5f5f7; }
-.fzs-vs-odds-mid { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.fzs-vs-odds-lbl { font: 700 9px/1 'Saira', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #a1a1a6; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fzs-vs-bar { position: relative; display: block; height: 6px; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, .22); }
-.fzs-vs-bar i { position: absolute; inset: 0 auto 0 0; background: var(--a-edge); box-shadow: 2px 0 0 #141414; transition: width .4s ease; }
+.fzs-vs-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fzs-vs-who.is-opp { align-items: flex-end; text-align: right; }
+.fzs-vs-name { display: flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; font: 700 15px/1.2 'Saira', sans-serif; }
+.fzs-vs-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fzs-vs-name em { flex: none; padding: 1px 4px; border-radius: 3px; background: #2C302F; font: 700 9px/1.3 'Saira', sans-serif; font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: #f5f5f7; }
+.fzs-vs-rec { font: 600 12px/1.2 'Saira', sans-serif; color: #c9cccf; font-variant-numeric: tabular-nums; }
+
+.fzs-vs-foot {
+    display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 16px;
+    border-top: 1px solid rgba(255, 255, 255, .08); background: rgba(0, 0, 0, .28);
+}
+.fzs-vs-foot:has(.fzs-vs-when) { justify-content: space-between; }
+.fzs-vs-when { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 11px/1 'Saira', sans-serif; color: #a9aeb1; }
+.fzs-vs-when b { color: #f5f5f7; }
+.fzs-vs-when b.is-win { color: var(--vs-vert); }
+.fzs-vs-go { display: inline-flex; align-items: center; gap: 4px; flex: none; font: 700 13px/1 'Saira', sans-serif; color: #f5f5f7; }
 
 .fzs-vs-empty { display: block; padding: 18px; font-size: 14px; color: #d6d3cf; }
 .fzs-vs .fz-bone { background: rgba(255, 255, 255, .12); }
-.fzs-vs-bone { display: block; width: 92px; height: 30px; border-radius: 8px; }
-.fzs-vs-bone.is-name { width: 72px; height: 16px; border-radius: 5px; }
-.fzs-vs-side .fzs-vs-logo.fz-bone { border-radius: 50%; }
+.fzs-vs-bone { display: block; width: 80px; height: 30px; border-radius: 8px; }
+.fzs-vs-bone.is-name { width: 90px; height: 15px; border-radius: 5px; }
+.fzs-vs-side .fzs-vs-logo.fz-bone { width: 44px; height: 44px; border-radius: 50%; }
 
 /* ---- Bureau : deux colonnes de cartes ---- */
 @media (min-width: 900px) {
@@ -532,11 +520,12 @@ html[data-theme="light"] .fzs-vs { box-shadow: 0 8px 22px rgba(20, 20, 30, .16);
     .fzs .fzs-sec, .fzs .fzs-games { margin: 0; border: 1px solid var(--s-line2); border-radius: 18px; background: var(--s-card); overflow: hidden; }
     .fzs .fzs-hero { margin: 0; min-height: 132px; padding: 22px; }
     .fzs .fzs-vs { padding: 0; min-height: 0; }
-    .fzs-vs-board { padding: 18px 16px 19px; gap: 12px; }
-    .fzs-vs-logo { width: 52px; height: 52px; }
-    .fzs-vs-name { font-size: 20px; }
-    .fzs-vs-score { font-size: 38px; }
-    .fzs-vs-odds { padding: 11px 18px 12px; }
+    .fzs-vs-body { gap: 14px; padding: 20px 20px 16px; }
+    .fzs-vs-logo { width: 60px; height: 60px; }
+    .fzs-vs-logo img { width: 54px; height: 54px; }
+    .fzs-vs-score { font-size: 44px; }
+    .fzs-vs-name { font-size: 16px; }
+    .fzs-vs-foot { min-height: 46px; padding: 0 20px; }
     .fzs-games .fzs-sh.is-plain { margin: 0 18px; padding: 18px 0 0; }
     .fzs-games .fzs-rail { padding-bottom: 18px; }
     .fzs-games .fzs-empty { padding: 12px 18px 18px; }
@@ -573,8 +562,10 @@ html[data-theme="light"] .fzs-vs { box-shadow: 0 8px 22px rgba(20, 20, 30, .16);
     .fzs-hero-rank { width: 80px; height: 80px; }
     .fzs-hero-rank b { font-size: 42px; }
     .fzs-hero-pts { font-size: 30px; }
-    .fzs-vs-score { font-size: 25px; }
-    .fzs-vs-name { font-size: 15px; }
+    .fzs-vs-score { font-size: 30px; }
+    .fzs-vs-logo { width: 40px; height: 40px; }
+    .fzs-vs-logo img { width: 36px; height: 36px; }
+    .fzs-vs-name { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .fzs *, .fzs *::before, .fzs *::after { animation: none !important; transition: none !important; }
