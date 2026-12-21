@@ -555,8 +555,34 @@ body.fz-classement .h2h-jour {
 }
 body.fz-classement .h2h-jour span { color: var(--s-mute); }
 body.fz-classement .h2h-jour b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Aujourd'hui ressort un peu : contour rouge fin, chiffre rouge, point dessous. */
+body.fz-classement .h2h-jour { position: relative; padding-bottom: 10px; }
+body.fz-classement .h2h-jour.is-auj { box-shadow: inset 0 0 0 1px var(--s-red); }
 body.fz-classement .h2h-jour.is-auj b { color: var(--s-red-ink); }
+body.fz-classement .h2h-jour.is-auj::after {
+    content: "";
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: var(--s-red);
+}
+body.fz-classement .h2h-jour-retour {
+    grid-column: 1 / -1;
+    justify-self: center;
+    margin-top: 2px;
+    padding: 4px 10px;
+    border: 0;
+    background: transparent;
+    color: var(--s-red-ink);
+    font: 600 12px/1.2 'Saira', system-ui, sans-serif;
+    cursor: pointer;
+}
 body.fz-classement .h2h-jour.is-actif { background: var(--s-pick); color: var(--s-on-pick); }
+body.fz-classement .h2h-jour.is-actif.is-auj::after { background: currentColor; }
 body.fz-classement .h2h-jour.is-actif span,
 body.fz-classement .h2h-jour.is-actif b { color: inherit; }
 body.fz-classement .h2h-jour:disabled { opacity: .35; cursor: default; }

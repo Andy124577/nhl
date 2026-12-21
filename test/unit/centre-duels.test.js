@@ -1,6 +1,6 @@
 /**
  * Le centre des duels du classement (classement.js) : une semaine close se lit
- * dans son résultat figé, avec les faits saillants du récap.
+ * dans son résultat figé, joueur par joueur.
  */
 
 'use strict';
@@ -23,7 +23,7 @@ const allPoolsData = {
 function charger() {
     return chargerFonctions('classement.js', [
         'getDisplayName', 'escapeHtmlText', 'escapeAttr', 'fmtH2HPts',
-        'h2hBornesSemaines', 'h2hFaitsSaillantsHTML', 'buildMatchupCardHTML',
+        'h2hBornesSemaines', 'buildMatchupCardHTML',
         'H2H_POSTES', 'nomCourtJoueur', 'photoJoueurHTML', 'h2hLigneStatsHTML', 'h2hCelluleJoueur', 'h2hRangeesFaceAFace', 'h2hDuelRepliHTML'
     ], {
         allPoolsData,
@@ -37,37 +37,6 @@ function charger() {
         localStorage: { getItem: () => 'alice' }
     });
 }
-
-describe('faits saillants d’une semaine close', () => {
-    test('chaque catégorie du récap devient une ligne, et rien d’autre', () => {
-        const { h2hFaitsSaillantsHTML } = charger();
-        const html = h2hFaitsSaillantsHTML({
-            sections: [
-                { categorie: 'resultats', duels: [] },
-                { categorie: 'meilleur_score', points: 92.3, equipes: ['Équipe 2'], partage: false },
-                { categorie: 'joueur_semaine', points: 36.9, joueurs: [{ name: 'David Pastrnak', equipe: 'Équipe 2' }] }
-            ]
-        }, 'Ligue');
-
-        assert.match(html, /Meilleur score/);
-        assert.match(html, /bruno · 92\.3/, 'une équipe auto-nommée paraît sous le nom de ses membres');
-        assert.match(html, /David Pastrnak \(bruno\) · 36\.9/);
-        assert.doesNotMatch(html, /Duel le plus serré|Séries/, 'une catégorie absente du récap reste absente');
-    });
-
-    test('un nom d’équipe saisi est échappé', () => {
-        const { h2hFaitsSaillantsHTML } = charger();
-        const html = h2hFaitsSaillantsHTML({
-            sections: [{ categorie: 'meilleur_score', points: 10, equipes: ['<b>Rouge</b>'] }]
-        }, 'Ligue');
-        assert.match(html, /&lt;b&gt;Rouge&lt;\/b&gt;/);
-    });
-
-    test('un récap sans catégorie affichable ne dessine rien', () => {
-        const { h2hFaitsSaillantsHTML } = charger();
-        assert.equal(h2hFaitsSaillantsHTML({ sections: [{ categorie: 'resultats', duels: [] }] }, 'Ligue'), '');
-    });
-});
 
 describe('carte de duel', () => {
     const duel = (extra) => ({ team1: 'Équipe 2', team2: '<b>Rouge</b>', team1Points: 55.1, team2Points: 54.8, ...extra });
