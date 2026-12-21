@@ -28,7 +28,7 @@
     <!-- jQuery FIRST, synchronous -->
     <script defer src="vendor/jquery-3.6.0.min.js"></script>
     <!-- Contexte de pool actif : doit precéder tout script de page. -->
-    <script defer src="activePool.js?v=20261116a"></script>
+    <script defer src="activePool.js?v=20261221a"></script>
     <script defer src="fzReactif.js?v=20261220a"></script>
     <!-- Icône d’étiquette du bouton et du panneau « Mettre en vente » -->
     <script defer src="icons.js"></script>
@@ -40,7 +40,7 @@
     <link rel="stylesheet" href="classementReskin.css?v=20261220a">
     <!-- Pool H2H : onglets du haut, classement pleine largeur (fiche V-D-N,
          %V, écart) et duels face à face par position. Après le reskin. -->
-    <link rel="stylesheet" href="classementH2H.css?v=20261221n">
+    <link rel="stylesheet" href="classementH2H.css?v=20261221o">
 </head>
 <body class="fz-classement">
     <!-- Le bouton « Mon équipe » et les liens de l’accueil ouvrent la fiche de
@@ -90,6 +90,7 @@
             <button type="button" class="h2h-seg-btn" role="tab" data-tab="equipe" onclick="switchH2HTab('equipe')">Mon équipe</button>
             <button type="button" class="h2h-seg-btn" role="tab" data-tab="matchups" onclick="switchH2HTab('matchups')">Duels</button>
             <button type="button" class="h2h-seg-btn" role="tab" data-tab="standings" onclick="switchH2HTab('standings')">Classement</button>
+            <button type="button" class="h2h-seg-btn" role="tab" data-tab="libres" onclick="switchH2HTab('libres')">Agents libres</button>
         </div>
 
         <!-- Level 1 : ne sert plus qu'aux messages d'erreur (showError). Le
@@ -127,6 +128,10 @@
                 </div>
                 <div id="h2hMatchupsList" class="h2h-matchups-list"></div>
             </div>
+
+            <!-- H2H — Agents libres : les joueurs que personne n'a, à prendre
+                 en laissant partir un des siens (classementLibres.js). -->
+            <div id="h2hLibresView" class="h2h-section lb-vue" style="display: none;"></div>
 
             <!-- Squelette du classement : les classes de la carte chargée
                  (rangeeClassementHTML) — la même sur téléphone et sur bureau —,
@@ -307,7 +312,8 @@
     <!-- Récapitulatif « Ton équipe est complète », ouvert par classement.js (?recap=1). -->
     <script defer src="draftFinPopup.js?v=20261022b"></script>
     <script defer src="lib/duelAccueil.js?v=20261117b"></script>
-    <script defer src="classement.js?v=20261221l"></script>
+    <script defer src="classement.js?v=20261221m"></script>
+    <script defer src="classementLibres.js?v=20261221a"></script>
     <script defer src="navbar.js?v=20261205a"></script>
     <script defer src="installerApp.js?v=20261113a"></script>
     <!-- Bilan de la soirée : surgit une fois le dernier match du soir fini. -->

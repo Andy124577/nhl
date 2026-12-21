@@ -187,7 +187,7 @@
     window.fzQuotaBanc = quotaBanc;
 
     /**
-     * Tous les noms choisis par une équipe, banc compris. Le banc garde des
+     * Tous les noms choisis par une équipe, banc et liste IR compris. Le banc garde des
      * objets { nom, categorie } (lib/poolOps.js), les autres cases des noms :
      * l'oublier laisse un joueur repêché au banc dans la liste des autres.
      */
@@ -196,7 +196,10 @@
         return [].concat(
             equipe.offensive || [], equipe.defensive || [], equipe.rookie || [],
             equipe.goalie || [], equipe.teams || [],
-            (equipe.bench || []).map(b => (typeof b === 'string' ? b : b && b.nom))
+            (equipe.bench || []).map(b => (typeof b === 'string' ? b : b && b.nom)),
+            // Un joueur sur la liste des blessés (IR) appartient toujours à l'équipe :
+            // il n'est pas agent libre.
+            (equipe.ir || []).map(b => (typeof b === 'string' ? b : b && b.nom))
         ).filter(Boolean);
     }
     window.fzNomsChoisis = nomsChoisis;

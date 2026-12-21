@@ -59,7 +59,7 @@ const VIEW_STATES = {
 };
 
 let currentView = VIEW_STATES.POOL_LIST;
-let currentH2HTab = 'standings'; // 'standings' | 'matchups' | 'calendrier' | 'history' | 'records' ('equipe' = la fiche)
+let currentH2HTab = 'standings'; // 'standings' | 'matchups' | 'libres' | 'calendrier' | 'history' | 'records' ('equipe' = la fiche)
 // Le pool dont les duels sont déjà chargés : l'onglet Duels ne se lit qu'à la première visite.
 let h2hDuelsCharges = null;
 let h2hWeekCache = null; // cached full-week matchup data
@@ -520,7 +520,7 @@ function showPoolStandings(poolName) {
         const demande = h2hDemandeUrl;
         h2hDemandeUrl = { onglet: null, semaine: null };
         const voulu = demande.onglet === 'duel' ? 'matchups' : demande.onglet;
-        const onglet = ['matchups', 'standings', 'calendrier', 'history', 'records'].includes(voulu)
+        const onglet = ['matchups', 'standings', 'libres', 'calendrier', 'history', 'records'].includes(voulu)
             ? voulu : 'standings';
 
         h2hTabs.style.display = '';
@@ -535,6 +535,8 @@ function showPoolStandings(poolName) {
         h2hTabs.style.display = 'none';
         h2hMatchupsView.style.display = 'none';
         h2hHistoryView.style.display = 'none';
+        const libres = document.getElementById('h2hLibresView');
+        if (libres) libres.style.display = 'none';
         document.getElementById('h2hScheduleView').style.display = 'none';
 
         // Le squelette, à la taille du pool, le temps de lire les points
@@ -2212,7 +2214,10 @@ function renderTeamRoster(roster, activeListings = []) {
     // Pool tête-à-tête avec banc : toucher un joueur de mon équipe ouvre
     // « Modifier l'alignement » (ouvrirAlignement) ; sinon, sa fiche carrière.
     const quotaBanc = typeof window.fzQuotaBanc === 'function' ? window.fzQuotaBanc(allPoolsData[currentPoolName]) : 0;
-    alignementFiche = { roster, quota: quotaBanc, modifiable: !!quotaBanc && rosterSale.mienne, joueurs: new Map() };
+    // Sans banc, toucher un de ses joueurs ouvre quand même le panneau : on
+    // peut le remplacer par un agent libre, ou le mettre sur la liste IR.
+    const h2h = estPoolH2H(currentPoolName);
+    alignementFiche = { roster, quota: quotaBanc, modifiable: h2h && rosterSale.mienne, joueurs: new Map() };
 
     players.forEach((player, index) => {
         const { row, vente } = rangeeFiche(player, index + 1, extremes);
@@ -2227,6 +2232,7 @@ function renderTeamRoster(roster, activeListings = []) {
 
     refreshSaleMarks();
     if (quotaBanc) renderBancFiche(rosterList, roster, bancJoueurs);
+    if (h2h && typeof renderIRFiche === 'function') renderIRFiche(rosterList, roster, { mienne: rosterSale.mienne });
 
     // Hide skeleton, show content
     document.getElementById('rosterSkeleton').style.display = 'none';
@@ -2557,7 +2563,7 @@ function renderBancFiche(rosterList, roster, bancJoueurs) {
         <header class="bench-head">
             <h3 class="bench-title" id="benchTitle">Banc <span>${bancJoueurs.length}/${quota}</span></h3>
             <p class="bench-hint">${modifiable
-                ? 'Touchez un joueur pour le faire entrer ou le mettre au banc. Le banc ne marque pas ; un changement compte dès demain.'
+                ? 'Touchez un joueur pour le faire entrer ou le mettre au banc. Le banc ne marque pas. Un changement compte tout de suite, ou dès demain si l’un des deux a déjà joué aujourd’hui.'
                 : 'Le banc ne marque pas. Seule l’équipe elle-même peut modifier son alignement.'}</p>
         </header>
         <p class="bench-msg" id="benchMsg" role="status"${benchMessageEnAttente ? '' : ' hidden'}>${esc(benchMessageEnAttente)}</p>
@@ -2580,7 +2586,10 @@ function renderBancFiche(rosterList, roster, bancJoueurs) {
  * ceux de la même position avec qui il peut changer de place. Un partant
  * touché : les joueurs de banc de sa position, prêts à entrer. Un joueur de
  * banc touché : les partants de sa position, prêts à sortir. Toucher une
- * cible fait le changement (/h2h/lineup/swap), qui compte dès demain.
+ * cible fait le changement (/h2h/lineup/swap) : tout de suite, ou dès demain
+ * si l'un des deux a déjà joué aujourd'hui. En bas, remplacer le joueur par
+ * un agent libre, ou le mettre sur la liste IR s'il est blessé
+ * (classementLibres.js). Sans banc, il ne reste que ces deux gestes.
  * Feuille du bas sur téléphone, fenêtre centrée sur grand écran (.ss-*).
  */
 function ouvrirAlignement(nom) {
@@ -2623,6 +2632,17 @@ function ouvrirAlignement(nom) {
     const sectionBanc = surBanc
         ? rangee(choisi, false)
         : (bancPoste.length ? bancPoste.map(j => rangee(j, true)).join('') : vide(`Aucun ${libelle} sur le banc.`));
+    const avecBanc = alignementFiche.quota > 0;
+
+    // Remplacer par un agent libre ; la liste IR seulement pour un blessé,
+    // s'il y reste une place (lib/agentsLibres.js).
+    const clubChoisi = String(choisi.teamAbbrev || '').split(',').pop().trim();
+    const blessure = typeof blessureLibre === 'function' ? blessureLibre(choisi.name, clubChoisi) : null;
+    const quotaIR = typeof quotaIRPool === 'function' ? quotaIRPool(allPoolsData[currentPoolName]) : 0;
+    const placeIR = quotaIR > 0 && listeIREquipe(roster).length < quotaIR;
+    const gestes = typeof remplacerParAgentLibre === 'function' ? `
+        ${blessure && placeIR ? `<button type="button" class="ss-done al-geste" data-al-ir>Mettre sur la liste IR</button>` : ''}
+        <button type="button" class="al-fiche al-geste" data-al-libre>Remplacer par un agent libre</button>` : '';
 
     const overlay = document.createElement('div');
     overlay.className = 'ss-overlay al-overlay';
@@ -2631,19 +2651,22 @@ function ouvrirAlignement(nom) {
             <div class="ss-head">
                 <h2 class="ss-title" id="alTitle">Modifier l’alignement</h2>
                 <button type="button" class="ss-close" data-ss-close aria-label="Fermer">${RH_ICON.close}</button>
-                <p class="ss-hint" id="alHint">${surBanc
-                    ? `Choisissez le partant qui laisse sa place à ${esc(choisi.name)}.`
-                    : `Choisissez le joueur de banc qui entre à la place de ${esc(choisi.name)}.`} Le changement compte dès demain.</p>
+                <p class="ss-hint" id="alHint">${!avecBanc
+                    ? `Remplace ${esc(choisi.name)} par un agent libre${blessure && placeIR ? ', ou mets-le sur la liste IR' : ''}.`
+                    : surBanc
+                    ? `Choisissez le partant qui laisse sa place à ${esc(choisi.name)}. Le changement compte tout de suite, ou dès demain si l’un des deux a déjà joué aujourd’hui.`
+                    : `Choisissez le joueur de banc qui entre à la place de ${esc(choisi.name)}. Le changement compte tout de suite, ou dès demain si l’un des deux a déjà joué aujourd’hui.`}</p>
             </div>
             <div class="al-corps">
                 <div class="al-section"><span>Partants</span><span>PPts</span></div>
                 <ul class="ss-list al-list">${sectionPartants}</ul>
-                <div class="al-section"><span>Banc</span><span>PPts</span></div>
-                <ul class="ss-list al-list">${sectionBanc}</ul>
+                ${avecBanc ? `<div class="al-section"><span>Banc</span><span>PPts</span></div>
+                <ul class="ss-list al-list">${sectionBanc}</ul>` : ''}
             </div>
             <p class="al-msg" role="status" hidden></p>
-            ${choisi.playerId ? `<div class="ss-foot al-foot">
-                <button type="button" class="al-fiche" data-al-fiche>Voir la fiche de ${esc(nomCourtJoueur(choisi.name))}</button>
+            ${choisi.playerId || gestes ? `<div class="ss-foot al-foot">
+                ${gestes}
+                ${choisi.playerId ? `<button type="button" class="al-fiche" data-al-fiche>Voir la fiche de ${esc(nomCourtJoueur(choisi.name))}</button>` : ''}
             </div>` : ''}
         </div>`;
 
@@ -2668,6 +2691,14 @@ function ouvrirAlignement(nom) {
         if (e.target.closest('[data-al-fiche]')) {
             fermer();
             showCareerStats(choisi.playerId, choisi.name, choisi.type === 'goalie');
+            return;
+        }
+        const geste = e.target.closest('[data-al-libre], [data-al-ir]');
+        if (geste) {
+            fermer();
+            // Un joueur de banc garde la catégorie de sa place.
+            const place = choisi.banc ? ((roster.bench || []).find(b => (b && b.nom) === choisi.name) || {}).categorie || categorie : categorie;
+            remplacerParAgentLibre(choisi.name, place, geste.hasAttribute('data-al-ir'));
             return;
         }
         const cible = e.target.closest('[data-al-cible]');
@@ -3399,7 +3430,7 @@ function chargerHoraireCotes() {
         .catch(() => null)
         .then(data => {
             const jours = ((data && data.days) || []).map(d => ({ date: d.date, games: (d.games || []).map(g => ({
-                id: g.id, state: g.gameState || g.state, period: g.period, clock: g.clock,
+                id: g.id, state: g.gameState || g.state, period: g.period, clock: g.clock, startTimeUTC: g.startTimeUTC,
                 away: g.awayTeam ? g.awayTeam.abbrev : g.away && g.away.abbrev,
                 home: g.homeTeam ? g.homeTeam.abbrev : g.home && g.home.abbrev })) }));
             h2hHoraireCotes = { jour, at: Date.now(), jours: jours.length ? jours : null, promesse: null };
@@ -3533,8 +3564,8 @@ function allumerOngletH2H(tab) {
 
 /**
  * Les onglets d'un pool H2H : « Mon équipe » (la fiche de mon équipe),
- * « Classement » (avec ses raccourcis Classement, Historique et Records) et
- * « Duels ».
+ * « Duels », « Classement » (avec ses raccourcis Classement, Historique et
+ * Records) et « Agents libres » (classementLibres.js).
  * Tout se change sur place : la fiche et le classement sont deux vues de la
  * même page.
  */
@@ -3561,6 +3592,8 @@ function switchH2HTab(tab) {
 
     // Show/hide sections
     document.getElementById('h2hMatchupsView').style.display = (tab === 'matchups') ? 'block' : 'none';
+    const vueLibres = document.getElementById('h2hLibresView');
+    if (vueLibres) vueLibres.style.display = (tab === 'libres') ? 'block' : 'none';
     document.getElementById('standingsSkeleton').style.display = 'none';
     document.getElementById('standingsList').style.display = (tab === 'standings') ? 'block' : 'none';
     document.getElementById('h2hScheduleView').style.display = (tab === 'calendrier') ? 'block' : 'none';
@@ -3583,6 +3616,7 @@ function switchH2HTab(tab) {
         h2hDuelsCharges = poolName;
         loadH2HCurrentWeek(poolName);
     }
+    if (tab === 'libres' && typeof renderAgentsLibres === 'function') renderAgentsLibres(poolName);
     if (tab === 'calendrier') renderH2HSchedule(poolName);
     if (tab === 'history') renderH2HHistory(poolName);
     if (tab === 'records') renderHallOfFame(poolName);

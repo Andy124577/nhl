@@ -25,11 +25,14 @@ const dates = require('../lib/dates.js');
 const scoring = require('../lib/scoring.js');
 const { generateSeasonSchedule } = require('../lib/h2h.js');
 const lineup = require('../lib/lineup.js');
+const agents = require('../lib/agentsLibres.js');
+const { cle } = require('../lib/choixAuto.js');
 const { checkIfDraftComplete } = require('../lib/draft.js');
 
 function monter(app, ctx) {
     const { auth, store, db, pointage, serviceH2H, saisonCourante,
-            fenetreSaison, usePostgres, logger = console } = ctx;
+            fenetreSaison, usePostgres, logger = console,
+            matchsDuJour = null, statsJoueurs = null, rapportBlesses = null } = ctx;
     const { ErreurMetier } = store;
 
     function repondreErreur(res, erreur, contexte) {
@@ -623,6 +626,151 @@ function monter(app, ctx) {
         }
     });
 
+    // ─────────────── Agents libres, liste IR, verrouillage ───────────────
+
+    /**
+     * Ce qu'il faut savoir pour bouger un joueur aujourd'hui, lu AVANT la
+     * transaction (aucun appel réseau pendant qu'elle est ouverte) : l'état
+     * des matchs du jour de chaque club, le relevé des joueurs (club,
+     * position, recrue) et le rapport des blessures. `etats` vaut null si la
+     * LNH n'a pas répondu, `blessesConnus` false si le rapport manque.
+     */
+    async function lireContexteMouvement(req) {
+        const aujourdhui = dates.journeeLocale();
+        const maintenant = Date.now();
+        const prudemment = (lire, ...args) => (typeof lire === 'function'
+            ? Promise.resolve().then(() => lire(...args)).catch(() => null)
+            : Promise.resolve(null));
+        const [matchs, releve, rapport] = await Promise.all([
+            prudemment(matchsDuJour, aujourdhui), prudemment(statsJoueurs), prudemment(rapportBlesses)
+        ]);
+        const index = new Map();
+        for (const ligne of (Array.isArray(releve) ? releve : [])) {
+            if (ligne && ligne.playerName && !index.has(cle(ligne.playerName))) index.set(cle(ligne.playerName), ligne);
+        }
+        return {
+            aujourdhui, maintenant, par: req.auth.username,
+            etats: Array.isArray(matchs) ? agents.etatsDesClubs(matchs, maintenant) : null,
+            statsDe: nom => index.get(cle(nom)) || null,
+            blessesConnus: Array.isArray(rapport),
+            blessureDe: (nom, club) => agents.blessureDans(rapport, nom, club)
+        };
+    }
+
+    /** Les contrôles communs : pool tête-à-tête repêché, et l'équipe de la personne. */
+    function equipeQuiBouge(data, req) {
+        if (data.poolMode !== 'head-to-head') throw new ErreurMetier(400, "Les agents libres n'existent qu'en tête-à-tête.");
+        if (!checkIfDraftComplete(data)) throw new ErreurMetier(409, "Les agents libres s'ouvrent une fois le repêchage terminé.");
+        const nomEquipe = authz.equipeDe(data, req.auth.username);
+        if (!nomEquipe) throw new ErreurMetier(403, "Vous n'êtes dans aucune équipe de ce pool.");
+        return nomEquipe;
+    }
+
+    /**
+     * Un joueur qui quitte l'alignement ne peut plus être échangé : ses
+     * propositions en attente sont annulées et ses annonces retirées, comme
+     * après un échange conclu (routes/trades.js).
+     */
+    async function annulerEchangesDe(tx, nomPool, noms) {
+        if (!usePostgres || !tx || !tx.client || !db || !db.lockPendingTradesInTx) return 0;
+        const touches = new Set(noms.filter(Boolean));
+        let annulees = 0;
+        for (const autre of await db.lockPendingTradesInTx(tx.client, nomPool, null)) {
+            const joueurs = [...(autre.data.offering || []), ...(autre.data.receiving || [])].map(i => i.name);
+            if (joueurs.some(n => touches.has(n))) {
+                await db.updateTradeInTx(tx.client, autre.id, 'cancelled');
+                annulees++;
+            }
+        }
+        for (const nom of touches) await db.removeListingsByPlayerInTx(tx.client, nomPool, nom);
+        return annulees;
+    }
+
+    /** Un mouvement de joueur : lecture du contexte, transaction, diffusion, réponse. */
+    async function mouvement(req, res, route, { scope, executer, message }) {
+        try {
+            const nomPool = typeof req.body?.poolName === 'string' ? req.body.poolName.trim() : '';
+            if (!nomPool) return res.status(400).json({ message: "Nom du pool requis." });
+            const contexte = await lireContexteMouvement(req);
+            if (!contexte.etats) {
+                return res.status(503).json({ message: "Impossible de vérifier les matchs d'aujourd'hui : réessaie dans un instant." });
+            }
+            const { valeur } = await store.muterPool(nomPool, {
+                scope,
+                userId: req.auth.userId,
+                appliquer: async ({ data, tx }) => {
+                    const nomEquipe = equipeQuiBouge(data, req);
+                    const resultat = executer(data, nomEquipe, contexte);
+                    if (!resultat.ok) {
+                        const { ok: _ok, code, message: texte, ...extra } = resultat;
+                        throw new ErreurMetier(code || 400, texte, extra);
+                    }
+                    const annulees = await annulerEchangesDe(tx, nomPool, [resultat.retrait]);
+                    return { valeur: { ...resultat, teamName: nomEquipe, echangesAnnules: annulees } };
+                }
+            });
+            const frais = await store.lire(nomPool);
+            if (frais && ctx.diffusion) {
+                ctx.diffusion.poolMisAJour(nomPool, frais.data, frais.revision);
+                if (valeur.echangesAnnules && ctx.diffusion.versPool) {
+                    ctx.diffusion.versPool(nomPool, 'tradeUpdated', { poolName: nomPool });
+                }
+            }
+            res.json({ message: message(valeur), ...valeur });
+        } catch (erreur) {
+            repondreErreur(res, erreur, route);
+        }
+    }
+
+    const texte = (valeur) => (typeof valeur === 'string' ? valeur.trim() : '');
+
+    /**
+     * Prendre un agent libre à la place d'un de ses joueurs (même catégorie),
+     * qui est libéré ou va sur la liste IR s'il est blessé. Les règles :
+     * lib/agentsLibres.js.
+     */
+    app.post('/h2h/agents-libres/ajouter', auth.requireAuth, (req, res) => {
+        const ajout = texte(req.body?.ajout);
+        const retrait = texte(req.body?.retrait);
+        if (!ajout || !retrait) return res.status(400).json({ message: "L'agent libre et le joueur qui lui laisse sa place sont requis." });
+        const versIR = req.body?.versIR === true;
+        return mouvement(req, res, '/h2h/agents-libres/ajouter', {
+            scope: 'h2h:agent-libre',
+            executer: (data, nomEquipe, contexte) => agents.ajouterAgentLibre(data, nomEquipe, {
+                joueur: contexte.statsDe(ajout), retrait, versIR, contexte
+            }),
+            message: v => (v.versIR
+                ? `${v.ajout} se joint à ton équipe. ${v.retrait} va sur la liste IR.`
+                : `${v.ajout} se joint à ton équipe. ${v.retrait} est libéré.`)
+        });
+    });
+
+    /** Remettre un joueur de la liste IR dans l'alignement, à la place d'un joueur de sa catégorie. */
+    app.post('/h2h/ir/reactiver', auth.requireAuth, (req, res) => {
+        const joueur = texte(req.body?.joueur);
+        const retrait = texte(req.body?.retrait);
+        if (!joueur || !retrait) return res.status(400).json({ message: "Le joueur à réactiver et celui qui lui laisse sa place sont requis." });
+        const versIR = req.body?.versIR === true;
+        return mouvement(req, res, '/h2h/ir/reactiver', {
+            scope: 'h2h:ir',
+            executer: (data, nomEquipe, contexte) => agents.reactiverIR(data, nomEquipe, { joueur, retrait, versIR, contexte }),
+            message: v => (v.versIR
+                ? `${v.ajout} revient dans l'alignement. ${v.retrait} va sur la liste IR.`
+                : `${v.ajout} revient dans l'alignement. ${v.retrait} est libéré.`)
+        });
+    });
+
+    /** Libérer un joueur de la liste IR : il redevient agent libre. */
+    app.post('/h2h/ir/liberer', auth.requireAuth, (req, res) => {
+        const joueur = texte(req.body?.joueur);
+        if (!joueur) return res.status(400).json({ message: "Le joueur à libérer est requis." });
+        return mouvement(req, res, '/h2h/ir/liberer', {
+            scope: 'h2h:ir',
+            executer: (data, nomEquipe, contexte) => agents.libererIR(data, nomEquipe, { joueur, contexte }),
+            message: v => `${v.retrait} est libéré.`
+        });
+    });
+
     // ─────────────────────── Banc ───────────────────────
 
     /**
@@ -638,6 +786,9 @@ function monter(app, ctx) {
             const entre = typeof req.body?.entre === 'string' ? req.body.entre.trim() : '';
             const sort = typeof req.body?.sort === 'string' ? req.body.sort.trim() : '';
             if (!nomPool || !entre || !sort) return res.status(400).json({ message: "Pool, joueur du banc et partant requis." });
+            // Les matchs du jour, lus avant la transaction : ni l'un ni l'autre
+            // verrouillé, le changement compte dès aujourd'hui ; sinon demain.
+            const contexte = await lireContexteMouvement(req);
 
             const { valeur } = await store.muterPool(nomPool, {
                 scope: 'h2h:banc',
@@ -652,8 +803,15 @@ function monter(app, ctx) {
                     const nomEquipe = authz.equipeDe(data, req.auth.username);
                     if (!nomEquipe) throw new ErreurMetier(403, "Vous n'êtes dans aucune équipe de ce pool.");
 
-                    const resultat = lineup.echangerBanc(data.teams[nomEquipe], {
-                        entre, sort, par: req.auth.username
+                    const equipe = data.teams[nomEquipe];
+                    const verrouille = contexte.etats
+                        ? nom => !!agents.verrouDe(nom, {
+                            club: agents.clubDe(contexte.statsDe(nom)), etats: contexte.etats,
+                            equipe, aujourdhui: contexte.aujourdhui
+                        })
+                        : null;
+                    const resultat = lineup.echangerBanc(equipe, {
+                        entre, sort, par: req.auth.username, verrouille
                     });
                     if (!resultat.ok) throw new ErreurMetier(resultat.code || 400, resultat.message);
                     return { valeur: { ...resultat, teamName: nomEquipe } };
@@ -666,7 +824,9 @@ function monter(app, ctx) {
             res.json({
                 message: valeur.annule
                     ? `Changement annulé : ${valeur.entre} reste partant.`
-                    : `${valeur.entre} entre dans l'alignement à la place de ${valeur.sort} à partir du ${valeur.date}.`,
+                    : valeur.immediat
+                        ? `${valeur.entre} entre dans l'alignement à la place de ${valeur.sort}, dès aujourd'hui.`
+                        : `${valeur.entre} entre dans l'alignement à la place de ${valeur.sort} à partir de demain.`,
                 ...valeur
             });
         } catch (erreur) {

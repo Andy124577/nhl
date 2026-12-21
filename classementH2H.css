@@ -47,6 +47,10 @@ body.fz-classement .h2h-seg-btn.active {
     color: var(--s-on-pick);
 }
 body.fz-classement .h2h-seg-btn:focus-visible { outline: 2px solid var(--s-red-ink); outline-offset: 2px; }
+/* Quatre onglets sur un téléphone : un peu plus serrés. */
+@media (max-width: 480px) {
+    body.fz-classement .h2h-seg-btn { padding: 0 4px; font-size: 13px; letter-spacing: -.01em; }
+}
 
 /* ==================== RACCOURCIS RONDS ==================== */
 
@@ -610,3 +614,210 @@ body.fz-classement .h2h-statut { font-weight: 600; }
 body.fz-classement .h2h-statut.status-ongoing { color: var(--s-red-ink); }
 /* Sous les onglets du haut, leur propre marge suffit. */
 body.fz-classement.fz-pool-h2h #poolStandingsView { margin-top: 0; }
+
+/* ==================== AGENTS LIBRES (classementLibres.js) ==================== */
+/* Recherche et positions en haut, puis une rangée par agent libre : photo,
+   nom, position · club · matchs de la semaine, estimation de la semaine, « + ». */
+body.fz-classement .lb-barre { display: flex; flex-direction: column; gap: 10px; margin: 2px 0 10px; }
+body.fz-classement .lb-cherche {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--s-raise);
+}
+html[data-theme="light"] body.fz-classement .lb-cherche { background: var(--s-line); }
+body.fz-classement .lb-loupe svg { width: 18px; height: 18px; fill: none; stroke: var(--s-mute); stroke-width: 2; stroke-linecap: round; }
+body.fz-classement .lb-cherche input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--s-ink);
+    font: 500 15px/1.2 'Saira', system-ui, sans-serif;
+    outline: none;
+}
+body.fz-classement .lb-cherche:focus-within { box-shadow: inset 0 0 0 2px var(--s-ink2); }
+body.fz-classement .lb-filtres { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+body.fz-classement .lb-filtres::-webkit-scrollbar { display: none; }
+body.fz-classement .lb-filtre {
+    flex: none;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--s-ink2);
+    font: 600 13px/1 'Saira', system-ui, sans-serif;
+    cursor: pointer;
+}
+body.fz-classement .lb-filtre.is-on { border-color: var(--s-ink2); color: var(--s-ink); }
+body.fz-classement .lb-filtre:disabled { opacity: .35; cursor: default; }
+body.fz-classement .lb-filtre:focus-visible { outline: 2px solid var(--s-red-ink); outline-offset: 2px; }
+body.fz-classement .lb-remplace {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border-left: 3px solid var(--s-red);
+    border-radius: 8px;
+    background: var(--s-raise);
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--s-ink);
+}
+body.fz-classement .lb-remplace[hidden] { display: none; }
+body.fz-classement .lb-remplace span { flex: 1; }
+body.fz-classement .lb-annuler {
+    flex: none;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--s-line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--s-ink);
+    font: 600 13px/1 'Saira', system-ui, sans-serif;
+    cursor: pointer;
+}
+body.fz-classement .lb-msg { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--s-ink); }
+body.fz-classement .lb-msg.is-error { color: var(--s-red-ink); }
+body.fz-classement .lb-entete {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 56px 6px 2px;
+    font: 700 11px/1 'Saira', system-ui, sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--s-mute);
+}
+body.fz-classement .lb-liste { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--s-line); }
+body.fz-classement .lb-rangee { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--s-line); }
+body.fz-classement .lb-qui {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 4px 9px 2px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+@media (hover: hover) { body.fz-classement .lb-qui:hover { background: var(--s-raise); } }
+body.fz-classement .lb-qui:focus-visible { outline: 2px solid var(--s-ink2); outline-offset: -2px; }
+body.fz-classement .lb-photo { position: relative; flex: none; display: block; }
+body.fz-classement .lb-photo .fz-photo { width: 40px; height: 40px; }
+body.fz-classement .lb-badge {
+    position: absolute;
+    bottom: -3px;
+    left: -5px;
+    width: 18px;
+    height: 18px;
+    padding: 2px;
+    border-radius: 50%;
+    background: var(--s-card, #1C201F);
+    box-shadow: 0 0 0 1px var(--s-line);
+    object-fit: contain;
+}
+body.fz-classement .lb-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+body.fz-classement .lb-nom { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 15px; color: var(--s-ink); }
+body.fz-classement .lb-nom b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.fz-classement .lb-meta { font-size: 12px; color: var(--s-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.fz-classement .lb-verrou { font-style: normal; font-weight: 600; color: var(--s-red-ink); }
+body.fz-classement .lb-blesse { font-style: normal; font-weight: 600; color: var(--s-ink2); }
+body.fz-classement .lb-proj { flex: none; display: flex; flex-direction: column; align-items: flex-end; min-width: 44px; }
+body.fz-classement .lb-proj b { font: 700 17px/1.1 'Saira', system-ui, sans-serif; font-style: italic; font-variant-numeric: tabular-nums; color: var(--s-ink); }
+body.fz-classement .lb-proj small { font-size: 11px; color: var(--s-mute); }
+body.fz-classement .lb-rangee.is-verrou .lb-photo,
+body.fz-classement .lb-rangee.is-verrou .lb-proj { opacity: .45; }
+body.fz-classement .lb-ajout {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin-right: 2px;
+    border: 1.5px solid var(--s-ink2);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--s-ink);
+    cursor: pointer;
+}
+body.fz-classement .lb-ajout svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+@media (hover: hover) { body.fz-classement .lb-ajout:not(:disabled):hover { background: var(--s-pick); border-color: var(--s-pick); color: var(--s-on-pick); } }
+body.fz-classement .lb-ajout:disabled { opacity: .25; cursor: default; }
+body.fz-classement .lb-ajout:focus-visible { outline: 2px solid var(--s-red-ink); outline-offset: 2px; }
+body.fz-classement .lb-vide { padding: 18px 2px; color: var(--s-mute); font-size: 14px; }
+body.fz-classement .lb-plus {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 12px 0 0;
+    border: 1px solid var(--s-line);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--s-ink);
+    font: 600 14px/1 'Saira', system-ui, sans-serif;
+    cursor: pointer;
+}
+body.fz-classement .lb-plus[hidden] { display: none; }
+body.fz-classement .lb-mvts { margin-top: 22px; }
+body.fz-classement .lb-mvts[hidden] { display: none; }
+body.fz-classement .lb-mvts-titre {
+    margin: 0 0 6px;
+    font: 700 13px/1 'Saira', system-ui, sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--s-mute);
+}
+body.fz-classement .lb-mvts ul { margin: 0; padding: 0; list-style: none; }
+body.fz-classement .lb-mvts li { display: flex; gap: 10px; padding: 7px 2px; border-bottom: 1px solid var(--s-line); font-size: 13px; line-height: 1.35; color: var(--s-ink2); }
+body.fz-classement .lb-mvts li b { font-weight: 600; color: var(--s-ink); }
+body.fz-classement .lb-mvt-date { flex: none; min-width: 52px; color: var(--s-mute); }
+@media (min-width: 900px) {
+    body.fz-classement .lb-vue { max-width: 720px; }
+    body.fz-classement .lb-barre { flex-direction: row; align-items: center; }
+    body.fz-classement .lb-cherche { flex: 1; }
+}
+
+/* « Qui laisse sa place ? » : la feuille du banc (.ss-*, .al-*), une rangée
+   choisie en surbrillance, puis les gestes en bas. */
+body.fz-classement .lb-place .fz-photo { width: 40px; height: 40px; }
+body.fz-classement .lb-place.is-choisi { background: var(--rr-hover); box-shadow: inset 3px 0 0 var(--s-pick); }
+body.fz-classement .lb-place.is-choisi .al-pastille { border-color: var(--s-pick); background: var(--s-pick); color: var(--s-on-pick); }
+body.fz-classement .lb-place:disabled { opacity: .5; }
+body.fz-classement .lb-foot,
+body.fz-classement .al-foot { display: grid; gap: 8px; }
+body.fz-classement .lb-foot-aide { margin: 0; font-size: 13px; color: var(--rr-muted); text-align: center; }
+
+/* ==================== LISTE DES BLESSÉS (IR), DANS « MON ÉQUIPE » ==================== */
+body.fz-classement .ir-liste { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--s-line); }
+body.fz-classement .ir-rangee { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--s-line); }
+body.fz-classement .ir-rangee .fz-photo { width: 44px; height: 44px; opacity: .8; }
+body.fz-classement .ir-rangee .ss-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+body.fz-classement .ir-rangee .ss-name { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--s-ink); }
+body.fz-classement .ir-rangee .ss-meta em { font-style: normal; font-weight: 700; color: var(--s-red-ink); }
+body.fz-classement .ir-actions { flex: none; display: flex; gap: 6px; }
+body.fz-classement .ir-btn {
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--s-line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--s-ink);
+    font: 600 13px/1 'Saira', system-ui, sans-serif;
+    cursor: pointer;
+}
+body.fz-classement .ir-btn.is-plein { border-color: var(--s-fill); background: var(--s-fill); color: var(--s-on-fill); }
+body.fz-classement .ir-btn:focus-visible { outline: 2px solid var(--s-red-ink); outline-offset: 2px; }
+body.fz-classement .bench-msg.is-alerte { color: var(--s-red-ink); }
+@media (max-width: 420px) {
+    body.fz-classement .ir-rangee { flex-wrap: wrap; }
+    body.fz-classement .ir-actions { width: 100%; padding-left: 56px; }
+}

@@ -781,6 +781,14 @@ contexteRoutes.ficheReleve = (nom) => {
 
 // Récents (routes/recents.js) : ce que ce processus garde déjà en mémoire.
 contexteRoutes.blessesLNH = async () => ((await lireRapportBlesses()) || {}).injuries || [];
+// Agents libres et liste IR (routes/h2h.js) : le relevé des joueurs (club,
+// position, recrue), et le rapport des blessures — null s'il manque, ce qui
+// n'est pas « personne n'est blessé ».
+contexteRoutes.statsJoueurs = async () => (await loadCurrentStats()).players || [];
+contexteRoutes.rapportBlesses = async () => {
+    const rapport = await lireRapportBlesses();
+    return rapport ? (rapport.injuries || []) : null;
+};
 contexteRoutes.journalLNH = () => loadNhlTransactions();
 contexteRoutes.soireesEnDirect = () => pointsEnDirect.lireSoirees();
 contexteRoutes.butDe = (id) => suiviButs.butDe(id);
