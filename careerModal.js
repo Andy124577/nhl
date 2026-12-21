@@ -207,6 +207,7 @@ function fzEquipeDuJoueur(poolData, noms) {
                         <div class="career-modal-header" id="careerModalHeader" hidden>
                             <div class="cmh-injury" id="careerInjuryBanner" hidden></div>
                             <section class="cmh-season-highlight" id="careerSeasonHighlight" aria-label="Saison en cours"></section>
+                            <section class="cmh-pool" id="careerPool" aria-label="Au pool" hidden></section>
                             <p class="cmh-owner" id="careerOwner" hidden></p>
                             <div class="cmh-actions" id="careerActions"><button type="button" class="cmh-action" id="careerFavorite" aria-pressed="false">${icon('star')}<span>Favoris</span></button><button type="button" class="cmh-action cmh-action-pick" id="careerPick">${icon('plus')}<span>Choisir ce joueur</span></button></div>
                         </div>
@@ -524,6 +525,66 @@ function fzEquipeDuJoueur(poolData, noms) {
         container.querySelector('.cmh-season-head h3 span').textContent = season || '—';
         el('careerStatsTable').dataset.season = season;
         saisonCourante = season;
+    }
+
+    /*
+     * Au pool (andy, 2026-12-21) : sa moyenne de FPts par match, son rang à
+     * son poste pour cette moyenne, et le pourcentage des pools qui l'ont
+     * (lib/detention.js : le vrai compte des pools du site, complété par son
+     * rang tant qu'il y en a peu). Les moyennes viennent du relevé de minuit ;
+     * une page sans relevé (Matchs, Calendrier) lit /current-stats une fois.
+     * Sans moyennes (avant la saison, vieux relevé), la bande reste cachée.
+     */
+    let releveLu = null, detentionLue = null;
+    const BASE = () => (typeof BASE_URL === 'string' ? BASE_URL : '');
+    function lireJson(chemin) {
+        return fetch(`${BASE()}${chemin}`).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+    }
+    function joueursDuReleve() {
+        const page = releveDeLaPage();
+        if (page && Array.isArray(page.players) && page.players.length) return Promise.resolve(page.players);
+        if (!releveLu) releveLu = lireJson('/current-stats').then(d => d.players || []).catch(() => { releveLu = null; return []; });
+        return releveLu;
+    }
+    function lireDetention() {
+        if (!detentionLue || Date.now() - detentionLue.le > 10 * 60 * 1000) {
+            const lecture = lireJson('/players/detention').catch(() => { detentionLue = null; return null; });
+            detentionLue = { lecture, le: Date.now() };
+        }
+        return detentionLue.lecture;
+    }
+    const virgule = n => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
+    function casePool(valeur, libelle) {
+        return `<div><strong>${valeur}</strong><span>${libelle}</span></div>`;
+    }
+    async function renderPool(playerId) {
+        const boite = el('careerPool');
+        const D = window.FZDetention;
+        boite.hidden = true;
+        if (!D) return;
+        const joueurs = await joueursDuReleve();
+        if (String(activeId) !== String(playerId)) return;
+        const rang = D.rangAuPoste(joueurs, playerId);
+        if (!rang || rang.moyenne == null) return;
+        const rangTexte = rang.rang ? `${rang.rang}<small>${rang.rang === 1 ? 'er' : 'e'}</small>` : '—';
+        const rangLibelle = rang.rang ? `chez les ${rang.libelle}` : `min. ${rang.seuil} matchs`;
+        const titreRang = rang.rang ? `${rang.rang}${rang.rang === 1 ? 'er' : 'e'} sur ${rang.sur} ${rang.libelle}${rang.egalite ? ', à égalité' : ''} pour les FPts par match (au moins ${rang.seuil} matchs)` : '';
+        const dessiner = pourcent => {
+            const note = !pourcent ? '' : pourcent.pools
+                ? `${pourcent.pris ? `Pris dans ${pourcent.pris} pool${pourcent.pris > 1 ? 's' : ''} sur ${pourcent.pools}` : `Dans aucun des ${pourcent.pools} pools`} · % ajusté selon son rang`
+                : 'Estimé selon son rang';
+            boite.innerHTML = `<div class="cmh-career-sum is-three">`
+                + casePool(virgule(rang.moyenne), 'FPts par match')
+                + `<div${titreRang ? ` title="${esc(titreRang)}"` : ''}><strong>${rangTexte}</strong><span>${rangLibelle}</span></div>`
+                + (pourcent ? casePool(`${pourcent.pct}<small> %</small>`, 'détenu') : `<div>${os('cm-sk-num')}<span>détenu</span></div>`)
+                + '</div>'
+                + (note ? `<p class="cmh-pool-note">${note}</p>` : '');
+            boite.hidden = false;
+        };
+        dessiner(null);
+        const resume = await lireDetention();
+        if (String(activeId) !== String(playerId)) return;
+        dessiner(D.pourcentageDetenu(joueurs, playerId, resume));
     }
 
     /* La séquence de points (« 🔥 6 ») à côté de la position, comme dans Mon
@@ -1000,6 +1061,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         poserNom(playerName);
         el('careerWatchBanner').hidden = true;
         el('careerOwner').hidden = true;
+        el('careerPool').hidden = true;
         el('careerActions').hidden = repechageTermine();
         el('leagueFilter').value = 'nhl'; el('gameTypeFilter').value = 'regular';
         poserSquelette(playerName);
@@ -1010,6 +1072,7 @@ function fzEquipeDuJoueur(poolData, noms) {
             adapter.onData(data);
             activeId = playerId;
             renderProfile(data, playerId);
+            renderPool(playerId);
             renderOwner([playerName, data.playerName]);
             retirerSquelette();
             dessinerCarriere();
