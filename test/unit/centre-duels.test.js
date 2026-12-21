@@ -24,7 +24,7 @@ function charger() {
     return chargerFonctions('classement.js', [
         'getDisplayName', 'escapeHtmlText', 'escapeAttr', 'fmtH2HPts',
         'h2hBornesSemaines', 'h2hFaitsSaillantsHTML', 'buildMatchupCardHTML',
-        'H2H_POSTES', 'nomCourtJoueur', 'photoJoueurHTML', 'h2hCelluleJoueur', 'h2hRangeesFaceAFace', 'h2hDuelRepliHTML'
+        'H2H_POSTES', 'nomCourtJoueur', 'photoJoueurHTML', 'h2hLigneStatsHTML', 'h2hCelluleJoueur', 'h2hRangeesFaceAFace', 'h2hDuelRepliHTML'
     ], {
         allPoolsData,
         getTeamLogoHTML: () => '',
@@ -72,6 +72,24 @@ describe('faits saillants d’une semaine close', () => {
 describe('carte de duel', () => {
     const duel = (extra) => ({ team1: 'Équipe 2', team2: '<b>Rouge</b>', team1Points: 55.1, team2Points: 54.8, ...extra });
 
+    test('chaque joueur montre sa fiche de la période sous ses points', () => {
+        const { buildMatchupCardHTML } = charger();
+        const html = buildMatchupCardHTML(duel({
+            fige: true,
+            team1Players: [{ name: 'A', position: 'S', categorie: 'offensive', matchs: 3, goals: 2, assists: 1,
+                shots: 9, plusMinus: -1, powerPlayPoints: 1, shorthandedPoints: 0, gameWinningGoals: 0, fantasyPoints: 14 }],
+            team2Players: [{ name: 'G', position: 'G', categorie: 'goalie', matchs: 2, wins: 1, saves: 55,
+                goalsAgainst: 4, shutouts: 0, fantasyPoints: 12 }],
+            team1Top: [{ name: 'A', fantasyPoints: 14, matchs: 3 }]
+        }), 'Ligue', false);
+
+        assert.match(html, /14<small> FPts<\/small><\/span>\s*<span class="fa-statsl"><span class="fa-stat" title="Matchs joués"><b>3<\/b> PJ<\/span>.*<b>2<\/b> B.*<b>1<\/b> A/s);
+        assert.doesNotMatch(html, /> T<|PAN|\+\/−/, 'seulement l’essentiel : FPts, PJ, B, A');
+        assert.match(html, /<b>2<\/b> PJ.*<b>1<\/b> V/s);
+        assert.doesNotMatch(html, /ARR/);
+        assert.doesNotMatch(html, /Résultat final/, 'le détail relu remplace les 3 meilleurs');
+    });
+
     test('une semaine figée montre ses meilleurs pointeurs et le dit', () => {
         const { buildMatchupCardHTML } = charger();
         const html = buildMatchupCardHTML(duel({
@@ -116,10 +134,13 @@ describe('carte de duel', () => {
         assert.ok(html.indexOf('54,8') < html.indexOf('55,1'), 'mon équipe est à gauche');
         const rangees = html.split('class="fa-rangee"').slice(1);
         assert.equal(rangees.length, 2);
-        assert.match(rangees[0], /N\. MacKinnon[\s\S]*ATT[\s\S]*N\. Suzuki/);
-        assert.match(rangees[1], /C\. Makar[\s\S]*DÉF[\s\S]*L\. Hutson/);
-        assert.match(html, /class="fa-direct" title="En direct">\+3</);
-        assert.match(html, /teams\/MTL\.png/);
+        assert.match(rangees[0], /N\. MacKinnon[\s\S]*N\. Suzuki/);
+        assert.match(html, /class="fa-groupe is-att"[^>]*>Attaquants<[\s\S]*class="fa-groupe is-def"[^>]*>Défenseurs</, 'une rangée-titre par poste');
+        assert.doesNotMatch(html, /fa-poste|Gardiens/, 'pas de sigle au centre, pas de titre pour un poste vide');
+        assert.match(rangees[1], /C\. Makar[\s\S]*L\. Hutson/);
+        assert.doesNotMatch(html, /fa-direct/, "andy : plus de « ● +X » dans les rangées");
+        assert.doesNotMatch(html, /fa-club/, 'andy : plus de logo de club à côté du nom');
+        assert.match(html, /class="fa-badge" src="teams\/MTL\.png"/, 'le logo du club en coin de photo');
         assert.match(html, /class="fz-photo fz-shot fa-photo"/, 'la photo du joueur à côté de son nom');
         assert.match(html, /&lt;b&gt;Rouge&lt;\/b&gt;/, 'le nom saisi reste échappé');
     });

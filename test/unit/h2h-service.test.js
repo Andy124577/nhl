@@ -453,6 +453,23 @@ test('une semaine échue mais non pointée est « en attente de finalisation »,
         'annoncer « terminée » une semaine sans résultat afficherait un score final qui n existe pas');
 });
 
+test("le mode « Jour » sert un jour choisi d'une semaine choisie", async () => {
+    const mardi = dates.ajouterJours(S1.debut, 1);
+    const feuilles = [feuille('Attaquant A', S1.debut, 2), feuille('Attaquant A', mardi, 1)];
+    const h = banc({ feuilles, calendrier: async () => 1 });
+
+    const res = await h.appeler('GET', '/h2h/today-scores', { auth: ALICE, query: { poolName: 'Ligue', week: '1', date: mardi } });
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.weekNumber, 1);
+    assert.equal(res.body.date, mardi);
+    const a = [...res.body.matchups[0].team1Players, ...res.body.matchups[0].team2Players].find(j => j.name === 'Attaquant A');
+    assert.equal(a.matchs, 1, 'seulement le match du mardi');
+
+    // Un jour hors de la semaine retombe sur son lundi.
+    const hors = await h.appeler('GET', '/h2h/today-scores', { auth: ALICE, query: { poolName: 'Ligue', week: '1', date: '1999-01-01' } });
+    assert.equal(hors.body.date, S1.debut);
+});
+
 test('le centre des duels sert une semaine close depuis son résultat figé', async () => {
     const feuilles = [feuille('Attaquant A', S1.debut, 2), feuille('Attaquant B', S1.debut, 1)];
     const h = banc({ feuilles, calendrier: async (j) => (j === S1.debut ? 1 : 0) });
@@ -465,6 +482,22 @@ test('le centre des duels sert une semaine close depuis son résultat figé', as
     assert.equal(res.body.revision, 1);
     assert.equal(res.body.matchups[0].team1Points, 6);
     assert.equal(res.body.monEquipe, 'Équipe 1');
+});
+
+test('une semaine close montre aussi les stats de la semaine de chaque joueur', async () => {
+    const feuilles = [feuille('Attaquant A', S1.debut, 2), feuille('Attaquant B', S1.debut, 1)];
+    const h = banc({ feuilles, calendrier: async (j) => (j === S1.debut ? 1 : 0) });
+    await h.serviceH2H.finaliserSemaine('Ligue');
+
+    const res = await h.appeler('GET', '/h2h/matchup', { auth: ALICE, query: { poolName: 'Ligue', week: '1' } });
+    const carte = res.body.matchups[0];
+    assert.equal(carte.team1Points, 6, 'le pointage reste celui qui a été figé');
+    assert.ok(Array.isArray(carte.team1Players) && carte.team1Players.length > 0);
+    const a = [...carte.team1Players, ...carte.team2Players].find(j => j.name === 'Attaquant A');
+    assert.ok(a, 'chaque partant de la semaine est listé');
+    assert.equal(a.matchs, 1);
+    assert.equal(typeof a.goals, 'number');
+    assert.equal(typeof a.plusMinus, 'number');
 });
 
 test('seule la personne qui a créé le pool finalise une semaine', async () => {

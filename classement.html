@@ -40,7 +40,7 @@
     <link rel="stylesheet" href="classementReskin.css?v=20261220a">
     <!-- Pool H2H : onglets du haut, classement pleine largeur (fiche V-D-N,
          %V, écart) et duels face à face par position. Après le reskin. -->
-    <link rel="stylesheet" href="classementH2H.css?v=20261220a">
+    <link rel="stylesheet" href="classementH2H.css?v=20261221i">
 </head>
 <body class="fz-classement">
     <!-- Le bouton « Mon équipe » et les liens de l’accueil ouvrent la fiche de
@@ -120,9 +120,10 @@
                 <div class="h2h-duels-barre">
                 <div class="h2h-week-header" id="h2hWeekHeader"></div>
                 <div class="h2h-period-filter" id="h2hPeriodFilter">
-                    <button class="h2h-period-btn active" id="filterToday" onclick="setH2HPeriod('today')">Aujourd'hui</button>
+                    <button class="h2h-period-btn active" id="filterToday" onclick="setH2HPeriod('today')">Jour</button>
                     <button class="h2h-period-btn" id="filterWeek" onclick="setH2HPeriod('week')">Semaine</button>
                 </div>
+                <div class="h2h-jours" id="h2hJoursBande" role="group" aria-label="Jour de la semaine" hidden></div>
                 </div>
                 <div id="h2hMatchupsList" class="h2h-matchups-list"></div>
             </div>
@@ -306,7 +307,7 @@
     <!-- Récapitulatif « Ton équipe est complète », ouvert par classement.js (?recap=1). -->
     <script defer src="draftFinPopup.js?v=20261022b"></script>
     <script defer src="lib/duelAccueil.js?v=20261117b"></script>
-    <script defer src="classement.js?v=20261220a"></script>
+    <script defer src="classement.js?v=20261221g"></script>
     <script defer src="navbar.js?v=20261205a"></script>
     <script defer src="installerApp.js?v=20261113a"></script>
     <!-- Bilan de la soirée : surgit une fois le dernier match du soir fini. -->

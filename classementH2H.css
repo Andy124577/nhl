@@ -309,24 +309,26 @@ body.fz-classement .fa-phrase.is-cotes { font-weight: 500; color: var(--s-mute);
 body.fz-classement .fa-liste { border-top: 1px solid var(--s-line); }
 body.fz-classement .fa-rangee {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     border-bottom: 1px solid var(--s-line);
 }
-body.fz-classement .fa-poste {
-    display: grid;
-    place-items: center;
+body.fz-classement .fa-rangee > .fa-j.fa-d { border-left: 1px solid var(--s-line); }
+/* La rangée-titre d'un poste, sur toute la largeur. */
+body.fz-classement .fa-groupe {
+    padding: 7px 16px;
     background: var(--s-card);
-    border-left: 1px solid var(--s-line);
-    border-right: 1px solid var(--s-line);
-    font: 800 11px/1 'Saira', system-ui, sans-serif;
-    letter-spacing: .04em;
+    border-bottom: 1px solid var(--s-line);
+    font: 800 11px/1.2 'Saira', system-ui, sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-align: center;
 }
-html[data-theme="light"] body.fz-classement .fa-poste { background: var(--s-raise); }
-body.fz-classement .fa-poste.is-att { color: rgb(var(--s-pos-att)); }
-body.fz-classement .fa-poste.is-def { color: rgb(var(--s-pos-def)); }
-body.fz-classement .fa-poste.is-gar { color: rgb(var(--s-pos-gar)); }
-body.fz-classement .fa-poste.is-rec { color: rgb(var(--s-pos-rec)); }
-body.fz-classement .fa-poste.is-eq { color: rgb(var(--s-pos-eq)); }
+html[data-theme="light"] body.fz-classement .fa-groupe { background: var(--s-raise); }
+body.fz-classement .fa-groupe.is-att { color: rgb(var(--s-pos-att)); }
+body.fz-classement .fa-groupe.is-def { color: rgb(var(--s-pos-def)); }
+body.fz-classement .fa-groupe.is-gar { color: rgb(var(--s-pos-gar)); }
+body.fz-classement .fa-groupe.is-rec { color: rgb(var(--s-pos-rec)); }
+body.fz-classement .fa-groupe.is-eq { color: rgb(var(--s-pos-eq)); }
 
 body.fz-classement .fa-j {
     display: flex;
@@ -360,6 +362,21 @@ body.fz-classement .fz-photo img {
     object-fit: cover;
 }
 body.fz-classement .fa-photo-vide { flex: none; width: 36px; height: 36px; }
+/* Le logo du club en pastille, au coin bas de la photo : à gauche à gauche, en miroir à droite. */
+body.fz-classement .fa-photo-w { position: relative; flex: none; display: block; }
+body.fz-classement .fa-badge {
+    position: absolute;
+    bottom: -3px;
+    left: -5px;
+    width: 18px;
+    height: 18px;
+    padding: 2px;
+    border-radius: 50%;
+    background: var(--s-card, #1C201F);
+    box-shadow: 0 0 0 1px var(--s-line);
+    object-fit: contain;
+}
+body.fz-classement .fa-d .fa-badge { left: auto; right: -5px; }
 body.fz-classement .fa-qui { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
 body.fz-classement .fa-nomj { display: flex; align-items: center; min-width: 0; }
 body.fz-classement .fa-d .fa-nomj { justify-content: flex-end; }
@@ -374,8 +391,8 @@ body.fz-classement .fa-qui b {
 body.fz-classement .fa-club { flex: none; width: 16px; height: 16px; object-fit: contain; margin: 0 4px; }
 body.fz-classement .fa-ptsl { display: flex; align-items: baseline; gap: 8px; }
 body.fz-classement .fa-d .fa-ptsl { flex-direction: row-reverse; }
-body.fz-classement .fa-qui small.fa-direct { font-size: 12px; font-weight: 600; color: var(--s-ink2); white-space: nowrap; }
-body.fz-classement .fa-qui small.fa-direct::before {
+body.fz-classement .fa-j small.fa-direct { font-size: 12px; font-weight: 600; color: var(--s-ink2); white-space: nowrap; }
+body.fz-classement .fa-j small.fa-direct::before {
     content: "";
     display: inline-block;
     width: 6px;
@@ -396,6 +413,12 @@ body.fz-classement .fa-pts {
 body.fz-classement .fa-pts small { font-size: 11px; font-weight: 500; color: var(--s-mute); }
 body.fz-classement .fa-pts.is-devant { font-weight: 700; color: var(--s-ink); }
 body.fz-classement .fa-j.is-vide .fa-pts { color: var(--s-dim); }
+/* La fiche de la période (PJ, B, A, T, +/−…) : le chiffre fort, le sigle discret. */
+/* PJ · B · A, empilés sous les FPts. */
+body.fz-classement .fa-statsl { display: flex; gap: 8px; white-space: nowrap; line-height: 1.3; }
+body.fz-classement .fa-d .fa-statsl { justify-content: flex-end; }
+body.fz-classement .fa-stat { font-size: 12px; color: var(--s-mute); font-variant-numeric: tabular-nums; }
+body.fz-classement .fa-stat b { font-weight: 600; color: var(--s-ink2); }
 
 
 /* Les autres duels de la semaine : une ligne de pointage, repliée. */
@@ -462,7 +485,14 @@ body.fz-classement .h2h-duels-barre {
     margin: 0 0 6px;
 }
 body.fz-classement .h2h-duels-barre .h2h-week-header { flex: 1 1 auto; min-width: 0; margin: 0; text-align: left; }
-body.fz-classement .h2h-duels-barre .h2h-week-nav-row { display: flex; align-items: center; gap: 4px; }
+/* ‹ Semaine N › étirée sur toute la largeur libre : flèches aux bords, titre au centre. */
+body.fz-classement .h2h-duels-barre .h2h-week-header:has(.h2h-week-nav-row) { flex-basis: 100%; }
+body.fz-classement .h2h-duels-barre .h2h-week-nav-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+body.fz-classement .h2h-duels-barre .h2h-week-nav-row > div { flex: 1; min-width: 0; text-align: center; }
+body.fz-classement .h2h-duels-barre .h2h-week-nav-row .h2h-week-label { justify-content: center; }
+body.fz-classement .h2h-duels-barre:has(.h2h-week-nav-row) .h2h-period-filter { flex: 1 0 100%; display: flex; }
+body.fz-classement .h2h-duels-barre:has(.h2h-week-nav-row) .h2h-period-btn { flex: 1; }
+body.fz-classement .h2h-duels-barre .h2h-week-nav-row .h2h-week-nav { width: 40px; height: 40px; border-radius: 50%; background: var(--s-raise); }
 body.fz-classement .h2h-duels-barre .h2h-week-nav {
     flex: none;
     width: 30px;
@@ -508,6 +538,28 @@ body.fz-classement .h2h-duels-barre .h2h-period-btn {
 }
 body.fz-classement .h2h-duels-barre .h2h-period-btn.active { background: var(--s-pick); color: var(--s-on-pick); box-shadow: none; }
 body.fz-classement .h2h-duels-barre .h2h-week-label .h2h-week-status { display: none; }
+/* Mode « Jour » : lundi → dimanche de la semaine affichée, sur toute la largeur. */
+body.fz-classement .h2h-jours { flex: 1 0 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+body.fz-classement .h2h-jours[hidden] { display: none; }
+body.fz-classement .h2h-jour {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 6px 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--s-ink2);
+    font: 600 11px/1 'Saira', system-ui, sans-serif;
+    cursor: pointer;
+}
+body.fz-classement .h2h-jour span { color: var(--s-mute); }
+body.fz-classement .h2h-jour b { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+body.fz-classement .h2h-jour.is-auj b { color: var(--s-red-ink); }
+body.fz-classement .h2h-jour.is-actif { background: var(--s-pick); color: var(--s-on-pick); }
+body.fz-classement .h2h-jour.is-actif span,
+body.fz-classement .h2h-jour.is-actif b { color: inherit; }
+body.fz-classement .h2h-jour:disabled { opacity: .35; cursor: default; }
 body.fz-classement .h2h-statut::before { content: "·"; margin: 0 5px; color: var(--s-mute); }
 body.fz-classement .h2h-statut { font-weight: 600; }
 body.fz-classement .h2h-statut.status-ongoing { color: var(--s-red-ink); }

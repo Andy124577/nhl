@@ -263,6 +263,7 @@ function monter(app, ctx) {
             // réécrire le pointage de la semaine dernière.
             const archive = (h2h.matchupHistory || []).find(s => Number(s.weekNumber) === numero);
             if (archive) {
+                const matchups = await detailDeSemaineFigee(archive, enveloppe.data, fenetre, archive.season || saison);
                 return res.json({
                     poolName: nomPool,
                     weekNumber: numero,
@@ -275,7 +276,7 @@ function monter(app, ctx) {
                     scoringVersion: archive.scoringVersion || null,
                     rosterBasis: archive.rosterBasis || null,
                     revisedDate: archive.revisedDate || null,
-                    matchups: archive.matchups || [],
+                    matchups,
                     standings: h2h.standings || {},
                     monEquipe: authz.equipeDe(enveloppe.data, req.auth.username)
                 });
@@ -327,6 +328,36 @@ function monter(app, ctx) {
         }
     });
 
+    /**
+     * Le détail joueur par joueur d'une semaine close, pour la consulter.
+     *
+     * Le RÉSULTAT reste celui qui a été figé (pointage et 3 meilleurs) : on
+     * ne fait qu'y joindre les statistiques de la semaine de chaque joueur,
+     * relues dans les feuilles de match. Les partants de la période viennent
+     * des changements d'alignement (lib/lineup.js) ; un joueur échangé depuis
+     * n'y figure plus. Sans PostgreSQL ou si la lecture tombe, la semaine se
+     * montre comme avant, avec ses seuls meilleurs pointeurs.
+     */
+    async function detailDeSemaineFigee(archive, poolData, fenetre, saison) {
+        const duels = archive.matchups || [];
+        if (!usePostgres || !pointage.detailEquipe) return duels;
+        const teams = poolData.teams || {};
+        const contexte = { debut: fenetre.debut, fin: fenetre.fin, saison, mode: 'head-to-head' };
+        try {
+            return await Promise.all(duels.map(async duel => {
+                if (!teams[duel.team1] || !teams[duel.team2]) return duel;
+                const [j1, j2] = await Promise.all([
+                    pointage.detailEquipe(teams[duel.team1], contexte),
+                    pointage.detailEquipe(teams[duel.team2], contexte)
+                ]);
+                return { ...duel, team1Players: j1, team2Players: j2, detailRelu: true };
+            }));
+        } catch (erreur) {
+            logger.error('⚠️ Détail d\'une semaine close illisible :', erreur.message);
+            return duels;
+        }
+    }
+
     // ─────────────────────── Aujourd'hui ───────────────────────
 
     /**
@@ -342,17 +373,28 @@ function monter(app, ctx) {
             const enveloppe = await poolH2H(req, res, nomPool);
             if (!enveloppe) return;
 
+            // Le mode « Jour » des Duels : un jour au choix (`date`) d'une
+            // semaine au choix (`week`), lundi à dimanche. Sans eux, c'est
+            // aujourd'hui dans la semaine en cours, comme avant.
             const h2h = enveloppe.data.h2hData;
-            const numero = Number(h2h.currentWeek) || 1;
+            const courante = Number(h2h.currentWeek) || 1;
+            const demandee = Number(req.query.week);
+            const numero = Number.isInteger(demandee) && demandee > 0 ? demandee : courante;
             const saison = h2h.season || saisonCourante();
             const duels = (h2h.matchups || [])[numero - 1] || [];
             if (duels.length === 0) {
                 return res.json({ currentWeek: numero, matchups: [], weekStatus: 'no_matchups' });
             }
 
+            const fenetre = serviceH2H.fenetreDeSemaine(h2h, numero);
             const aujourdhui = dates.journeeLocale();
+            const voulu = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || '')) ? String(req.query.date) : null;
+            const dansLaSemaine = j => !fenetre || (j >= fenetre.debut && j < fenetre.fin);
+            const jour = voulu && dansLaSemaine(voulu) ? voulu
+                : (dansLaSemaine(aujourdhui) ? aujourdhui : (fenetre ? fenetre.debut : aujourdhui));
+
             const contexte = {
-                debut: aujourdhui, fin: dates.ajouterJours(aujourdhui, 1), saison,
+                debut: jour, fin: dates.ajouterJours(jour, 1), saison,
                 mode: 'head-to-head', baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
             };
             const ingestion = await etatIngestion(contexte);
@@ -366,18 +408,20 @@ function monter(app, ctx) {
             // Les bornes de la semaine voyagent avec la journée : « aujourd'hui »
             // ne dit pas si la semaine a commencé, et l'écran annonçait « EN
             // COURS » sur une semaine 1 qui n'ouvre que dans quinze jours.
-            const fenetre = serviceH2H.fenetreDeSemaine(h2h, numero);
-            const etat = fenetre ? etatDeSemaine(fenetre, numero, numero, false) : 'awaiting_draft_completion';
+            const finalisee = (h2h.matchupHistory || []).some(s => Number(s.weekNumber) === numero);
+            const etat = fenetre ? etatDeSemaine(fenetre, numero, courante, finalisee) : 'awaiting_draft_completion';
 
             res.json({
                 currentWeek: numero,
-                date: aujourdhui,
+                weekNumber: numero,
+                date: jour,
+                today: aujourdhui,
                 weekStart: fenetre ? fenetre.debut : null,
                 weekEnd: fenetre ? fenetre.fin : null,
                 weekLastDay: fenetre ? fenetre.dernierJour : null,
                 weekStatus: etat,
                 completude: ingestion.completude,
-                provisoire: true,
+                provisoire: jour >= aujourdhui,
                 matchups: affichage,
                 standings: h2h.standings || {}
             });

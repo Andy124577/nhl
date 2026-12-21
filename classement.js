@@ -63,7 +63,10 @@ let currentH2HTab = 'standings'; // 'standings' | 'matchups' | 'calendrier' | 'h
 // Le pool dont les duels sont déjà chargés : l'onglet Duels ne se lit qu'à la première visite.
 let h2hDuelsCharges = null;
 let h2hWeekCache = null; // cached full-week matchup data
-let h2hPeriod = 'today'; // 'today' | 'week'
+let h2hPeriod = 'today'; // 'today' (bouton « Jour ») | 'week'
+// Jour affiché en mode « Jour » (AAAA-MM-JJ) ; null = aujourd'hui, ou le lundi
+// d'une semaine qui n'est pas la courante.
+let h2hJourVu = null;
 // Semaine affichée en mode « Semaine » ; null = la semaine en cours.
 let h2hSemaineVue = null;
 // Jeton de rendu des duels : une réponse arrivée après un changement de pool
@@ -2960,11 +2963,43 @@ function calculateTeamPoints(roster) {
 
 function setH2HPeriod(period) {
     h2hPeriod = period;
-    // « Aujourd'hui » et « Semaine » ramènent à la semaine en cours.
-    h2hSemaineVue = null;
+    // « Jour » et « Semaine » restent sur la semaine affichée ; « Jour »
+    // s'ouvre sur aujourd'hui (ou le lundi d'une autre semaine).
+    h2hJourVu = null;
     document.getElementById('filterToday').classList.toggle('active', period === 'today');
     document.getElementById('filterWeek').classList.toggle('active', period === 'week');
     if (currentPoolName) renderH2HMatchupsForPeriod(currentPoolName);
+}
+
+/** Un jour de la bande lundi → dimanche du mode « Jour ». */
+function choisirJourH2H(jour) {
+    if (!currentPoolName) return;
+    h2hJourVu = jour;
+    renderH2HMatchupsForPeriod(currentPoolName);
+}
+
+/**
+ * La bande des sept jours de la semaine affichée (lundi → dimanche) ; le
+ * jour vu est allumé, les jours à venir sont grisés.
+ */
+function h2hBandeJoursHTML(data) {
+    const debut = h2hJourUTC(data.weekStart);
+    if (!debut) return '';
+    const auj = data.today || jourEstISO();
+    const lettres = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    let html = '';
+    for (let i = 0; i < 7; i++) {
+        const d = new Date(debut.getTime());
+        d.setUTCDate(d.getUTCDate() + i);
+        const iso = d.toISOString().slice(0, 10);
+        const actif = iso === data.date;
+        const futur = iso > auj;
+        const long = d.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+        html += `<button type="button" class="h2h-jour${actif ? ' is-actif' : ''}${iso === auj ? ' is-auj' : ''}"
+            onclick="choisirJourH2H('${iso}')" aria-label="${escapeAttr(long)}"${actif ? ' aria-current="date"' : ''}${futur ? ' disabled' : ''}>
+            <span>${lettres[i]}</span><b>${d.getUTCDate()}</b></button>`;
+    }
+    return html;
 }
 
 /** Semaine en cours du pool, et nombre de semaines au calendrier. */
@@ -2975,15 +3010,13 @@ function h2hBornesSemaines(poolName) {
     return { enCours, total };
 }
 
-/** Flèches ‹ › du mode « Semaine » : une semaine passée, en cours ou à venir. */
+/** Flèches ‹ › (modes « Jour » et « Semaine ») : une semaine passée, en cours ou à venir. */
 function naviguerSemaineH2H(sens) {
     if (!currentPoolName) return;
     const { enCours, total } = h2hBornesSemaines(currentPoolName);
     const cible = Math.min(total, Math.max(1, (h2hSemaineVue || enCours) + sens));
-    h2hPeriod = 'week';
     h2hSemaineVue = cible === enCours ? null : cible;
-    document.getElementById('filterToday').classList.remove('active');
-    document.getElementById('filterWeek').classList.add('active');
+    h2hJourVu = null;
     renderH2HMatchupsForPeriod(currentPoolName);
 }
 
@@ -3044,24 +3077,41 @@ function photoJoueurHTML(nom, playerId, teamAbbrev, classe = '') {
 }
 
 /**
- * Une moitié de rangée du face-à-face : photo, nom et club, et ses points
- * de la période sous le nom. Le côté droit est en miroir (photo au bord).
+ * L'essentiel de la période d'un joueur, à côté de ses FPts : matchs
+ * joués, buts et aides (victoires pour un gardien). Rien sans match, ni si
+ * la réponse ne porte pas le détail : ses 0 FPts le disent déjà.
  */
-function h2hCelluleJoueur(j, cote, gagne) {
+function h2hLigneStatsHTML(j) {
+    if (!j || j.matchs == null) return '';
+    const matchs = Number(j.matchs) || 0;
+    if (matchs === 0) return '';
+    const n = v => Number(v) || 0;
+    const gardien = j.position === 'G' || j.categorie === 'goalie';
+    const cases = gardien
+        ? [[matchs, 'PJ', 'Matchs joués'], [n(j.wins), 'V', 'Victoires']]
+        : [[matchs, 'PJ', 'Matchs joués'], [n(j.goals), 'B', 'Buts'], [n(j.assists), 'A', 'Aides']];
+    return cases.map(([v, c, t]) => `<span class="fa-stat" title="${t}"><b>${v}</b> ${c}</span>`).join('');
+}
+
+/**
+ * Une moitié de rangée du face-à-face : la photo (sur la couleur du club,
+ * son logo dans le coin bas, côté extérieur),
+ * et empilés à côté le nom, les FPts de la période, puis PJ, B et A. Le côté droit
+ * est en miroir (photo au bord).
+ */
+function h2hCelluleJoueur(j, cote, gagne, sansStats = false) {
     if (!j) return `<div class="fa-j fa-${cote} is-vide"><span class="fa-photo-vide" aria-hidden="true"></span><div class="fa-qui"><span class="fa-pts">–</span></div></div>`;
     let abrev = j.teamAbbrev || null;
     if (!abrev) { try { abrev = clubDuJoueur(j); } catch (_) { abrev = null; } }
     abrev = abrev ? String(abrev).split(',').pop().trim() : null;
     if (!/^[A-Z]{2,3}$/.test(abrev || '')) abrev = null;
-    const club = abrev ? `<img class="fa-club" src="teams/${abrev}.png" alt="" onerror="this.remove()">` : '';
-    const direct = Number(j.enDirect) > 0
-        ? `<small class="fa-direct" title="En direct">+${fmtH2HPts(j.enDirect).replace('.', ',')}</small>` : '';
     return `
         <div class="fa-j fa-${cote}">
-            ${photoJoueurHTML(j.name, j.playerId, abrev, 'fa-photo')}
+            <span class="fa-photo-w">${photoJoueurHTML(j.name, j.playerId, abrev, 'fa-photo')}${abrev ? `<img class="fa-badge" src="teams/${abrev}.png" alt="" onerror="this.remove()">` : ''}</span>
             <div class="fa-qui">
-                <span class="fa-nomj">${cote === 'd' ? club : ''}<b title="${escapeAttr(j.name)}">${escapeHtmlText(nomCourtJoueur(j.name))}</b>${cote === 'g' ? club : ''}</span>
-                <span class="fa-ptsl"><span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>${direct}</span>
+                <span class="fa-nomj"><b title="${escapeAttr(j.name)}">${escapeHtmlText(nomCourtJoueur(j.name))}</b></span>
+                <span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>
+                ${(l => (l ? `<span class="fa-statsl">${l}</span>` : ''))(sansStats ? '' : h2hLigneStatsHTML(j))}
             </div>
         </div>`;
 }
@@ -3072,7 +3122,7 @@ function h2hCelluleJoueur(j, cote, gagne) {
  * le poste au centre. Une semaine figée n'a gardé que les trois meilleurs
  * pointeurs, sans leur poste : ils s'apparient par rang.
  */
-function h2hRangeesFaceAFace(gauche, droite, fige) {
+function h2hRangeesFaceAFace(gauche, droite, fige, sansStats = false) {
     const parPoints = liste => [...(liste || [])].sort((a, b) => (b.fantasyPoints || 0) - (a.fantasyPoints || 0));
     const groupes = fige
         ? [{ court: 'TOP', classe: 'eq', titre: 'Meilleurs pointeurs', g: parPoints(gauche), d: parPoints(droite) }]
@@ -3082,17 +3132,20 @@ function h2hRangeesFaceAFace(gauche, droite, fige) {
             .concat([{ court: '—', classe: 'eq', titre: 'Autres',
                 g: parPoints((gauche || []).filter(j => !H2H_POSTES.some(p => p.cle === j.categorie))),
                 d: parPoints((droite || []).filter(j => !H2H_POSTES.some(p => p.cle === j.categorie))) }]);
+    // Une rangée-titre par poste (« Attaquants », « Défenseurs »…) plutôt
+    // que le sigle répété au centre de chaque rangée (andy).
     let html = '';
     groupes.forEach(gr => {
         const n = Math.max(gr.g.length, gr.d.length);
+        if (n === 0) return;
+        html += `<div class="fa-groupe is-${gr.classe}" role="heading" aria-level="4">${gr.titre}</div>`;
         for (let i = 0; i < n; i++) {
             const l = gr.g[i], r = gr.d[i];
             const pl = l ? l.fantasyPoints || 0 : -1, pr = r ? r.fantasyPoints || 0 : -1;
             html += `
             <div class="fa-rangee">
-                ${h2hCelluleJoueur(l, 'g', pl > pr)}
-                <span class="fa-poste is-${gr.classe}" title="${gr.titre}">${gr.court}</span>
-                ${h2hCelluleJoueur(r, 'd', pr > pl)}
+                ${h2hCelluleJoueur(l, 'g', pl > pr, sansStats)}
+                ${h2hCelluleJoueur(r, 'd', pr > pl, sansStats)}
             </div>`;
         }
     });
@@ -3148,7 +3201,8 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
     // fois l'horaire de la semaine lu ; d'ici là, la phrase de l'avance.
     const cotes = !fige && h2hCotesSemaine
         ? { g: g.cle, d: d.cle, gp: g.points, dp: d.points, mien: estMienne(g.cle) } : null;
-    const rangees = h2hRangeesFaceAFace(g.joueurs, d.joueurs, fige);
+    // Mode « Jour » : les FPts seulement (andy).
+    const rangees = h2hRangeesFaceAFace(g.joueurs, d.joueurs, fige, !!m.parJour);
     return `
         <section class="fa-duel${estMienne(g.cle) ? ' is-mien' : ''}">
             <div class="fa-tete">
@@ -3390,6 +3444,7 @@ async function loadH2HCurrentWeek(poolName, semaine = null) {
     const { enCours } = h2hBornesSemaines(poolName);
     h2hPeriod = semaine ? 'week' : 'today';
     h2hSemaineVue = semaine && semaine !== enCours ? semaine : null;
+    h2hJourVu = null;
     document.getElementById('filterToday').classList.toggle('active', h2hPeriod === 'today');
     document.getElementById('filterWeek').classList.toggle('active', h2hPeriod === 'week');
 
@@ -3409,23 +3464,20 @@ async function renderH2HMatchupsForPeriod(poolName) {
     try {
         let data;
         let recap = null;
+        const bande = document.getElementById('h2hJoursBande');
+        if (bande) { bande.innerHTML = ''; bande.hidden = h2hPeriod !== 'today'; }
         if (h2hPeriod === 'today') {
-            const res = await fetch(`${BASE_URL}/h2h/today-scores?poolName=${encodeURIComponent(poolName)}`, { cache: 'no-store' });
+            // Mode « Jour » : un jour de la semaine affichée, lundi → dimanche.
+            const { enCours } = h2hBornesSemaines(poolName);
+            const q = new URLSearchParams({ poolName, week: String(h2hSemaineVue || enCours) });
+            if (h2hJourVu) q.set('date', h2hJourVu);
+            const res = await fetch(`${BASE_URL}/h2h/today-scores?${q}`, { cache: 'no-store' });
             if (!res.ok) throw new Error('Failed');
             data = await res.json();
             if (perime()) return;
-
-            // L'état vient du serveur. En dur, la bandeau annonçait « EN COURS »
-            // sur une semaine 1 qui n'ouvre qu'au premier match de la saison.
-            const ws = data.weekStatus || 'ongoing';
-            const plage = h2hSchedDateRange(data.weekStart, data.weekEnd);
-            // Le bouton « Aujourd'hui » est allumé à côté : la date suffit.
-            const sousTitre = (ws === 'upcoming' && plage)
-                ? `Semaine du ${plage}`
-                : (h2hJourLong(data.date) || jourLocalLong());
-            weekHeader.innerHTML = `
-                <div class="h2h-week-label">Semaine ${data.currentWeek} <span class="h2h-week-status ${H2H_WEEK_STATUS_CLASS[ws] || ''}">${H2H_WEEK_STATUS_LABEL[ws] || ''}</span></div>
-                <div class="h2h-week-dates">${escapeHtmlText(sousTitre)}${statutCourtHTML(ws)}</div>`;
+            (data.matchups || []).forEach(m => { m.parJour = true; });
+            weekHeader.innerHTML = h2hEnteteSemaineHTML(poolName, data.weekNumber || data.currentWeek, data);
+            if (bande) bande.innerHTML = h2hBandeJoursHTML(data);
         } else if (h2hSemaineVue) {
             // Une autre semaine que la courante : /h2h/matchup la sert figée
             // si elle est close (un échange de mardi ne la réécrit pas),
