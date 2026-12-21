@@ -1332,7 +1332,18 @@ function fzsJetonsEquipe(nom, cote) {
     const j = abbr && typeof teamBannerTokens === 'function'
         ? teamBannerTokens(abbr)
         : { surface: '#2c2f36', edge: '#8995a8', trim: '#8995a8', crest: null };
-    return `--${cote}-surface:${j.surface};--${cote}-edge:${j.edge};--${cote}-trim:${j.trim};--${cote}-crest:${j.crest ? `url('${j.crest}')` : 'none'}`;
+    // Les lueurs du fond : la couleur principale, et la seconde dans le coin
+    // du bas. Une couleur presque noire est éclaircie pour rester visible
+    // sur le gris de la carte ; une seconde presque noire reprend la première.
+    const lueur = hex => {
+        let c = hex;
+        for (let i = 0; i < 8 && typeof hexLuminance === 'function' && hexLuminance(c) < 0.05; i++) c = shadeHex(c, 0.14);
+        return [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)).join(', ');
+    };
+    const prim = j.primary || '#3A414D';
+    const sec = j.secondary && typeof hexLuminance === 'function' && hexLuminance(j.secondary) >= 0.02 ? j.secondary : prim;
+    return `--${cote}-surface:${j.surface};--${cote}-edge:${j.edge};--${cote}-trim:${j.trim};--${cote}-crest:${j.crest ? `url('${j.crest}')` : 'none'}`
+        + `;--${cote}-g1:${abbr ? lueur(prim) : '90, 98, 110'};--${cote}-g2:${abbr ? lueur(sec) : '90, 98, 110'}`;
 }
 
 /** Les lignes du soir d'une équipe, au barème du tête-à-tête. */
@@ -1419,31 +1430,49 @@ function fzsChancesVersus(duel, mesPoints, sesPoints) {
 }
 
 /**
- * Une moitié du tableau : écusson, nom, bilan, et les points de ce soir
- * quand il y en a. Les points de la semaine, eux, sont sur la plaque.
+ * Un côté du haut de la carte : l'écusson et les points de la semaine, avec
+ * la projection de fin de semaine dessous. Le côté adverse est en miroir.
  */
-function fzsVersusCoteHTML(cote, moi) {
-    const esc = escapeHTML;
-    const bilan = cote.bilan ? `${cote.bilan.wins || 0}-${cote.bilan.losses || 0}-${cote.bilan.ties || 0}` : '';
+function fzsVersusCoteHTML(cote, moi, opts) {
+    const o = opts || {};
+    const fleche = o.mene == null ? ''
+        : o.mene ? '<i class="is-up" aria-hidden="true">▲</i>' : '<i class="is-down" aria-hidden="true">▼</i>';
+    const proj = o.projete == null ? ''
+        : `<span class="fzs-vs-proj" title="Points projetés à la fin de la semaine">${moi ? '' : fleche}Proj. ${fzsPts(o.projete)}${moi ? fleche : ''}</span>`;
     return `<span class="fzs-vs-side ${moi ? 'is-me' : 'is-opp'}">
             ${fzsEcussonEquipe(cote.nom)}
-            <span class="fzs-vs-name" title="${esc(cote.nom)}">${esc(cote.nom)}</span>
-            <span class="fzs-vs-meta">${moi ? '<em>Toi</em>' : ''}${bilan ? `<span title="Bilan : victoires-défaites-nulles">${bilan}</span>` : ''}</span>
-            ${cote.ceSoir ? `<span class="fzs-vs-live"><i></i>+${fzsPts(cote.ceSoir)} ce soir</span>` : ''}
+            <span class="fzs-vs-num">
+                <b class="fzs-vs-score${o.derriere ? ' is-behind' : ''}">${o.score}</b>
+                ${proj}
+            </span>
         </span>`;
 }
 
+/** Le nom et le bilan d'une équipe, sous les barres. */
+function fzsVersusNomHTML(cote, moi) {
+    const esc = escapeHTML;
+    const bilan = cote.bilan ? `${cote.bilan.wins || 0}-${cote.bilan.losses || 0}-${cote.bilan.ties || 0}` : '';
+    return `<span class="fzs-vs-who ${moi ? 'is-me' : 'is-opp'}">
+            <span class="fzs-vs-name" title="${esc(cote.nom)}"><span>${esc(cote.nom)}</span>${moi ? '<em>Toi</em>' : ''}</span>
+            ${bilan ? `<span class="fzs-vs-rec" title="Bilan : victoires-défaites-nulles">${bilan}</span>` : ''}
+        </span>`;
+}
+
+const FZS_VS_FLECHE = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>';
+
 /**
- * La carte Versus, au style du tableau d'affichage d'un match (match.css) :
- * chaque équipe sur sa moitié, aux couleurs de son club repêché, séparées en
- * biais ; les points de la semaine sur une plaque sombre au centre ; les
- * chances de gagner dessous. Toujours sur fond sombre, dans les deux thèmes.
+ * La carte Versus (maquette G2a d'andy, façon ESPN Fantasy) : de chaque côté
+ * l'écusson du club repêché et le gros pointage de la semaine, la projection
+ * dessous ; une barre verte de chances par équipe ; les noms et bilans ; un
+ * pied « Voir le duel ». Les lueurs du fond viennent des couleurs des deux
+ * clubs. Toute la carte est le bouton. Sombre dans les deux thèmes.
  * Tirée de la mémoire ; un squelette avant la première lecture.
  */
 function fzsVersusHTML(activeName) {
     const href = `classement.html?pool=${encodeURIComponent(activeName)}&amp;h2h=duel`;
     const lu = window.FZMemo ? FZMemo.donnee(fzsVersusCle(activeName)) : null;
     const monNom = (FZPool.team() || {}).name || '';
+    const pied = (statut) => `<span class="fzs-vs-foot">${statut ? `<span class="fzs-vs-when">${statut}</span>` : ''}<span class="fzs-vs-go">Voir le duel${FZS_VS_FLECHE}</span></span>`;
     if (!lu || !lu.duel) {
         const vide = lu && lu.vide;
         if (vide) {
@@ -1452,11 +1481,17 @@ function fzsVersusHTML(activeName) {
             </a>`;
         }
         return `<a class="fzs-hero fzs-vs is-loading" href="${href}" aria-label="Voir le duel" style="${fzsJetonsEquipe(monNom, 'a')}">
-            <span class="fzs-vs-board">
-                ${fzsVersusCoteHTML({ nom: monNom }, true)}
-                <span class="fzs-vs-plate"><span class="fz-bone fzs-vs-bone"></span></span>
-                <span class="fzs-vs-side is-opp"><span class="fzs-vs-logo fz-bone"></span><span class="fz-bone fzs-vs-bone is-name"></span></span>
+            <span class="fzs-vs-body">
+                <span class="fzs-vs-top">
+                    <span class="fzs-vs-side is-me">${fzsEcussonEquipe(monNom)}<span class="fz-bone fzs-vs-bone"></span></span>
+                    <span class="fzs-vs-side is-opp"><span class="fz-bone fzs-vs-bone"></span><span class="fzs-vs-logo fz-bone"></span></span>
+                </span>
+                <span class="fzs-vs-names">
+                    <span class="fzs-vs-who is-me"><span class="fz-bone fzs-vs-bone is-name"></span></span>
+                    <span class="fzs-vs-who is-opp"><span class="fz-bone fzs-vs-bone is-name"></span></span>
+                </span>
             </span>
+            ${pied('')}
         </a>`;
     }
     const duel = lu.duel;
@@ -1471,42 +1506,35 @@ function fzsVersusHTML(activeName) {
     const moi = cote(duel.moi.nom, direct.moi != null ? direct.moi : duel.moi.points, direct.mesJoueurs);
     const lui = cote(duel.adversaire.nom, direct.adversaire != null ? direct.adversaire : duel.adversaire.points, direct.sesJoueurs);
 
-    const issue = { victoire: 'Victoire', defaite: 'Défaite', nulle: 'Nulle' }[duel.issue] || 'Terminé';
-    const pastille = enCours ? '<span class="fzs-vs-pill is-live"><i></i>En cours</span>'
-        : avenir ? '<span class="fzs-vs-pill">À venir</span>'
-            : `<span class="fzs-vs-pill${duel.issue === 'victoire' ? ' is-win' : ''}">${issue}</span>`;
-    const quand = enCours ? `Sem. ${duel.semaine} · au ${fzsJourCourt(duel.fin)}`
-        : avenir ? `Sem. ${duel.semaine} · dès le ${fzsJourCourt(duel.debut)}`
-            : `Semaine ${duel.semaine}${duel.finalise ? '' : ' · provisoire'}`;
-    const perd = c => !avenir && c.points < (c === moi ? lui : moi).points;
-    const marque = c => `<b class="fzs-vs-score${perd(c) ? ' is-behind' : ''}">${avenir ? '–' : fzsPts(c.points)}</b>`;
-
-    // La barre suit les chances : sa part rouge (la mienne) est exactement
-    // mon pourcentage. Sans chances (semaine finie), pas de barre.
+    // Les chances et la projection viennent du même calcul (lib/duelAccueil.js).
+    // Sans chances (semaine finie, horaire pas encore lu), ni barres ni projection.
     const chances = fzsChancesVersus(duel, moi.points, lui.points);
-    const mr = chances && chances.matchsRestants;
+    const pj = chances && chances.projetes;
+    const jeMene = pj ? pj.moi >= pj.lui : null;
+    const perd = c => !avenir && c.points < (c === moi ? lui : moi).points;
+    const score = c => (avenir ? '–' : fzsPts(c.points));
+
+    const issue = { victoire: 'Victoire', defaite: 'Défaite', nulle: 'Nulle' }[duel.issue] || 'Terminé';
+    const statut = enCours ? ''
+        : avenir ? `Sem. ${duel.semaine} · dès le ${fzsJourCourt(duel.debut)}`
+            : `Sem. ${duel.semaine} · <b class="${duel.issue === 'victoire' ? 'is-win' : ''}">${issue}</b>${duel.finalise ? '' : ' · provisoire'}`;
     const resume = avenir ? `Semaine ${duel.semaine} contre ${lui.nom}, à venir`
         : `Semaine ${duel.semaine} : ${fzsPts(moi.points)} à ${fzsPts(lui.points)} contre ${lui.nom}`
             + (chances ? `. Chances de gagner : ${chances.moi} %` : '');
+    const barre = (pct, droite) => `<span class="fzs-vs-chance${droite ? ' is-opp' : ''}">
+            ${droite ? '' : `<b>${pct}&nbsp;%</b>`}<span class="fzs-vs-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>${droite ? `<b>${pct}&nbsp;%</b>` : ''}
+        </span>`;
     return `<a class="fzs-hero fzs-vs" href="${href}" aria-label="${escapeHTML(`${resume} · voir le duel`)}"
             style="${fzsJetonsEquipe(moi.nom, 'a')};${fzsJetonsEquipe(lui.nom, 'b')}">
-            <span class="fzs-vs-board">
-                ${fzsVersusCoteHTML(moi, true)}
-                <span class="fzs-vs-plate">
-                    <span class="fzs-vs-scores">${marque(moi)}<i aria-hidden="true">${avenir ? 'vs' : ''}</i>${marque(lui)}</span>
-                    ${pastille}
-                    <span class="fzs-vs-when">${quand}</span>
+            <span class="fzs-vs-body">
+                <span class="fzs-vs-top">
+                    ${fzsVersusCoteHTML(moi, true, { score: score(moi), derriere: perd(moi), projete: pj ? pj.moi : null, mene: jeMene })}
+                    ${fzsVersusCoteHTML(lui, false, { score: score(lui), derriere: perd(lui), projete: pj ? pj.lui : null, mene: jeMene == null ? null : !jeMene })}
                 </span>
-                ${fzsVersusCoteHTML(lui, false)}
+                ${chances ? `<span class="fzs-vs-odds" title="Chances de gagner">${barre(chances.moi, false)}${barre(chances.lui, true)}</span>` : ''}
+                <span class="fzs-vs-names">${fzsVersusNomHTML(moi, true)}${fzsVersusNomHTML(lui, false)}</span>
             </span>
-            ${chances ? `<span class="fzs-vs-odds">
-                <b${chances.moi >= chances.lui ? ' class="is-fav"' : ''}>${chances.moi}&nbsp;%</b>
-                <span class="fzs-vs-odds-mid">
-                    <span class="fzs-vs-odds-lbl">Chances de gagner${mr ? ` · ${Math.round(mr.moi)}–${Math.round(mr.lui)} matchs` : ''}</span>
-                    <span class="fzs-vs-bar" aria-hidden="true"><i style="width:${chances.moi}%"></i></span>
-                </span>
-                <b${chances.lui >= chances.moi ? ' class="is-fav"' : ''}>${chances.lui}&nbsp;%</b>
-            </span>` : ''}
+            ${pied(statut)}
         </a>`;
 }
 
