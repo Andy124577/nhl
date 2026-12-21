@@ -468,7 +468,14 @@ body.fz-classement .h2h-duels-barre {
     margin: 0 0 6px;
 }
 body.fz-classement .h2h-duels-barre .h2h-week-header { flex: 1 1 auto; min-width: 0; margin: 0; text-align: left; }
-body.fz-classement .h2h-duels-barre .h2h-week-nav-row { display: flex; align-items: center; gap: 4px; }
+/* ‹ Semaine N › étirée sur toute la largeur libre : flèches aux bords, titre au centre. */
+body.fz-classement .h2h-duels-barre .h2h-week-header:has(.h2h-week-nav-row) { flex-basis: 100%; }
+body.fz-classement .h2h-duels-barre .h2h-week-nav-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+body.fz-classement .h2h-duels-barre .h2h-week-nav-row > div { flex: 1; min-width: 0; text-align: center; }
+body.fz-classement .h2h-duels-barre .h2h-week-nav-row .h2h-week-label { justify-content: center; }
+body.fz-classement .h2h-duels-barre:has(.h2h-week-nav-row) .h2h-period-filter { flex: 1 0 100%; display: flex; }
+body.fz-classement .h2h-duels-barre:has(.h2h-week-nav-row) .h2h-period-btn { flex: 1; }
+body.fz-classement .h2h-duels-barre .h2h-week-nav-row .h2h-week-nav { width: 40px; height: 40px; border-radius: 50%; background: var(--s-raise); }
 body.fz-classement .h2h-duels-barre .h2h-week-nav {
     flex: none;
     width: 30px;
