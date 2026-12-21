@@ -321,6 +321,7 @@ body.fz-classement .fa-groupe {
     font: 800 11px/1.2 'Saira', system-ui, sans-serif;
     letter-spacing: .06em;
     text-transform: uppercase;
+    text-align: center;
 }
 html[data-theme="light"] body.fz-classement .fa-groupe { background: var(--s-raise); }
 body.fz-classement .fa-groupe.is-att { color: rgb(var(--s-pos-att)); }
@@ -460,7 +461,7 @@ body.fz-classement .fa-autre .fa-duel { margin: 0 0 6px; }
     body.fz-classement .fa-autre > summary { padding-left: var(--st-gouttiere); padding-right: var(--st-gouttiere); }
     body.fz-classement .fa-jauge,
     body.fz-classement .fa-phrase { margin-left: var(--st-gouttiere); margin-right: var(--st-gouttiere); }
-    body.fz-classement .fa-j, body.fz-classement .fa-groupe { padding-left: var(--st-gouttiere); }
+    body.fz-classement .fa-j { padding-left: var(--st-gouttiere); }
     body.fz-classement .fa-j.fa-d { padding-right: var(--st-gouttiere); padding-left: 12px; }
     body.fz-classement .fa-score { font-size: 44px; }
 }
