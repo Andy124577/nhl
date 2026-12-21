@@ -2336,6 +2336,10 @@ async function fetchCurrentTeamStandings() {
                     losses: team.losses || 0,
                     otLosses: team.otLosses || 0,
                     points: calculatedPoints,
+                    // Buts pour et contre par match : la force de l'adversaire
+                    // dans l'estimation des duels (lib/duelAccueil.js).
+                    goalsForPerGame: team.gamesPlayed ? Math.round((team.goalFor || 0) / team.gamesPlayed * 100) / 100 : null,
+                    goalsAgainstPerGame: team.gamesPlayed ? Math.round((team.goalAgainst || 0) / team.gamesPlayed * 100) / 100 : null,
                     lastUpdated: new Date().toISOString()
                 });
             });
@@ -6000,6 +6004,14 @@ async function warmStatsOnStartup() {
             console.log(`📊 Background stats refresh triggered: startup check — ${reason}`);
             refaitStats = rafraichirStatsUneFois(`startup check — ${reason}`)
                 .then(() => console.log("✅ Background stats refresh done"));
+        } else if (saison.hasStarted && (stats.players || []).length
+            && !stats.players.some(p => p && p.fptsMatchs != null)) {
+            // Relevé d'avant les moyennes de FPts du tête-à-tête (fpts,
+            // fptsMatchs, lib/releveSaison.js) : refait une fois, en fond.
+            // D'ici là, l'estimation des duels garde son ancien calcul.
+            console.log('📊 Background stats refresh triggered: moyennes de FPts absentes du relevé');
+            refaitStats = rafraichirStatsUneFois('moyennes de FPts absentes du relevé')
+                .then(() => console.log("✅ Background stats refresh done"));
         } else {
             console.log(`📊 Local player stats are fresh (${reason}) — no refresh needed.`);
             completerRepechesEnFond();
@@ -6021,9 +6033,13 @@ async function warmStatsOnStartup() {
         }
 
         const ancienFormatClubs = teams.lastUpdated && await clubsAReleverAuFormat(teams);
-        if (!teams.lastUpdated || teamsAgeHours > 24 || ancienFormatClubs) {
+        // Relevé d'avant les buts par match (estimation des duels) : refait une fois.
+        const sansButs = !!teams.lastUpdated && (teams.teams || []).length > 0
+            && !teams.teams.some(t => t && t.goalsAgainstPerGame != null);
+        if (!teams.lastUpdated || teamsAgeHours > 24 || ancienFormatClubs || sansButs) {
             const reason = !teams.lastUpdated ? 'no local cache yet'
-                : ancienFormatClubs ? 'old snapshot format' : `cache is ${teamsAgeHours.toFixed(1)}h old`;
+                : ancienFormatClubs ? 'old snapshot format'
+                : sansButs ? 'buts par match absents' : `cache is ${teamsAgeHours.toFixed(1)}h old`;
             if (ancienFormatClubs) ancienFormat = true;
             console.log(`📊 Background team standings refresh triggered: startup check — ${reason}`);
             refaitClubs = updateTeamStandings()

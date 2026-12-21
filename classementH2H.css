@@ -420,6 +420,13 @@ body.fz-classement .fa-j.is-vide .fa-pts { color: var(--s-dim); }
 /* Avant le début de la période : l'estimation, en plus discret qu'un vrai point. */
 body.fz-classement .fa-pts.is-proj { font-style: italic; }
 body.fz-classement .fa-pts.is-repos { color: var(--s-dim); font-style: normal; }
+/* Sa vraie moyenne de FPts par match, sous l'estimation : d'où vient le chiffre. */
+body.fz-classement .fa-pts small.fa-moy {
+    display: block;
+    margin-top: 1px;
+    font-style: normal;
+    white-space: nowrap;
+}
 body.fz-classement .fa-score.is-proj { font-style: italic; }
 /* Un joueur se touche : sa fiche s'ouvre. */
 body.fz-classement .fa-j.is-cliquable { cursor: pointer; }

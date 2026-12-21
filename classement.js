@@ -3158,13 +3158,19 @@ function h2hCelluleJoueur(j, cote, gagne) {
  * estimation à la place du zéro (h2hAjouterProjections) : « 8,4 proj. », ou
  * « aucun match » si son club ne joue pas.
  */
+/** Une moyenne de FPts par match, toujours à une décimale : « 5,0 », « 3,2 ». */
+function h2hMoyenneTexte(n) {
+    return (Math.round((Number(n) || 0) * 10) / 10).toFixed(1).replace('.', ',');
+}
+
 function h2hPtsCelluleHTML(j, gagne) {
     if (j.proj == null) {
         return `<span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>`;
     }
     if (!j.matchsPrevus) return '<span class="fa-pts is-proj is-repos">–<small> aucun match</small></span>';
-    const titre = `Estimation : ${j.matchsPrevus} match${j.matchsPrevus > 1 ? 's' : ''}`;
-    return `<span class="fa-pts is-proj${gagne ? ' is-devant' : ''}" title="${titre}">${fmtH2HPts(j.proj).replace('.', ',')}<small> proj.</small></span>`;
+    const moy = j.parMatch != null ? h2hMoyenneTexte(j.parMatch) : null;
+    const titre = `Estimation : ${j.matchsPrevus} match${j.matchsPrevus > 1 ? 's' : ''}${moy ? `, ${moy} FPts par match en moyenne` : ''}`;
+    return `<span class="fa-pts is-proj${gagne ? ' is-devant' : ''}" title="${titre}">${fmtH2HPts(j.proj).replace('.', ',')}<small> proj.</small>${moy ? `<small class="fa-moy">${moy} / match</small>` : ''}</span>`;
 }
 
 /**
@@ -3308,10 +3314,13 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
 
 // ==================== ESTIMATION AVANT LE DÉBUT (DUELS) ====================
 // Avant qu'une période commence (une semaine à venir, un jour qui vient), les
-// joueurs n'avaient que des zéros. Chacun reçoit plutôt son estimation : son
-// rythme de la saison (FZDuelAccueil.rythmeJoueur, le même que les chances
-// de gagner) × les matchs de son club pendant la période, un blessé absent
-// ne comptant pas, un joueur au jour le jour à moitié (andy, 2026-12-21).
+// joueurs n'avaient que des zéros. Chacun reçoit plutôt son estimation
+// (FZDuelAccueil.estimerMatchs, la même que les chances de gagner) : sa vraie
+// moyenne de FPts par match et sa forme des 10 derniers matchs, sur chacun
+// des matchs de son club pendant la période, selon l'adversaire ; un gardien
+// selon sa part des départs ; un blessé absent ne compte pas, un joueur au
+// jour le jour à moitié au premier match (andy, 2026-12-21). Sa moyenne par
+// match s'affiche à côté.
 
 /** Horaire LNH de sept jours à partir d'un jour, gardé pour la visite. */
 const h2hHorairesPeriode = new Map();
@@ -3351,33 +3360,49 @@ function h2hPeriodeAVenir(data) {
     return (data.weekStatus === 'upcoming' || debut > auj) ? { debut, fin } : null;
 }
 
-/** Matchs de chaque club pendant `[debut, fin)`, d'après l'horaire. */
-function h2hMatchsParClub(jours, debut, fin) {
-    const matchs = {};
-    (jours || []).forEach(jour => {
-        if (jour.date < debut || jour.date >= fin) return;
-        (jour.games || []).forEach(g => {
-            if (['PPD', 'CNCL'].includes(g.state || g.gameState)) return;
-            [g.away, g.home, g.awayTeam, g.homeTeam].forEach(c => {
-                const code = c && c.abbrev;
-                if (code) matchs[code] = (matchs[code] || 0) + 1;
-            });
-        });
+/**
+ * La part des départs de chaque gardien du relevé, `{ part, partDouble }`,
+ * par club (FZDuelAccueil.partsDesGardiens) : un gardien blessé laisse ses
+ * départs aux autres. Clé : identifiant LNH, ou nom.
+ */
+function h2hPartsGardiens(clubs) {
+    const D = window.FZDuelAccueil;
+    const parClub = new Map();
+    ((currentStats && currentStats.players) || []).forEach(l => {
+        if (String(l.position || '').toUpperCase() !== 'G') return;
+        const club = String(l.teamAbbrev || '').split(',').pop().trim();
+        if (!club || club === 'N/A') return;
+        if (!parClub.has(club)) parClub.set(club, []);
+        parClub.get(club).push(l);
     });
-    return matchs;
+    const parts = new Map();
+    parClub.forEach((lignes, club) => {
+        const absent = l => D.disponibilite(typeof getPlayerInjury === 'function' ? getPlayerInjury(l.playerName, club) : null) === 0;
+        D.partsDesGardiens(lignes, (clubs.get(club) || {}).gamesPlayed, absent)
+            .forEach((v, l) => parts.set(l.playerId ? `id:${Number(l.playerId)}` : `nom:${l.playerName}`, v));
+    });
+    return st => (st ? parts.get(st.playerId ? `id:${Number(st.playerId)}` : `nom:${st.playerName}`) || null : null);
 }
 
-/** L'estimation d'un joueur sur la période : `{ proj, matchsPrevus }`. */
-function h2hProjectionJoueur(j, matchs, clubs) {
+/**
+ * L'estimation d'un joueur sur la période : `{ proj, matchsPrevus, parMatch }`.
+ * `matchs` : ceux de chaque club (FZDuelAccueil.matchsDesClubs) ;
+ * `partDe(st)` : la part des départs d'un gardien (h2hPartsGardiens).
+ */
+function h2hProjectionJoueur(j, matchs, clubs, partDe) {
     const D = window.FZDuelAccueil;
     let st = null;
     try { st = getCurrentPlayerStats(j.name, j.playerId); } catch (_) { st = null; }
     const club = String((st && st.teamAbbrev) || j.teamAbbrev || '').split(',').pop().trim();
-    const n = (club && matchs[club]) || 0;
-    if (!st || !n) return { proj: 0, matchsPrevus: n };
-    const rythme = D.rythmeJoueur(st, (clubs.get(club) || {}).gamesPlayed);
-    const blessure = typeof getPlayerInjury === 'function' ? getPlayerInjury(j.name, club) : null;
-    return { proj: n * rythme.moyenne * D.disponibilite(blessure), matchsPrevus: n };
+    const siens = (club && matchs[club]) || [];
+    if (!st || !siens.length) return { proj: 0, matchsPrevus: siens.length, parMatch: st ? D.rythmeJoueur(st).parMatch : null };
+    const estimation = D.estimerMatchs(st, siens, {
+        clubs,
+        matchsDuClub: (clubs.get(club) || {}).gamesPlayed,
+        blessure: typeof getPlayerInjury === 'function' ? getPlayerInjury(j.name, club) : null,
+        gardien: partDe ? partDe(st) : null
+    });
+    return { proj: estimation.proj, matchsPrevus: estimation.compte, parMatch: estimation.parMatch };
 }
 
 /**
@@ -3390,14 +3415,15 @@ async function h2hAjouterProjections(data, poolName) {
     if (!periode || !periode.fin || !window.FZDuelAccueil || !Array.isArray(data.matchups)) return data;
     const jours = await horaireAPartirDe(periode.debut);
     if (!jours || currentPoolName !== poolName) return data;
-    const matchs = h2hMatchsParClub(jours, periode.debut, periode.fin);
+    const matchs = window.FZDuelAccueil.matchsDesClubs(jours, { debut: periode.debut, fin: periode.fin });
     const clubs = new Map(((currentTeams && currentTeams.teams) || []).filter(t => t.teamAbbrev).map(t => [t.teamAbbrev, t]));
+    const partDe = h2hPartsGardiens(clubs);
     const matchups = data.matchups.map(m => {
         const copie = { ...m };
         [1, 2].forEach(n => {
             const joueurs = m[`team${n}Players`];
             if (!Array.isArray(joueurs)) return;
-            copie[`team${n}Players`] = joueurs.map(j => ({ ...j, ...h2hProjectionJoueur(j, matchs, clubs) }));
+            copie[`team${n}Players`] = joueurs.map(j => ({ ...j, ...h2hProjectionJoueur(j, matchs, clubs, partDe) }));
             copie[`team${n}Proj`] = copie[`team${n}Players`].reduce((t, j) => t + (j.proj || 0), 0);
         });
         return copie;

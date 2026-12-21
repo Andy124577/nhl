@@ -14,7 +14,7 @@
    Dépend de classement.js (chargé avant) : allPoolsData, currentStats,
    currentTeams, currentPoolName, getCurrentPlayerStats, photoJoueurHTML,
    nomCourtJoueur, escapeHtmlText, escapeAttr, fmtH2HPts, getDisplayName,
-   chargerHoraireCotes, jourEstISO, h2hJourUTC, h2hJourPlus, showCareerStats,
+   chargerHoraireCotes, jourEstISO, h2hJourUTC, h2hJourPlus, h2hPartsGardiens, h2hMoyenneTexte, showCareerStats,
    switchH2HTab, showTeamRoster, RH_ICON ; et de lib/duelAccueil.js
    (FZDuelAccueil) pour l'estimation de la semaine.
    ============================================================ */
@@ -133,25 +133,17 @@ function blessureLibre(nom, club) {
     return /suspen/i.test(String(b.status || '')) ? null : b;
 }
 
-/** Matchs qu'il reste à chaque club d'ici la fin de la semaine du pool (lundi suivant exclu). */
+/**
+ * Les matchs qu'il reste à chaque club d'ici la fin de la semaine du pool
+ * (lundi suivant exclu), un match en cours pour ce qu'il en reste
+ * (FZDuelAccueil.matchsDesClubs) : `{ CODE: [{ date, adv, part, veille }] }`.
+ */
 function matchsRestantsSemaine(jours, auj) {
     const d = h2hJourUTC(auj);
-    if (!d) return {};
-    const fin = h2hJourPlus(auj, 7 - ((d.getUTCDay() + 6) % 7));
     const D = window.FZDuelAccueil;
-    const restants = {};
-    (jours || []).forEach(jour => {
-        if (jour.date < auj || jour.date >= fin) return;
-        (jour.games || []).forEach(g => {
-            if (['PPD', 'CNCL'].includes(g.state || g.gameState)) return;
-            const part = jour.date === auj && D ? D.partRestante(g) : 1;
-            [g.away, g.home, g.awayTeam, g.homeTeam].forEach(c => {
-                const code = typeof c === 'string' ? c : c && c.abbrev;
-                if (code) restants[code] = (restants[code] || 0) + part;
-            });
-        });
-    });
-    return restants;
+    if (!d || !D) return {};
+    const fin = h2hJourPlus(auj, 7 - ((d.getUTCDay() + 6) % 7));
+    return D.matchsDesClubs(jours, { debut: auj, fin, aujourdhui: auj });
 }
 
 // ==================== L'ONGLET « AGENTS LIBRES » ====================
@@ -171,15 +163,20 @@ function lbJoueurs(poolName) {
     const etats = jours ? etatsClubsDuJour(jours, auj) : new Map();
     const restants = jours ? matchsRestantsSemaine(jours, auj) : {};
     const clubs = new Map(((currentTeams && currentTeams.teams) || []).filter(t => t.teamAbbrev).map(t => [t.teamAbbrev, t]));
+    const partDe = D ? h2hPartsGardiens(clubs) : () => null;
     return agentsLibresDe(pool, (currentStats && currentStats.players) || []).map(st => {
         const club = clubLibre(st);
-        const rythme = D ? D.rythmeJoueur(st, (clubs.get(club) || {}).gamesPlayed) : { moyenne: 0 };
-        const blessure = blessureLibre(st.playerName, club);
-        const matchs = (club && restants[club]) || 0;
-        const dispo = D ? D.disponibilite(blessure) : 1;
+        // Même estimation que les Duels : vraie moyenne, forme, adversaires, départs d'un gardien.
+        const estimation = D
+            ? D.estimerMatchs(st, (club && restants[club]) || [], {
+                clubs, matchsDuClub: (clubs.get(club) || {}).gamesPlayed,
+                blessure: blessureLibre(st.playerName, club), gardien: partDe(st)
+            })
+            : { proj: 0, compte: 0, moyenne: 0, parMatch: null };
         return {
             st, nom: st.playerName, club, categories: categoriesLibre(st),
-            matchs: Math.round(matchs), proj: matchs * rythme.moyenne * dispo, rythme: rythme.moyenne,
+            matchs: estimation.compte, proj: estimation.proj, rythme: estimation.moyenne,
+            parMatch: estimation.parMatch,
             verrou: jours ? verrouLibre(st.playerName, club, { etats, auj }) : null
         };
     });
@@ -246,7 +243,8 @@ function lbRangeeHTML(j, peutAjouter) {
     const poste = String(j.st.position || '').toUpperCase() === 'G' ? 'G' : (j.st.position || '');
     const meta = j.verrou
         ? `<span class="lb-verrou">${esc(j.verrou.texte)}</span>`
-        : `${esc([poste, j.club].filter(Boolean).join(' · '))}${j.categories.includes('rookie') ? ' · Recrue' : ''} · ${j.matchs} match${j.matchs > 1 ? 's' : ''}`;
+        : `${esc([poste, j.club].filter(Boolean).join(' · '))}${j.categories.includes('rookie') ? ' · Recrue' : ''}`
+            + `${j.parMatch != null ? ` · ${h2hMoyenneTexte(j.parMatch)} / match` : ''} · ${j.matchs} match${j.matchs > 1 ? 's' : ''}`;
     const badge = j.club ? `<img class="lb-badge" src="teams/${j.club}.png" alt="" onerror="this.remove()">` : '';
     const blessure = typeof injBadge === 'function' ? injBadge(j.nom, j.club) : '';
     return `
