@@ -287,7 +287,10 @@ function fzEquipeDuJoueur(poolData, noms) {
             window.closeCareerModal();
             selectPlayer(data.playerName, position);
         });
-        new MutationObserver(decorateTable).observe(el('careerStatsTable'), { childList: true, subtree: true });
+        // Le tableau est toujours remplacé d'un bloc (innerHTML du conteneur) :
+        // pas besoin de suivre chaque cellule, ce qui relançait l'observateur
+        // à chaque logo posé.
+        new MutationObserver(decorateTable).observe(el('careerStatsTable'), { childList: true });
         const onglets = [...modal.querySelectorAll('.cmh-tab')];
         onglets.forEach((onglet, i) => {
             onglet.addEventListener('click', () => montrerOnglet(onglet.id));
@@ -694,6 +697,30 @@ function fzEquipeDuJoueur(poolData, noms) {
      * page (renderTableau, toutes les ligues) seulement si on le demande.
      */
     let renderTableau = null;
+    /*
+     * Le tableau complet n'est plus bâti pendant l'ouverture de la fiche :
+     * fermé, on le prépare quand le navigateur n'a rien d'autre à faire
+     * (requestIdleCallback), si bien que « Toutes les saisons » n'a plus
+     * qu'à l'afficher. Ouvert, il se redessine tout de suite.
+     */
+    let tableauEnRetard = false, tableauPrevu = false;
+    function dessinerTableau(meme) {
+        if (el('careerAll').hidden && !meme) {
+            tableauEnRetard = true;
+            if (!tableauPrevu) {
+                tableauPrevu = true;
+                const jeton = request;
+                const prevoir = window.requestIdleCallback || (f => setTimeout(f, 200));
+                prevoir(() => {
+                    tableauPrevu = false;
+                    if (jeton === request && tableauEnRetard && active) dessinerTableau(true);
+                }, { timeout: 1500 });
+            }
+            return;
+        }
+        tableauEnRetard = false;
+        (renderTableau || window.filterCareerStats)?.();
+    }
     const carriere = { type: 'regular', choix: null };
 
     /** Les saisons LNH d'un type, une par année : un échange ne coupe pas la saison en deux. */
@@ -765,7 +792,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         carriere.type = type;
         carriere.choix = null;
         el('gameTypeFilter').value = type;
-        (renderTableau || window.filterCareerStats)?.();
+        dessinerTableau();
         dessinerCarriere();
     }
 
@@ -773,6 +800,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         el('careerAll').hidden = !ouvert;
         el('careerAllToggle').setAttribute('aria-expanded', String(ouvert));
         el('careerAllToggle').querySelector('span').textContent = ouvert ? 'Masquer le tableau' : 'Toutes les saisons';
+        if (ouvert && tableauEnRetard && active) dessinerTableau();
     }
 
     /*
@@ -959,7 +987,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         const token = ++request, modal = el('careerStatsModal');
         renderTableau = adapter.renderStats;
         if (modal.style.display !== 'block') { previousFocus = document.activeElement; previousOverflow = document.body.style.overflow; }
-        active = null; activeId = null; saisonCourante = ''; serieActive = 0;
+        active = null; activeId = null; saisonCourante = ''; serieActive = 0; tableauEnRetard = false; tableauPrevu = false;
         oublierMatchs();
         carriere.type = 'regular'; carriere.choix = null;
         ouvrirTableau(false);
@@ -989,7 +1017,7 @@ function fzEquipeDuJoueur(poolData, noms) {
             // autres ligues.
             if (!saisonsLNH(data, 'regular').length) { el('leagueFilter').value = 'all'; ouvrirTableau(true); }
             suivreDirect();
-            adapter.renderStats();
+            dessinerTableau();
             if (!el('careerPanelGames').hidden) chargerMatchs();
         } catch (error) {
             if (token !== request) return;

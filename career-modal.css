@@ -8,7 +8,7 @@
 #careerStatsModal .career-modal { --team-primary:#3a414d; --team-secondary:#171a20; --team-surface:#3a414d; --team-edge:#8995a8; --team-trim:#8995a8; --team-rgb:58,65,77; --team-secondary-rgb:23,26,32; --hero-t0:#0E1117; --hero-em2:#262C36; --hero-em:#454E5C; --hero-em-rgb:69,78,92; --hero-trait:#FFFFFF; --hero-trait-clair:#454E5C; position:relative; display:flex; flex-direction:column; width:100%; max-width:1120px; max-height:calc(100dvh - 84px); margin:0 auto; padding:0; overflow:hidden; border:1px solid var(--border-light); border-radius:19px; background:var(--card); color:var(--text-main); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:0 30px 90px #000b,0 0 0 1px #ffffff04; animation:careerEnter .2s ease-out; }
 /* Le bandeau défile avec la fiche ; la croix reste en place, au-dessus. */
 #careerStatsModal .cmh-scroll { position:relative; display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-color:var(--border-gray) transparent; }
-#careerStatsModal .close-modal { position:absolute; inset:12px 20px auto auto; z-index:5; display:grid; place-items:center; width:40px; height:40px; margin:0; padding:0 0 3px; border:0; border-radius:50%; background:#00000070; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); color:#fff; font:400 28px/1 'Saira',sans-serif; box-shadow:none; transform:none; transition:background .15s ease; cursor:pointer; }
+#careerStatsModal .close-modal { position:absolute; inset:12px 20px auto auto; z-index:5; display:grid; place-items:center; width:40px; height:40px; margin:0; padding:0 0 3px; border:0; border-radius:50%; background:#000000a6; backdrop-filter:none; -webkit-backdrop-filter:none; color:#fff; font:400 28px/1 'Saira',sans-serif; box-shadow:none; transform:none; transition:background .15s ease; cursor:pointer; }
 #careerStatsModal .close-modal:hover { background:#000000a6; color:#fff; border:0; transform:none; box-shadow:none; }
 #careerStatsModal button:focus-visible, #careerStatsModal select:focus-visible, #careerStatsModal [tabindex]:focus-visible { outline:2px solid var(--team-edge); outline-offset:3px; }
 #careerStatsModal .close-modal:focus-visible { outline-color:#fff; outline-offset:2px; }
@@ -69,7 +69,7 @@
    puis la carrière ; côte à côte sur ordinateur. Le tableau complet passe
    dessous, sur toute la largeur. */
 #careerStatsModal .cmh-ov { display:flex; flex-direction:column; gap:20px; }
-#careerStatsModal .career-modal-header { display:flex; flex-direction:column; gap:12px; min-width:0; margin:0; padding:0; background:none; border:0; }
+#careerStatsModal .career-modal-header { display:flex; flex-direction:column; gap:12px; min-width:0; margin:0; padding:0; background:none; border:0; backdrop-filter:none; -webkit-backdrop-filter:none; }
 #careerStatsModal .cmh-mini-lbl { display:block; color:var(--text-gray); font:600 11px/1.3 'Saira','Segoe UI',sans-serif; letter-spacing:0; text-transform:none; }
 #careerStatsModal .cmh-section-title { margin:0; color:var(--text-main); font:700 22px/1.15 'Saira Condensed','Arial Narrow',sans-serif; letter-spacing:.01em; }
 #careerStatsModal .cmh-season-highlight { margin:0; padding:0; border:0; }
@@ -202,7 +202,7 @@
 #careerStatsModal #careerStatsTable .season-col, #careerStatsModal #careerStatsTable .team-col { text-align:left; }
 #careerStatsModal #careerStatsTable .season-col { width:12%; font-weight:600; padding-left:22px; }
 #careerStatsModal #careerStatsTable .team-col { width:15%; max-width:none; min-width:110px; overflow:visible; }
-#careerStatsModal #careerStatsTable .career-team-logo { display:inline-block; width:30px; height:28px; padding:0; margin-right:10px; vertical-align:middle; object-fit:contain; border:0; border-radius:0; background:none; box-shadow:none; filter:drop-shadow(0 0 1px #f5f5f788); }
+#careerStatsModal #careerStatsTable .career-team-logo { display:inline-block; width:30px; height:28px; padding:0; margin-right:10px; vertical-align:middle; object-fit:contain; border:0; border-radius:0; background:none; box-shadow:none; filter:none; }
 #careerStatsModal #careerStatsTable .career-team-name { color:var(--text-secondary); font-size:15px; vertical-align:middle; }
 #careerStatsModal #careerFilters:has(#leagueFilter option[value="nhl"]:checked) ~ #careerStatsTable .league-col { display:none; }
 #careerStatsModal #careerStatsTable tr.current-season { background:linear-gradient(90deg,rgba(var(--team-rgb),.43),rgba(var(--team-rgb),.28)),var(--card); font-weight:700; }
@@ -281,6 +281,9 @@
   #careerStatsModal .career-modal { max-height:calc(100dvh - 32px); }
 }
 @media (max-width:700px) {
+  /* Au téléphone la fiche couvre presque tout l'écran : le flou derrière ne
+     se voit pas, mais le téléphone le recalcule pendant le défilement. */
+  #careerStatsModal { background:#000000e0; backdrop-filter:none; -webkit-backdrop-filter:none; }
   #careerStatsModal .career-modal-header { display:flex; flex-direction:column; gap:12px; }
   #careerStatsModal .cmh-panel { padding:12px 16px 20px; }
 }

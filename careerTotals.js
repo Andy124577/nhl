@@ -38,9 +38,16 @@
             || libelle.getAttribute('colspan') || 1);
         libelle.dataset.colspanOrigine = origine;
 
+        // La colonne Ligue est masquée par career-modal.css exactement
+        // quand le filtre vaut « NHL seulement ». On le lit au filtre plutôt
+        // qu'avec getComputedStyle, qui forçait un recalcul de style complet
+        // de la page à l'ouverture du tableau.
+        const filtre = document.getElementById('leagueFilter');
+        const ligueMasquee = Boolean(filtre && filtre.value === 'nhl'
+            && CSS.supports('selector(:has(a))'));
         const visibles = Array.from(entete.children)
             .slice(0, origine)
-            .filter(th => getComputedStyle(th).display !== 'none')
+            .filter(th => !(ligueMasquee && th.classList.contains('league-col')))
             .length;
 
         const cible = String(Math.max(1, visibles));
@@ -60,8 +67,10 @@
         // modale et à chaque changement de filtre : on observe l'insertion
         // plutôt que de s'accrocher à un moment précis du rendu.
         new MutationObserver(ajuster).observe(conteneur, {
-            childList: true,
-            subtree: true
+            // Le tableau est remplacé d'un bloc : surveiller les enfants
+            // directs suffit. Avec subtree, chaque cellule retouchée
+            // relançait les trois observateurs du tableau.
+            childList: true
         });
 
         // Filet de sécurité : un changement de filtre reconstruit le tableau
