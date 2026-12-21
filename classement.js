@@ -2975,6 +2975,12 @@ function setH2HPeriod(period) {
 function choisirJourH2H(jour) {
     if (!currentPoolName) return;
     h2hJourVu = jour;
+    // Le jour touché s'allume tout de suite ; ses points suivent.
+    document.querySelectorAll('#h2hJoursBande .h2h-jour').forEach(b => {
+        const choisi = (b.getAttribute('onclick') || '').includes(`'${jour}'`);
+        b.classList.toggle('is-actif', choisi);
+        if (choisi) b.setAttribute('aria-current', 'date'); else b.removeAttribute('aria-current');
+    });
     renderH2HMatchupsForPeriod(currentPoolName);
 }
 
@@ -3473,12 +3479,20 @@ async function renderH2HMatchupsForPeriod(poolName) {
     const weekHeader = document.getElementById('h2hWeekHeader');
     const jeton = ++h2hRenduDuels;
     const perime = () => jeton !== h2hRenduDuels || currentPoolName !== poolName;
-    matchupsList.innerHTML = '<div class="h2h-loading">Chargement...</div>';
+    // Un duel déjà affiché reste là, grisé, jusqu'à ce que le nouveau le
+    // remplace (andy) ; « Chargement… » seulement au premier affichage.
+    if (matchupsList.querySelector('.fa-duel')) {
+        matchupsList.classList.add('is-attente');
+        matchupsList.setAttribute('aria-busy', 'true');
+    } else {
+        matchupsList.innerHTML = '<div class="h2h-loading">Chargement...</div>';
+    }
+    const fini = () => { matchupsList.classList.remove('is-attente'); matchupsList.removeAttribute('aria-busy'); };
 
     try {
         let data;
         const bande = document.getElementById('h2hJoursBande');
-        if (bande) { bande.innerHTML = ''; bande.hidden = h2hPeriod !== 'today'; }
+        if (bande) bande.hidden = h2hPeriod !== 'today';
         if (h2hPeriod === 'today') {
             // Mode « Jour » : un jour de la semaine affichée, lundi → dimanche.
             const { enCours } = h2hBornesSemaines(poolName);
@@ -3517,6 +3531,7 @@ async function renderH2HMatchupsForPeriod(poolName) {
         }
 
         if (!data.matchups || data.matchups.length === 0) {
+            fini();
             matchupsList.innerHTML = '<div class="h2h-empty">Aucun duel cette semaine</div>';
             return;
         }
@@ -3534,6 +3549,7 @@ async function renderH2HMatchupsForPeriod(poolName) {
         h2hCotesSemaine = !h2hSemaineVue && ['ongoing', 'upcoming'].includes(ws) && data.weekEnd
             ? { debut: String(data.weekStart || '').slice(0, 10), fin: String(data.weekEnd).slice(0, 10) } : null;
         // Pas de « Faits saillants » au-dessus du duel (andy, 2026-12-21).
+        fini();
         matchupsList.innerHTML = buildMatchupCardHTML(premier, poolName, true)
             + (autres.length ? `<h3 class="fa-autres-titre">Autres duels</h3>${autres.map(m => h2hDuelRepliHTML(m, poolName)).join('')}` : '');
         if (h2hCotesSemaine) remplirChancesDuels(poolName);
@@ -3541,6 +3557,7 @@ async function renderH2HMatchupsForPeriod(poolName) {
     } catch (err) {
         if (perime()) return;
         console.error('Error loading H2H matchups:', err);
+        fini();
         matchupsList.innerHTML = '<div class="h2h-empty">Erreur lors du chargement</div>';
     }
 }

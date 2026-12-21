@@ -541,6 +541,21 @@ body.fz-classement .h2h-duels-barre .h2h-week-label .h2h-week-status { display: 
 /* Mode « Jour » : lundi → dimanche de la semaine affichée, sur toute la largeur. */
 body.fz-classement .h2h-jours { flex: 1 0 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 body.fz-classement .h2h-jours[hidden] { display: none; }
+/* Changement de jour ou de semaine : l'ancien duel reste le temps que le
+   nouveau arrive. Seul le contenu pâlit (photos, noms, points, équipes,
+   jauge) ; les rangées, leurs fonds et les titres de poste restent. */
+body.fz-classement #h2hMatchupsList.is-attente { pointer-events: none; }
+body.fz-classement .fa-j > *,
+body.fz-classement .fa-equipe,
+body.fz-classement .fa-vs,
+body.fz-classement .fa-jauge,
+body.fz-classement .fa-phrase,
+body.fz-classement .fa-autre-eq,
+body.fz-classement .fa-autre-sc { transition: opacity .15s ease, filter .15s ease; }
+body.fz-classement #h2hMatchupsList.is-attente :is(.fa-j > *, .fa-equipe, .fa-vs, .fa-jauge, .fa-phrase, .fa-autre-eq, .fa-autre-sc) {
+    opacity: .35;
+    filter: grayscale(1);
+}
 body.fz-classement .h2h-jour {
     display: grid;
     justify-items: center;
