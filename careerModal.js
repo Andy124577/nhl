@@ -192,31 +192,37 @@ function fzEquipeDuJoueur(poolData, noms) {
                 </div>
                 <div class="player-headshot-container" id="playerHeadshotContainer"></div>
             </header>
-            <div class="career-profile-body" id="careerProfileBody">
+            <div class="cmh-sheet" id="careerSheet">
                 <p id="careerLoading" class="cmh-sr" role="status"></p>
-                <aside class="cmh-watch" id="careerWatchBanner" aria-label="Joueur à surveiller" hidden><span class="cmh-watch-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>À surveiller</span><p></p></aside>
-                <div class="career-modal-header" id="careerModalHeader" hidden>
-                    <div class="cmh-injury" id="careerInjuryBanner" hidden></div>
-                    <section class="cmh-season-highlight" id="careerSeasonHighlight" aria-label="Saison en cours"></section>
-                    <p class="cmh-owner" id="careerOwner" hidden></p>
-                    <div class="cmh-actions" id="careerActions"><button type="button" class="cmh-action" id="careerFavorite" aria-pressed="false">${icon('star')}<span>Favoris</span></button><button type="button" class="cmh-action cmh-action-pick" id="careerPick">${icon('plus')}<span>Choisir ce joueur</span></button></div>
-                    <dl class="cmh-facts">
-                        <div class="cmh-fact"><dt class="cmh-mini-lbl">Né le</dt><dd class="cmh-stat-val" id="playerBirthDate">—</dd></div>
-                        <div class="cmh-fact"><dt class="cmh-mini-lbl">Lieu</dt><dd class="cmh-stat-val" id="playerBirthPlace">—</dd></div>
-                        <div class="cmh-fact"><dt class="cmh-mini-lbl">Repêchage</dt><dd class="cmh-stat-val" id="playerDraft">—</dd></div>
-                    </dl>
-                </div>
-                <div class="career-filters" id="careerFilters" hidden>
-                    <div class="cm-stats-head"><h3 class="cmh-section-title">Statistiques</h3>
-                        <div class="cm-seg" role="group" aria-label="Vue"><button type="button" class="cm-seg-btn" id="careerViewCareer" data-vue="career" aria-pressed="true">Carrière</button><button type="button" class="cm-seg-btn" id="careerViewGames" data-vue="gamelog" aria-pressed="false">Par match</button></div>
-                    </div>
-                    <div class="cm-pills" id="careerPills">
-                        <div class="filter-group-career"><label class="cmh-sr" for="leagueFilter">Ligue</label><select id="leagueFilter"><option value="nhl">NHL seulement</option><option value="all">Toutes les ligues</option><option value="other">Autres ligues</option></select></div>
-                        <div class="filter-group-career"><label class="cmh-sr" for="gameTypeFilter">Type de saison</label><select id="gameTypeFilter"><option value="regular">Saison régulière</option><option value="playoffs">Séries éliminatoires</option><option value="all">Tous</option></select></div>
+                <div class="cmh-tabs" id="careerTabs"><div class="cmh-tabs-track" role="tablist" aria-label="Sections de la fiche">
+                    <button type="button" class="cmh-tab" role="tab" id="careerTabOv" data-panel="careerProfileBody" aria-controls="careerProfileBody" aria-selected="true">Aperçu</button><button type="button" class="cmh-tab" role="tab" id="careerTabStats" data-panel="careerPanelStats" aria-controls="careerPanelStats" aria-selected="false" tabindex="-1">Stats</button><button type="button" class="cmh-tab" role="tab" id="careerTabBio" data-panel="careerPanelBio" aria-controls="careerPanelBio" aria-selected="false" tabindex="-1">Bio</button>
+                </div></div>
+                <div class="career-profile-body cmh-panel" id="careerProfileBody" role="tabpanel" aria-labelledby="careerTabOv">
+                    <aside class="cmh-watch" id="careerWatchBanner" aria-label="Joueur à surveiller" hidden><span class="cmh-watch-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>À surveiller</span><p></p></aside>
+                    <p class="no-stats-message" id="careerError" role="alert" hidden></p>
+                    <div class="career-modal-header" id="careerModalHeader" hidden>
+                        <div class="cmh-injury" id="careerInjuryBanner" hidden></div>
+                        <section class="cmh-season-highlight" id="careerSeasonHighlight" aria-label="Saison en cours"></section>
+                        <p class="cmh-owner" id="careerOwner" hidden></p>
+                        <div class="cmh-actions" id="careerActions"><button type="button" class="cmh-action" id="careerFavorite" aria-pressed="false">${icon('star')}<span>Favoris</span></button><button type="button" class="cmh-action cmh-action-pick" id="careerPick">${icon('plus')}<span>Choisir ce joueur</span></button></div>
                     </div>
                 </div>
-                <div class="stats-count-badge" id="statsCountBadge" role="status"></div>
-                <div id="careerStatsTable" tabindex="0" role="region" aria-label="Statistiques du joueur"></div>
+                <div class="cmh-panel" id="careerPanelStats" role="tabpanel" aria-labelledby="careerTabStats" hidden>
+                    <div class="career-filters" id="careerFilters" hidden>
+                        <div class="cm-stats-head"><h3 class="cmh-section-title">Statistiques</h3>
+                            <div class="cm-seg" role="group" aria-label="Vue"><button type="button" class="cm-seg-btn" id="careerViewCareer" data-vue="career" aria-pressed="true">Carrière</button><button type="button" class="cm-seg-btn" id="careerViewGames" data-vue="gamelog" aria-pressed="false">Par match</button></div>
+                        </div>
+                        <div class="cm-pills" id="careerPills">
+                            <div class="filter-group-career"><label class="cmh-sr" for="leagueFilter">Ligue</label><select id="leagueFilter"><option value="nhl">NHL seulement</option><option value="all">Toutes les ligues</option><option value="other">Autres ligues</option></select></div>
+                            <div class="filter-group-career"><label class="cmh-sr" for="gameTypeFilter">Type de saison</label><select id="gameTypeFilter"><option value="regular">Saison régulière</option><option value="playoffs">Séries éliminatoires</option><option value="all">Tous</option></select></div>
+                        </div>
+                    </div>
+                    <div class="stats-count-badge" id="statsCountBadge" role="status"></div>
+                    <div id="careerStatsTable" tabindex="0" role="region" aria-label="Statistiques du joueur"></div>
+                </div>
+                <div class="cmh-panel" id="careerPanelBio" role="tabpanel" aria-labelledby="careerTabBio" hidden>
+                    <dl class="cmh-bio" id="careerBio"></dl>
+                </div>
             </div>
             </div>
         </div>`;
@@ -245,6 +251,44 @@ function fzEquipeDuJoueur(poolData, noms) {
             selectPlayer(data.playerName, position);
         });
         new MutationObserver(decorateTable).observe(el('careerStatsTable'), { childList: true, subtree: true });
+        const onglets = [...modal.querySelectorAll('.cmh-tab')];
+        onglets.forEach((onglet, i) => {
+            onglet.addEventListener('click', () => montrerOnglet(onglet.id));
+            onglet.addEventListener('keydown', event => {
+                const pas = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+                if (!pas) return;
+                event.preventDefault();
+                const suivant = onglets[(i + pas + onglets.length) % onglets.length];
+                montrerOnglet(suivant.id);
+                suivant.focus();
+            });
+        });
+        // Les onglets restent en haut quand on fait défiler ; collés, ils
+        // laissent la place à la croix (voir .cmh-tabs.is-stuck) dès qu'ils
+        // montent à sa hauteur, même si la fiche est trop courte pour les coller.
+        const scroll = el('careerScroll'), barre = el('careerTabs');
+        const croix = modal.querySelector('.close-modal');
+        scroll.addEventListener('scroll', () => {
+            const sousLaCroix = scroll.scrollTop > 0
+                && barre.getBoundingClientRect().top < croix.getBoundingClientRect().bottom;
+            barre.classList.toggle('is-stuck', sousLaCroix);
+        }, { passive: true });
+    }
+
+    /**
+     * Aperçu (saison, à qui il appartient, actions), Stats (carrière, par
+     * match) ou Bio : la fiche n'en montre qu'un à la fois. Si les onglets
+     * sont collés en haut, on garde la nouvelle section en haut aussi.
+     */
+    function montrerOnglet(id) {
+        for (const onglet of el('careerStatsModal').querySelectorAll('.cmh-tab')) {
+            const choisi = onglet.id === id;
+            onglet.setAttribute('aria-selected', String(choisi));
+            onglet.tabIndex = choisi ? 0 : -1;
+            el(onglet.dataset.panel).hidden = !choisi;
+        }
+        const scroll = el('careerScroll'), haut = el('careerSheet').offsetTop;
+        if (scroll.scrollTop > haut) scroll.scrollTop = haut;
     }
 
     function applyTeam(code) {
@@ -264,10 +308,11 @@ function fzEquipeDuJoueur(poolData, noms) {
             'team-edge': edge, 'team-trim': trim, 'team-rgb': rgb(primary), 'team-secondary-rgb': rgb(secondary) };
         Object.entries(vars).forEach(([key, value]) => card.style.setProperty(`--${key}`, value));
         card.dataset.team = code || 'neutral';
+        // Les tons servent au bandeau et à la feuille du dessous (onglets,
+        // fondu, tuile des points) : posés sur la fiche entière.
         const tons = tonsDuBandeau(code);
-        const hero = el('careerNameBanner');
         for (const [key, value] of Object.entries({ 'hero-t0': tons.t0, 'hero-em2': tons.em2, 'hero-em': tons.em,
-            'hero-trait': tons.trait, 'hero-trait-clair': tons.traitClair })) hero.style.setProperty(`--${key}`, value);
+            'hero-em-rgb': rgb(tons.em), 'hero-trait': tons.trait, 'hero-trait-clair': tons.traitClair })) card.style.setProperty(`--${key}`, value);
         el('cmhGraveFond').setAttribute('flood-color', tons.em2);
         // Le grand logo creusé part du PNG d'origine (teamLogos.css ne le
         // remplace pas, voir .cmh-hero-grave) ; le vrai logo, posé par-dessus,
@@ -510,6 +555,48 @@ function fzEquipeDuJoueur(poolData, noms) {
         if (/^[A-Z]{3}$/.test(pays)) meta.append(drapeau(pays));
     }
 
+    const rang = n => `${n}${Number(n) === 1 ? 're' : 'e'}`;
+    /**
+     * L'onglet Bio : ce que la LNH donne sur le joueur, avec la taille et le
+     * poids aussi en système métrique, et le côté du tir (ou de la mitaine
+     * d'un gardien), qu'on n'affichait pas.
+     */
+    function renderBio(data) {
+        const lignes = [];
+        const ligne = (libelle, valeur, detail, id) => lignes.push([libelle, valeur, detail, id]);
+        const birth = new Date(data.birthDate + 'T12:00:00');
+        const ok = data.birthDate && !Number.isNaN(birth.getTime());
+        const age = ageDe(data.birthDate);
+        ligne('Né le', ok ? birth.toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : '—', age != null ? `${age} ans` : '', 'playerBirthDate');
+        const code2 = pays2[String(data.birthCountry || '').toUpperCase()];
+        const pays = code2 ? nomPays(code2) : (data.birthCountry || '');
+        ligne('Lieu de naissance', [data.birthCity, data.birthStateProvince].filter(Boolean).join(', ') || pays || '—',
+            data.birthCity || data.birthStateProvince ? pays : '', 'playerBirthPlace');
+        const taille = /(\d+)\D+(\d+)/.exec(String(data.height || ''));
+        ligne('Taille', data.height || '—', taille ? `${Math.round((Number(taille[1]) * 12 + Number(taille[2])) * 2.54)} cm` : '');
+        ligne('Poids', data.weight ? `${data.weight} lb` : '—', data.weight ? `${Math.round(data.weight * .4536)} kg` : '');
+        const [, role] = positions[data.position] || ['', data.position || '—'];
+        const number = data.sweaterNumber ?? data.jerseyNumber;
+        ligne('Position', role || '—', number != null ? `#${number}` : '');
+        const cote = { L: 'Gauche', R: 'Droite' }[data.shootsCatches];
+        if (cote) ligne(data.isGoalie ? 'Attrape' : 'Tire', cote, '');
+        const draft = data.draftInfo;
+        ligne('Repêchage', draft ? `${draft.year} · ${rang(draft.round)} ronde, ${draft.pickInRound === 1 ? '1er' : `${draft.pickInRound}e`} choix` : 'Non repêché',
+            draft ? (teams[draft.teamAbbrev] || draft.teamAbbrev || '') : '', 'playerDraft');
+        const saisons = new Set((data.seasons || []).filter(s => s.league === 'NHL' && s.gameType === 'regular').map(s => s.season));
+        ligne('Saisons dans la LNH', String(saisons.size), '');
+        el('careerBio').replaceChildren(...lignes.map(([libelle, valeur, detail, id]) => {
+            const groupe = document.createElement('div');
+            const dt = document.createElement('dt'); dt.textContent = libelle;
+            const dd = document.createElement('dd');
+            if (id) dd.id = id;
+            dd.append(valeur);
+            if (detail) { const small = document.createElement('small'); small.textContent = detail; dd.append(small); }
+            groupe.append(dt, dd);
+            return groupe;
+        }));
+    }
+
     function renderProfile(data, playerId) {
         active = data;
         const code = teamCode(data.currentTeam), team = teams[code] || data.currentTeam || 'Sans équipe LNH';
@@ -528,14 +615,7 @@ function fzEquipeDuJoueur(poolData, noms) {
             photo.appendChild(img);
             img.src = data.headshot;
         }
-        const birth = new Date(data.birthDate + 'T12:00:00');
-        el('playerBirthDate').textContent = data.birthDate && !Number.isNaN(birth.getTime())
-            ? birth.toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-        const code2 = pays2[String(data.birthCountry || '').toUpperCase()];
-        const region = data.birthStateProvince || (code2 ? nomPays(code2) : data.birthCountry);
-        el('playerBirthPlace').textContent = [data.birthCity, region].filter(Boolean).join(', ') || '—';
-        const draft = data.draftInfo;
-        el('playerDraft').textContent = draft ? `${draft.year} · R${draft.round}, ch. ${draft.pickInRound} (${draft.teamAbbrev})` : 'Non repêché';
+        renderBio(data);
         el('careerInjuryBanner').hidden = true;
         if (typeof renderInjuryBanner === 'function') renderInjuryBanner(data.playerName, code);
         if (typeof renderWatchBanner === 'function') renderWatchBanner(data.playerName, code);
@@ -639,8 +719,8 @@ function fzEquipeDuJoueur(poolData, noms) {
         const photo = el('playerHeadshotContainer');
         photo.classList.remove('has-photo');
         photo.innerHTML = `<div class="cm-sk-photo">${os('cm-sk-head')}${os('cm-sk-shoulders')}</div>`;
-        [['playerBirthDate', '6em'], ['playerBirthPlace', '7.5em'], ['playerDraft', '7em']]
-            .forEach(([id, largeur]) => { el(id).innerHTML = os('cm-sk-val', largeur); });
+        el('careerBio').innerHTML = ['Né le', 'Lieu de naissance', 'Taille', 'Poids', 'Position', 'Repêchage']
+            .map((libelle, i) => `<div><dt>${libelle}</dt><dd>${os('cm-sk-val', `${[8, 9, 4, 4.5, 6, 10][i]}em`)}</dd></div>`).join('');
         el('careerSeasonHighlight').innerHTML =
             `<div class="cmh-season-head">${os('cm-sk-season')}${os('cm-sk-mini is-long')}</div><div class="cmh-season-tiles">`
             + Array.from({ length: 3 }, () =>
@@ -683,6 +763,9 @@ function fzEquipeDuJoueur(poolData, noms) {
         active = null;
         modal.style.display = 'block'; document.body.style.overflow = 'hidden';
         el('careerScroll').scrollTop = 0;
+        el('careerTabs').hidden = false;
+        el('careerError').hidden = true;
+        montrerOnglet('careerTabOv');
         applyTeam('');
         poserNom(playerName);
         el('careerWatchBanner').hidden = true;
@@ -707,9 +790,13 @@ function fzEquipeDuJoueur(poolData, noms) {
             el('careerModalHeader').hidden = true; el('careerFilters').hidden = true;
             el('careerPlayerPosition').replaceChildren();
             el('playerHeadshotContainer').replaceChildren();
-            const message = document.createElement('p'); message.className = 'no-stats-message'; message.setAttribute('role', 'alert');
-            message.textContent = error.fzMessage || 'Impossible d’afficher la fiche du joueur. Veuillez réessayer.';
-            el('careerStatsTable').replaceChildren(message);
+            // Rien à montrer dans Stats ni dans Bio : la fiche reste sur
+            // Aperçu, sans onglets, avec le message.
+            montrerOnglet('careerTabOv');
+            el('careerTabs').hidden = true;
+            el('careerError').textContent = error.fzMessage || 'Impossible d’afficher la fiche du joueur. Veuillez réessayer.';
+            el('careerError').hidden = false;
+            el('careerStatsTable').replaceChildren();
         }
     };
     /** Les rangées en os du tableau, pour un tableau qui se recharge (historique de match). */
