@@ -396,6 +396,23 @@ body.fz-classement .fa-pts {
 body.fz-classement .fa-pts small { font-size: 11px; font-weight: 500; color: var(--s-mute); }
 body.fz-classement .fa-pts.is-devant { font-weight: 700; color: var(--s-ink); }
 body.fz-classement .fa-j.is-vide .fa-pts { color: var(--s-dim); }
+/* La fiche de la période (PJ, B, A, T, +/−…) : le chiffre fort, le sigle discret. */
+/* Sous la photo et le nom, sur toute la largeur de la moitié : un
+   téléphone n'a que ~170 px par côté. */
+body.fz-classement .fa-j:has(.fa-stats) { flex-wrap: wrap; row-gap: 3px; }
+body.fz-classement .fa-stats {
+    flex: 1 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--s-mute);
+    font-variant-numeric: tabular-nums;
+}
+body.fz-classement .fa-d .fa-stats { justify-content: flex-end; }
+body.fz-classement .fa-stats span { white-space: nowrap; }
+body.fz-classement .fa-stats b { font-weight: 600; color: var(--s-ink2); margin-right: 1px; }
 
 
 /* Les autres duels de la semaine : une ligne de pointage, repliée. */

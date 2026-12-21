@@ -467,6 +467,22 @@ test('le centre des duels sert une semaine close depuis son résultat figé', as
     assert.equal(res.body.monEquipe, 'Équipe 1');
 });
 
+test('une semaine close montre aussi les stats de la semaine de chaque joueur', async () => {
+    const feuilles = [feuille('Attaquant A', S1.debut, 2), feuille('Attaquant B', S1.debut, 1)];
+    const h = banc({ feuilles, calendrier: async (j) => (j === S1.debut ? 1 : 0) });
+    await h.serviceH2H.finaliserSemaine('Ligue');
+
+    const res = await h.appeler('GET', '/h2h/matchup', { auth: ALICE, query: { poolName: 'Ligue', week: '1' } });
+    const carte = res.body.matchups[0];
+    assert.equal(carte.team1Points, 6, 'le pointage reste celui qui a été figé');
+    assert.ok(Array.isArray(carte.team1Players) && carte.team1Players.length > 0);
+    const a = [...carte.team1Players, ...carte.team2Players].find(j => j.name === 'Attaquant A');
+    assert.ok(a, 'chaque partant de la semaine est listé');
+    assert.equal(a.matchs, 1);
+    assert.equal(typeof a.goals, 'number');
+    assert.equal(typeof a.plusMinus, 'number');
+});
+
 test('seule la personne qui a créé le pool finalise une semaine', async () => {
     const h = banc({ calendrier: async () => 0 });
     const bob = { username: 'bob', userId: 'bob', isAdmin: false };

@@ -254,8 +254,9 @@ function creerServicePointage({
 
         const vide = () => ({
             fantasyPoints: 0, points: 0, enDirect: 0, matchs: 0,
-            goals: 0, assists: 0, shots: 0,
-            wins: 0, saves: 0, shutouts: 0
+            goals: 0, assists: 0, shots: 0, plusMinus: 0,
+            powerPlayPoints: 0, shorthandedPoints: 0, gameWinningGoals: 0,
+            wins: 0, saves: 0, shutouts: 0, goalsAgainst: 0
         });
         const cumul = new Map();
         // Les matchs déjà en base, par joueur : un match du direct qui y est
@@ -274,10 +275,15 @@ function creerServicePointage({
                 total.wins += ligne.decision === 'W' ? 1 : 0;
                 total.saves += ligne.saves || 0;
                 total.shutouts += ligne.shutouts || 0;
+                total.goalsAgainst += ligne.goals_against || 0;
             } else {
                 total.goals += ligne.goals || 0;
                 total.assists += ligne.assists || 0;
                 total.shots += ligne.shots || 0;
+                total.plusMinus += ligne.plus_minus || 0;
+                total.powerPlayPoints += ligne.power_play_points || 0;
+                total.shorthandedPoints += ligne.shorthanded_points || 0;
+                total.gameWinningGoals += ligne.game_winning_goals || 0;
             }
         }
 
@@ -330,9 +336,14 @@ function creerServicePointage({
                 goals: total ? total.goals : 0,
                 assists: total ? total.assists : 0,
                 shots: total ? total.shots : 0,
+                plusMinus: total ? total.plusMinus : 0,
+                powerPlayPoints: total ? total.powerPlayPoints : 0,
+                shorthandedPoints: total ? total.shorthandedPoints : 0,
+                gameWinningGoals: total ? total.gameWinningGoals : 0,
                 wins: total ? total.wins : 0,
                 saves: total ? total.saves : 0,
-                shutouts: total ? total.shutouts : 0
+                shutouts: total ? total.shutouts : 0,
+                goalsAgainst: total ? total.goalsAgainst : 0
             };
         });
     }

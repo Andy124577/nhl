@@ -263,6 +263,7 @@ function monter(app, ctx) {
             // réécrire le pointage de la semaine dernière.
             const archive = (h2h.matchupHistory || []).find(s => Number(s.weekNumber) === numero);
             if (archive) {
+                const matchups = await detailDeSemaineFigee(archive, enveloppe.data, fenetre, archive.season || saison);
                 return res.json({
                     poolName: nomPool,
                     weekNumber: numero,
@@ -275,7 +276,7 @@ function monter(app, ctx) {
                     scoringVersion: archive.scoringVersion || null,
                     rosterBasis: archive.rosterBasis || null,
                     revisedDate: archive.revisedDate || null,
-                    matchups: archive.matchups || [],
+                    matchups,
                     standings: h2h.standings || {},
                     monEquipe: authz.equipeDe(enveloppe.data, req.auth.username)
                 });
@@ -326,6 +327,36 @@ function monter(app, ctx) {
             repondreErreur(res, erreur, '/h2h/matchup');
         }
     });
+
+    /**
+     * Le détail joueur par joueur d'une semaine close, pour la consulter.
+     *
+     * Le RÉSULTAT reste celui qui a été figé (pointage et 3 meilleurs) : on
+     * ne fait qu'y joindre les statistiques de la semaine de chaque joueur,
+     * relues dans les feuilles de match. Les partants de la période viennent
+     * des changements d'alignement (lib/lineup.js) ; un joueur échangé depuis
+     * n'y figure plus. Sans PostgreSQL ou si la lecture tombe, la semaine se
+     * montre comme avant, avec ses seuls meilleurs pointeurs.
+     */
+    async function detailDeSemaineFigee(archive, poolData, fenetre, saison) {
+        const duels = archive.matchups || [];
+        if (!usePostgres || !pointage.detailEquipe) return duels;
+        const teams = poolData.teams || {};
+        const contexte = { debut: fenetre.debut, fin: fenetre.fin, saison, mode: 'head-to-head' };
+        try {
+            return await Promise.all(duels.map(async duel => {
+                if (!teams[duel.team1] || !teams[duel.team2]) return duel;
+                const [j1, j2] = await Promise.all([
+                    pointage.detailEquipe(teams[duel.team1], contexte),
+                    pointage.detailEquipe(teams[duel.team2], contexte)
+                ]);
+                return { ...duel, team1Players: j1, team2Players: j2, detailRelu: true };
+            }));
+        } catch (erreur) {
+            logger.error('⚠️ Détail d\'une semaine close illisible :', erreur.message);
+            return duels;
+        }
+    }
 
     // ─────────────────────── Aujourd'hui ───────────────────────
 
