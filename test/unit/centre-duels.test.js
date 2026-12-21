@@ -129,7 +129,10 @@ describe('estimation avant le début de la période', () => {
     const stats = {
         'Nick Suzuki': { playerId: 1, teamAbbrev: 'MTL', position: 'C', gamesPlayed: 30, goals: 12, assists: 20 },
         'Cale Makar': { playerId: 2, teamAbbrev: 'COL', position: 'D', gamesPlayed: 30, goals: 8, assists: 25 },
-        'Blessé Out': { playerId: 3, teamAbbrev: 'MTL', position: 'C', gamesPlayed: 30, goals: 10, assists: 10 }
+        'Blessé Out': { playerId: 3, teamAbbrev: 'MTL', position: 'C', gamesPlayed: 30, goals: 10, assists: 10 },
+        // Ses droits sont à Montréal, mais il joue au junior : hors des 32 effectifs.
+        'Espoir Junior': { playerId: 4, teamAbbrev: 'MTL', position: 'C', gamesPlayed: 0, goals: 0, assists: 0, horsLNH: true },
+        'Cédé Laval': { playerId: 5, teamAbbrev: 'MTL', position: 'L', gamesPlayed: 12, goals: 3, assists: 4, fpts: 30, fptsMatchs: 12, horsLNH: true }
     };
     function chargerEstimation(extra = {}) {
         return chargerFonctions('classement.js', [
@@ -178,7 +181,18 @@ describe('estimation avant le début de la période', () => {
         assert.deepEqual([makar.proj, makar.matchsPrevus], [0, 0], 'son club ne joue pas');
         assert.equal(h2hProjectionJoueur({ name: 'Blessé Out' }, matchs, new Map()).proj, 0);
         const inconnu = h2hProjectionJoueur({ name: 'Inconnu', teamAbbrev: 'MTL' }, matchs, new Map());
-        assert.deepEqual([inconnu.proj, inconnu.matchsPrevus], [0, 2]);
+        assert.deepEqual([inconnu.proj, inconnu.matchsPrevus, inconnu.horsLNH], [0, 0, true], 'absent du relevé : pas de matchs prêtés');
+    });
+
+    test('hors des effectifs de la LNH (junior, Ligue américaine) : aucune estimation, même si son club joue', () => {
+        const { h2hProjectionJoueur } = chargerEstimation();
+        const matchs = D.matchsDesClubs(jours, { debut: '2026-12-28', fin: '2027-01-04' });
+        for (const nom of ['Espoir Junior', 'Cédé Laval']) {
+            const j = h2hProjectionJoueur({ name: nom }, matchs, new Map());
+            assert.deepEqual([j.proj, j.matchsPrevus, j.parMatch, j.horsLNH], [0, 0, null, true], nom);
+        }
+        const e = D.estimerMatchs(stats['Cédé Laval'], matchs.MTL);
+        assert.deepEqual([e.proj, e.matchs, e.compte, e.horsLNH], [0, 0, 0, true]);
     });
 
     test('avec le relevé de FPts : la vraie moyenne s’affiche et porte l’estimation', () => {
@@ -197,10 +211,12 @@ describe('estimation avant le début de la période', () => {
         const html = buildMatchupCardHTML({
             team1: 'Équipe 2', team2: '<b>Rouge</b>', team1Points: 0, team2Points: 0, team1Proj: 61.2, team2Proj: 58.4,
             team1Players: [{ name: 'Nick Suzuki', categorie: 'offensive', fantasyPoints: 0, proj: 8.44, matchsPrevus: 3, parMatch: 2.81 }],
-            team2Players: [{ name: 'Cale Makar', categorie: 'defensive', fantasyPoints: 0, proj: 0, matchsPrevus: 0 }]
+            team2Players: [{ name: 'Cale Makar', categorie: 'defensive', fantasyPoints: 0, proj: 0, matchsPrevus: 0 },
+                { name: 'Espoir Junior', categorie: 'rookie', fantasyPoints: 0, proj: 0, matchsPrevus: 0, horsLNH: true }]
         }, 'Ligue', false);
         assert.match(html, /8,4<small> proj\.<\/small><small class="fa-moy">2,8 \/ match<\/small>/);
         assert.match(html, /–<small> aucun match<\/small>/);
+        assert.match(html, /–<small> hors LNH<\/small>/);
         assert.match(html, /class="fa-score is-proj">58,4</);
         assert.match(html, /Estimation : /);
         assert.doesNotMatch(html, /0<small> FPts/);

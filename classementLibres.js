@@ -176,7 +176,7 @@ function lbJoueurs(poolName) {
         return {
             st, nom: st.playerName, club, categories: categoriesLibre(st),
             matchs: estimation.compte, proj: estimation.proj, rythme: estimation.moyenne,
-            parMatch: estimation.parMatch,
+            parMatch: estimation.parMatch, horsLNH: Boolean(st.horsLNH),
             verrou: jours ? verrouLibre(st.playerName, club, { etats, auj }) : null
         };
     });
@@ -244,7 +244,8 @@ function lbRangeeHTML(j, peutAjouter) {
     const meta = j.verrou
         ? `<span class="lb-verrou">${esc(j.verrou.texte)}</span>`
         : `${esc([poste, j.club].filter(Boolean).join(' · '))}${j.categories.includes('rookie') ? ' · Recrue' : ''}`
-            + `${j.parMatch != null ? ` · ${h2hMoyenneTexte(j.parMatch)} / match` : ''} · ${j.matchs} match${j.matchs > 1 ? 's' : ''}`;
+            + (j.horsLNH ? ' · Hors LNH'
+                : `${j.parMatch != null ? ` · ${h2hMoyenneTexte(j.parMatch)} / match` : ''} · ${j.matchs} match${j.matchs > 1 ? 's' : ''}`);
     const badge = j.club ? `<img class="lb-badge" src="teams/${j.club}.png" alt="" onerror="this.remove()">` : '';
     const blessure = typeof injBadge === 'function' ? injBadge(j.nom, j.club) : '';
     return `
@@ -256,7 +257,7 @@ function lbRangeeHTML(j, peutAjouter) {
                     <span class="lb-nom"><b>${esc(j.nom)}</b>${blessure}</span>
                     <span class="lb-meta">${meta}</span>
                 </span>
-                <span class="lb-proj"><b>${fmtH2HPts(j.proj).replace('.', ',')}</b><small>proj.</small></span>
+                <span class="lb-proj"><b>${j.horsLNH ? '–' : fmtH2HPts(j.proj).replace('.', ',')}</b><small>proj.</small></span>
             </button>
             <button type="button" class="lb-ajout" data-lb-ajout="${escapeAttr(j.nom)}"${peutAjouter && !j.verrou ? '' : ' disabled'}
                 aria-label="${j.verrou ? `${escapeAttr(j.nom)} : ${escapeAttr(j.verrou.texte)}` : `Ajouter ${escapeAttr(j.nom)}`}">
