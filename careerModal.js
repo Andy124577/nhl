@@ -214,7 +214,6 @@ function fzEquipeDuJoueur(poolData, noms) {
                             <div class="cmh-career-head"><h3 class="cmh-section-title" id="careerCareerTitle">Carrière</h3>
                                 <div class="cm-seg" id="careerKinds" role="group" aria-label="Type de match"><button type="button" class="cm-seg-btn" id="careerKindRegular" data-kind="regular" aria-pressed="true">Saison</button><button type="button" class="cm-seg-btn" id="careerKindPlayoffs" data-kind="playoffs" aria-pressed="false">Séries</button></div>
                             </div>
-                            <div class="cmh-career-sum" id="careerSum"></div>
                             <p class="cmh-career-empty" id="careerEmpty" hidden></p>
                             <div class="cmh-career-chart" id="careerChart" role="group" aria-label="Par saison : touchez une barre pour la voir"></div>
                             <div class="cmh-career-axis" id="careerAxis" aria-hidden="true"></div>
@@ -724,7 +723,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         el('careerKinds').hidden = !saisonsLNH(data, 'playoffs').length;
         for (const bouton of el('careerKinds').querySelectorAll('button')) bouton.setAttribute('aria-pressed', String(bouton.dataset.kind === carriere.type));
         const vide = !rows.length;
-        for (const id of ['careerSum', 'careerChart', 'careerAxis', 'careerRead']) el(id).hidden = vide;
+        for (const id of ['careerChart', 'careerAxis', 'careerRead']) el(id).hidden = vide;
         el('careerEmpty').hidden = !vide;
         if (vide) {
             el('careerEmpty').textContent = carriere.type === 'playoffs' ? 'Aucun match de séries dans la LNH.' : 'Pas encore de match dans la LNH.';
@@ -737,15 +736,6 @@ function fzEquipeDuJoueur(poolData, noms) {
         const courante = carriere.type === 'regular' ? rows.findIndex(r => r.season === saisonCourante) : -1;
         if (carriere.choix == null || carriere.choix >= rows.length) carriere.choix = courante >= 0 ? courante : rows.length - 1;
         const choix = carriere.choix;
-
-        const tot = rows.reduce((t, r) => {
-            for (const k of ['gp', 'goals', 'assists', 'points', 'wins', 'shutouts', 'arrets', 'tirs']) t[k] += r[k];
-            return t;
-        }, { gp: 0, goals: 0, assists: 0, points: 0, wins: 0, shutouts: 0, arrets: 0, tirs: 0 });
-        const cases = [[rows.length, carriere.type === 'playoffs' ? 'Séries' : (rows.length > 1 ? 'Saisons' : 'Saison')], [nombre(tot.gp), 'PJ']]
-            .concat(gardien ? [[nombre(tot.wins), 'V'], [tot.shutouts, 'BL'], [pctArrets(tot), '% arr.']]
-                : [[nombre(tot.goals), 'B'], [nombre(tot.assists), 'A'], [nombre(tot.points), 'PTS']]);
-        el('careerSum').innerHTML = cases.map(([v, l]) => `<div><strong>${v}</strong><span>${l}</span></div>`).join('');
 
         const unite = gardien ? 'victoires' : 'points';
         el('careerChart').innerHTML = rows.map((r, i) => {
@@ -926,8 +916,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         el('careerMore').hidden = false;
         el('careerKinds').hidden = false;
         el('careerEmpty').hidden = true;
-        for (const id of ['careerSum', 'careerChart', 'careerAxis', 'careerRead']) el(id).hidden = false;
-        el('careerSum').innerHTML = Array.from({ length: 5 }, () => `<div>${os('cm-sk-num')}${os('cm-sk-mini')}</div>`).join('');
+        for (const id of ['careerChart', 'careerAxis', 'careerRead']) el(id).hidden = false;
         el('careerChart').innerHTML = [38, 55, 62, 48, 70, 84, 66, 92, 74, 40].map(h => `<span class="fz-bone cmh-bar" style="--h:${h}%"></span>`).join('');
         el('careerAxis').replaceChildren();
         el('careerRead').innerHTML = `<span class="cmh-read-s">${os('cm-sk-val', '5em')}${os('cm-sk-mini is-long')}</span>${os('cm-sk-num')}`;
