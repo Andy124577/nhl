@@ -59,7 +59,7 @@ const VIEW_STATES = {
 };
 
 let currentView = VIEW_STATES.POOL_LIST;
-let currentH2HTab = 'standings'; // 'standings' | 'matchups' | 'calendrier' | 'history' | 'records' ('equipe' = la fiche)
+let currentH2HTab = 'standings'; // 'standings' | 'matchups' | 'libres' | 'calendrier' | 'history' | 'records' ('equipe' = la fiche)
 // Le pool dont les duels sont déjà chargés : l'onglet Duels ne se lit qu'à la première visite.
 let h2hDuelsCharges = null;
 let h2hWeekCache = null; // cached full-week matchup data
@@ -520,7 +520,7 @@ function showPoolStandings(poolName) {
         const demande = h2hDemandeUrl;
         h2hDemandeUrl = { onglet: null, semaine: null };
         const voulu = demande.onglet === 'duel' ? 'matchups' : demande.onglet;
-        const onglet = ['matchups', 'standings', 'calendrier', 'history', 'records'].includes(voulu)
+        const onglet = ['matchups', 'standings', 'libres', 'calendrier', 'history', 'records'].includes(voulu)
             ? voulu : 'standings';
 
         h2hTabs.style.display = '';
@@ -535,6 +535,8 @@ function showPoolStandings(poolName) {
         h2hTabs.style.display = 'none';
         h2hMatchupsView.style.display = 'none';
         h2hHistoryView.style.display = 'none';
+        const libres = document.getElementById('h2hLibresView');
+        if (libres) libres.style.display = 'none';
         document.getElementById('h2hScheduleView').style.display = 'none';
 
         // Le squelette, à la taille du pool, le temps de lire les points
@@ -2212,7 +2214,10 @@ function renderTeamRoster(roster, activeListings = []) {
     // Pool tête-à-tête avec banc : toucher un joueur de mon équipe ouvre
     // « Modifier l'alignement » (ouvrirAlignement) ; sinon, sa fiche carrière.
     const quotaBanc = typeof window.fzQuotaBanc === 'function' ? window.fzQuotaBanc(allPoolsData[currentPoolName]) : 0;
-    alignementFiche = { roster, quota: quotaBanc, modifiable: !!quotaBanc && rosterSale.mienne, joueurs: new Map() };
+    // Sans banc, toucher un de ses joueurs ouvre quand même le panneau : on
+    // peut le remplacer par un agent libre, ou le mettre sur la liste IR.
+    const h2h = estPoolH2H(currentPoolName);
+    alignementFiche = { roster, quota: quotaBanc, modifiable: h2h && rosterSale.mienne, joueurs: new Map() };
 
     players.forEach((player, index) => {
         const { row, vente } = rangeeFiche(player, index + 1, extremes);
@@ -2227,6 +2232,7 @@ function renderTeamRoster(roster, activeListings = []) {
 
     refreshSaleMarks();
     if (quotaBanc) renderBancFiche(rosterList, roster, bancJoueurs);
+    if (h2h && typeof renderIRFiche === 'function') renderIRFiche(rosterList, roster, { mienne: rosterSale.mienne });
 
     // Hide skeleton, show content
     document.getElementById('rosterSkeleton').style.display = 'none';
@@ -2557,7 +2563,7 @@ function renderBancFiche(rosterList, roster, bancJoueurs) {
         <header class="bench-head">
             <h3 class="bench-title" id="benchTitle">Banc <span>${bancJoueurs.length}/${quota}</span></h3>
             <p class="bench-hint">${modifiable
-                ? 'Touchez un joueur pour le faire entrer ou le mettre au banc. Le banc ne marque pas ; un changement compte dès demain.'
+                ? 'Touchez un joueur pour le faire entrer ou le mettre au banc. Le banc ne marque pas. Un changement compte tout de suite, ou dès demain si l’un des deux a déjà joué aujourd’hui.'
                 : 'Le banc ne marque pas. Seule l’équipe elle-même peut modifier son alignement.'}</p>
         </header>
         <p class="bench-msg" id="benchMsg" role="status"${benchMessageEnAttente ? '' : ' hidden'}>${esc(benchMessageEnAttente)}</p>
@@ -2580,7 +2586,10 @@ function renderBancFiche(rosterList, roster, bancJoueurs) {
  * ceux de la même position avec qui il peut changer de place. Un partant
  * touché : les joueurs de banc de sa position, prêts à entrer. Un joueur de
  * banc touché : les partants de sa position, prêts à sortir. Toucher une
- * cible fait le changement (/h2h/lineup/swap), qui compte dès demain.
+ * cible fait le changement (/h2h/lineup/swap) : tout de suite, ou dès demain
+ * si l'un des deux a déjà joué aujourd'hui. En bas, remplacer le joueur par
+ * un agent libre, ou le mettre sur la liste IR s'il est blessé
+ * (classementLibres.js). Sans banc, il ne reste que ces deux gestes.
  * Feuille du bas sur téléphone, fenêtre centrée sur grand écran (.ss-*).
  */
 function ouvrirAlignement(nom) {
@@ -2623,6 +2632,17 @@ function ouvrirAlignement(nom) {
     const sectionBanc = surBanc
         ? rangee(choisi, false)
         : (bancPoste.length ? bancPoste.map(j => rangee(j, true)).join('') : vide(`Aucun ${libelle} sur le banc.`));
+    const avecBanc = alignementFiche.quota > 0;
+
+    // Remplacer par un agent libre ; la liste IR seulement pour un blessé,
+    // s'il y reste une place (lib/agentsLibres.js).
+    const clubChoisi = String(choisi.teamAbbrev || '').split(',').pop().trim();
+    const blessure = typeof blessureLibre === 'function' ? blessureLibre(choisi.name, clubChoisi) : null;
+    const quotaIR = typeof quotaIRPool === 'function' ? quotaIRPool(allPoolsData[currentPoolName]) : 0;
+    const placeIR = quotaIR > 0 && listeIREquipe(roster).length < quotaIR;
+    const gestes = typeof remplacerParAgentLibre === 'function' ? `
+        ${blessure && placeIR ? `<button type="button" class="ss-done al-geste" data-al-ir>Mettre sur la liste IR</button>` : ''}
+        <button type="button" class="al-fiche al-geste" data-al-libre>Remplacer par un agent libre</button>` : '';
 
     const overlay = document.createElement('div');
     overlay.className = 'ss-overlay al-overlay';
@@ -2631,19 +2651,22 @@ function ouvrirAlignement(nom) {
             <div class="ss-head">
                 <h2 class="ss-title" id="alTitle">Modifier l’alignement</h2>
                 <button type="button" class="ss-close" data-ss-close aria-label="Fermer">${RH_ICON.close}</button>
-                <p class="ss-hint" id="alHint">${surBanc
-                    ? `Choisissez le partant qui laisse sa place à ${esc(choisi.name)}.`
-                    : `Choisissez le joueur de banc qui entre à la place de ${esc(choisi.name)}.`} Le changement compte dès demain.</p>
+                <p class="ss-hint" id="alHint">${!avecBanc
+                    ? `Remplace ${esc(choisi.name)} par un agent libre${blessure && placeIR ? ', ou mets-le sur la liste IR' : ''}.`
+                    : surBanc
+                    ? `Choisissez le partant qui laisse sa place à ${esc(choisi.name)}. Le changement compte tout de suite, ou dès demain si l’un des deux a déjà joué aujourd’hui.`
+                    : `Choisissez le joueur de banc qui entre à la place de ${esc(choisi.name)}. Le changement compte tout de suite, ou dès demain si l’un des deux a déjà joué aujourd’hui.`}</p>
             </div>
             <div class="al-corps">
                 <div class="al-section"><span>Partants</span><span>PPts</span></div>
                 <ul class="ss-list al-list">${sectionPartants}</ul>
-                <div class="al-section"><span>Banc</span><span>PPts</span></div>
-                <ul class="ss-list al-list">${sectionBanc}</ul>
+                ${avecBanc ? `<div class="al-section"><span>Banc</span><span>PPts</span></div>
+                <ul class="ss-list al-list">${sectionBanc}</ul>` : ''}
             </div>
             <p class="al-msg" role="status" hidden></p>
-            ${choisi.playerId ? `<div class="ss-foot al-foot">
-                <button type="button" class="al-fiche" data-al-fiche>Voir la fiche de ${esc(nomCourtJoueur(choisi.name))}</button>
+            ${choisi.playerId || gestes ? `<div class="ss-foot al-foot">
+                ${gestes}
+                ${choisi.playerId ? `<button type="button" class="al-fiche" data-al-fiche>Voir la fiche de ${esc(nomCourtJoueur(choisi.name))}</button>` : ''}
             </div>` : ''}
         </div>`;
 
@@ -2668,6 +2691,14 @@ function ouvrirAlignement(nom) {
         if (e.target.closest('[data-al-fiche]')) {
             fermer();
             showCareerStats(choisi.playerId, choisi.name, choisi.type === 'goalie');
+            return;
+        }
+        const geste = e.target.closest('[data-al-libre], [data-al-ir]');
+        if (geste) {
+            fermer();
+            // Un joueur de banc garde la catégorie de sa place.
+            const place = choisi.banc ? ((roster.bench || []).find(b => (b && b.nom) === choisi.name) || {}).categorie || categorie : categorie;
+            remplacerParAgentLibre(choisi.name, place, geste.hasAttribute('data-al-ir'));
             return;
         }
         const cible = e.target.closest('[data-al-cible]');
@@ -3002,8 +3033,9 @@ function h2hBandeJoursHTML(data) {
         const actif = iso === data.date;
         const futur = iso > auj;
         const long = d.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-        html += `<button type="button" class="h2h-jour${actif ? ' is-actif' : ''}${iso === auj ? ' is-auj' : ''}"
-            onclick="choisirJourH2H('${iso}')" aria-label="${escapeAttr(long)}"${actif ? ' aria-current="date"' : ''}${futur ? ' disabled' : ''}>
+        // Un jour à venir s'ouvre aussi : ses joueurs y ont leur estimation.
+        html += `<button type="button" class="h2h-jour${actif ? ' is-actif' : ''}${iso === auj ? ' is-auj' : ''}${futur ? ' is-futur' : ''}"
+            onclick="choisirJourH2H('${iso}')" aria-label="${escapeAttr(long)}"${actif ? ' aria-current="date"' : ''}>
             <span>${lettres[i]}</span><b>${d.getUTCDate()}</b></button>`;
     }
     // Pas sur aujourd'hui : un raccourci pour y revenir, qu'on voie qu'on
@@ -3097,43 +3129,48 @@ function photoJoueurHTML(nom, playerId, teamAbbrev, classe = '') {
 }
 
 /**
- * L'essentiel de la période d'un joueur, à côté de ses FPts : matchs
- * joués, buts et aides (victoires pour un gardien). Rien sans match, ni si
- * la réponse ne porte pas le détail : ses 0 FPts le disent déjà.
- */
-function h2hLigneStatsHTML(j) {
-    if (!j || j.matchs == null) return '';
-    const matchs = Number(j.matchs) || 0;
-    if (matchs === 0) return '';
-    const n = v => Number(v) || 0;
-    const gardien = j.position === 'G' || j.categorie === 'goalie';
-    const cases = gardien
-        ? [[matchs, 'PJ', 'Matchs joués'], [n(j.wins), 'V', 'Victoires']]
-        : [[matchs, 'PJ', 'Matchs joués'], [n(j.goals), 'B', 'Buts'], [n(j.assists), 'A', 'Aides']];
-    return cases.map(([v, c, t]) => `<span class="fa-stat" title="${t}"><b>${v}</b> ${c}</span>`).join('');
-}
-
-/**
  * Une moitié de rangée du face-à-face : la photo (sur la couleur du club,
- * son logo dans le coin bas, côté extérieur),
- * et empilés à côté le nom, les FPts de la période, puis PJ, B et A. Le côté droit
- * est en miroir (photo au bord).
+ * son logo dans le coin bas, côté extérieur), et empilés à côté le nom et
+ * les FPts de la période. Le côté droit est en miroir (photo au bord). Un
+ * toucher ouvre la fiche du joueur (h2hOuvrirFicheDuel).
  */
-function h2hCelluleJoueur(j, cote, gagne, sansStats = false) {
+function h2hCelluleJoueur(j, cote, gagne) {
     if (!j) return `<div class="fa-j fa-${cote} is-vide"><span class="fa-photo-vide" aria-hidden="true"></span><div class="fa-qui"><span class="fa-pts">–</span></div></div>`;
     let abrev = j.teamAbbrev || null;
     if (!abrev) { try { abrev = clubDuJoueur(j); } catch (_) { abrev = null; } }
     abrev = abrev ? String(abrev).split(',').pop().trim() : null;
     if (!/^[A-Z]{2,3}$/.test(abrev || '')) abrev = null;
+    const gardien = j.position === 'G' || j.categorie === 'goalie';
     return `
-        <div class="fa-j fa-${cote}">
+        <div class="fa-j fa-${cote} is-cliquable" role="button" tabindex="0"
+            data-fiche-nom="${escapeAttr(j.name)}" data-fiche-id="${escapeAttr(j.playerId || '')}"${gardien ? ' data-fiche-gardien' : ''}
+            aria-label="Voir la fiche de ${escapeAttr(j.name)}">
             <span class="fa-photo-w">${photoJoueurHTML(j.name, j.playerId, abrev, 'fa-photo')}${abrev ? `<img class="fa-badge" src="teams/${abrev}.png" alt="" onerror="this.remove()">` : ''}</span>
             <div class="fa-qui">
                 <span class="fa-nomj"><b title="${escapeAttr(j.name)}">${escapeHtmlText(nomCourtJoueur(j.name))}</b></span>
-                <span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>
-                ${(l => (l ? `<span class="fa-statsl">${l}</span>` : ''))(sansStats ? '' : h2hLigneStatsHTML(j))}
+                ${h2hPtsCelluleHTML(j, gagne)}
             </div>
         </div>`;
+}
+
+/**
+ * Les FPts d'une moitié de rangée. Avant le début de la période, son
+ * estimation à la place du zéro (h2hAjouterProjections) : « 8,4 proj. », ou
+ * « aucun match » si son club ne joue pas.
+ */
+/** Une moyenne de FPts par match, toujours à une décimale : « 5,0 », « 3,2 ». */
+function h2hMoyenneTexte(n) {
+    return (Math.round((Number(n) || 0) * 10) / 10).toFixed(1).replace('.', ',');
+}
+
+function h2hPtsCelluleHTML(j, gagne) {
+    if (j.proj == null) {
+        return `<span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>`;
+    }
+    if (!j.matchsPrevus) return '<span class="fa-pts is-proj is-repos">–<small> aucun match</small></span>';
+    const moy = j.parMatch != null ? h2hMoyenneTexte(j.parMatch) : null;
+    const titre = `Estimation : ${j.matchsPrevus} match${j.matchsPrevus > 1 ? 's' : ''}${moy ? `, ${moy} FPts par match en moyenne` : ''}`;
+    return `<span class="fa-pts is-proj${gagne ? ' is-devant' : ''}" title="${titre}">${fmtH2HPts(j.proj).replace('.', ',')}<small> proj.</small>${moy ? `<small class="fa-moy">${moy} / match</small>` : ''}</span>`;
 }
 
 /**
@@ -3142,8 +3179,9 @@ function h2hCelluleJoueur(j, cote, gagne, sansStats = false) {
  * le poste au centre. Une semaine figée n'a gardé que les trois meilleurs
  * pointeurs, sans leur poste : ils s'apparient par rang.
  */
-function h2hRangeesFaceAFace(gauche, droite, fige, sansStats = false) {
-    const parPoints = liste => [...(liste || [])].sort((a, b) => (b.fantasyPoints || 0) - (a.fantasyPoints || 0));
+function h2hRangeesFaceAFace(gauche, droite, fige) {
+    const valeur = j => (j.proj != null ? j.proj : j.fantasyPoints) || 0;
+    const parPoints = liste => [...(liste || [])].sort((a, b) => valeur(b) - valeur(a));
     const groupes = fige
         ? [{ court: 'TOP', classe: 'eq', titre: 'Meilleurs pointeurs', g: parPoints(gauche), d: parPoints(droite) }]
         : H2H_POSTES.map(p => ({ ...p,
@@ -3161,16 +3199,39 @@ function h2hRangeesFaceAFace(gauche, droite, fige, sansStats = false) {
         html += `<div class="fa-groupe is-${gr.classe}" role="heading" aria-level="4">${gr.titre}</div>`;
         for (let i = 0; i < n; i++) {
             const l = gr.g[i], r = gr.d[i];
-            const pl = l ? l.fantasyPoints || 0 : -1, pr = r ? r.fantasyPoints || 0 : -1;
+            const pl = l ? valeur(l) : -1, pr = r ? valeur(r) : -1;
             html += `
             <div class="fa-rangee">
-                ${h2hCelluleJoueur(l, 'g', pl > pr, sansStats)}
-                ${h2hCelluleJoueur(r, 'd', pr > pl, sansStats)}
+                ${h2hCelluleJoueur(l, 'g', pl > pr)}
+                ${h2hCelluleJoueur(r, 'd', pr > pl)}
             </div>`;
         }
     });
     return html;
 }
+
+/**
+ * Toucher un joueur des Duels ouvre sa fiche (la carte de carrière). Un
+ * seul écouteur, sur la liste, pour tous les duels qu'elle affichera.
+ */
+function h2hOuvrirFicheDuel(e) {
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    const cellule = e.target.closest('.fa-j[data-fiche-nom]');
+    if (!cellule || cellule.closest('.is-attente')) return;
+    if (e.type === 'keydown') e.preventDefault();
+    const nom = cellule.dataset.ficheNom;
+    let id = cellule.dataset.ficheId || null;
+    if (!id) {
+        try { const st = getCurrentPlayerStats(nom, null); id = st && st.playerId; } catch (_) { /* relevé absent */ }
+    }
+    showCareerStats(id || null, nom, 'ficheGardien' in cellule.dataset);
+}
+document.addEventListener('DOMContentLoaded', () => {
+    const liste = document.getElementById('h2hMatchupsList');
+    if (!liste) return;
+    liste.addEventListener('click', h2hOuvrirFicheDuel);
+    liste.addEventListener('keydown', h2hOuvrirFicheDuel);
+});
 
 /**
  * Un duel, face à face (maquette « Duels », style Matchup d'ESPN) : les deux
@@ -3184,9 +3245,13 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
     const estMienne = cle => ((equipes[cle] && equipes[cle].members) || []).includes(moi);
     const inverse = estMienne(m.team2) && !estMienne(m.team1);
     const fige = !m.team1Players && !m.team2Players && !!(m.team1Top || m.team2Top);
+    // Avant le début de la période, le pointage est l'estimation de l'équipe
+    // (h2hAjouterProjections), en italique comme celle des joueurs ; la barre
+    // la suit et la phrase dessous commence par « Estimation ».
+    const projete = m.team1Proj != null && m.team2Proj != null;
     const cote = n => ({
         cle: m[`team${n}`],
-        points: Number(m[`team${n}Points`]) || 0,
+        points: projete ? Number(m[`team${n}Proj`]) || 0 : Number(m[`team${n}Points`]) || 0,
         joueurs: fige ? m[`team${n}Top`] : m[`team${n}Players`]
     });
     const [g, d] = inverse ? [cote(2), cote(1)] : [cote(1), cote(2)];
@@ -3203,7 +3268,7 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
             <div class="fa-equipe fa-${sens}">
                 <span class="fa-logo">${logo}</span>
                 <span class="fa-txt">
-                    <span class="fa-scorel"><span class="fa-score${devant ? ' is-devant' : ''}">${fmtH2HPts(e.points).replace('.', ',')}</span>${bilan}</span>
+                    <span class="fa-scorel"><span class="fa-score${devant ? ' is-devant' : ''}${projete ? ' is-proj' : ''}">${fmtH2HPts(e.points).replace('.', ',')}</span>${bilan}</span>
                     <span class="fa-ligne"><span class="fa-nom" title="${escapeAttr(nom)}">${escapeHtmlText(nom)}</span>${estMienne(e.cle) ? '<span class="hf-toi">Toi</span>' : ''}</span>
                 </span>
             </div>`;
@@ -3214,15 +3279,17 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
     const ecart = Math.round(Math.abs(g.points - d.points) * 10) / 10;
     const meneur = g.points === d.points ? null : (g.points > d.points ? g : d);
     const nomDe = e => getDisplayName(e.cle, (equipes[e.cle] && equipes[e.cle].members) || []);
-    const phrase = !meneur ? 'Égalité'
+    const phrase = projete
+        ? (!meneur ? 'Estimation : égalité'
+            : `Estimation : ${escapeHtmlText(meneur === g && estMienne(g.cle) ? 'tu mènes' : nomDe(meneur) + ' mène')} par ${fmtH2HPts(ecart).replace('.', ',')}`)
+        : !meneur ? 'Égalité'
         : `${escapeHtmlText(meneur === g && estMienne(g.cle) ? 'Tu mènes' : nomDe(meneur) + ' mène')} par ${fmtH2HPts(ecart).replace('.', ',')}`;
 
     // Les chances de gagner (remplirChancesDuels) se posent sous la barre une
     // fois l'horaire de la semaine lu ; d'ici là, la phrase de l'avance.
-    const cotes = !fige && h2hCotesSemaine
+    const cotes = !fige && !projete && h2hCotesSemaine
         ? { g: g.cle, d: d.cle, gp: g.points, dp: d.points, mien: estMienne(g.cle) } : null;
-    // Mode « Jour » : les FPts seulement (andy).
-    const rangees = h2hRangeesFaceAFace(g.joueurs, d.joueurs, fige, !!m.parJour);
+    const rangees = h2hRangeesFaceAFace(g.joueurs, d.joueurs, fige);
     return `
         <section class="fa-duel${estMienne(g.cle) ? ' is-mien' : ''}">
             <div class="fa-tete">
@@ -3243,6 +3310,125 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
             </div>
             ${fige && rangees ? '<div class="h2h-no-players">Résultat final : les 3 meilleurs pointeurs de chaque équipe.</div>' : ''}
         </section>`;
+}
+
+// ==================== ESTIMATION AVANT LE DÉBUT (DUELS) ====================
+// Avant qu'une période commence (une semaine à venir, un jour qui vient), les
+// joueurs n'avaient que des zéros. Chacun reçoit plutôt son estimation
+// (FZDuelAccueil.estimerMatchs, la même que les chances de gagner) : sa vraie
+// moyenne de FPts par match et sa forme des 10 derniers matchs, sur chacun
+// des matchs de son club pendant la période, selon l'adversaire ; un gardien
+// selon sa part des départs ; un blessé absent ne compte pas, un joueur au
+// jour le jour à moitié au premier match (andy, 2026-12-21). Sa moyenne par
+// match s'affiche à côté.
+
+/** Horaire LNH de sept jours à partir d'un jour, gardé pour la visite. */
+const h2hHorairesPeriode = new Map();
+function horaireAPartirDe(jour) {
+    if (!h2hHorairesPeriode.has(jour)) {
+        h2hHorairesPeriode.set(jour, fetch(`${BASE_URL}/schedule/${jour}`)
+            .then(r => (r.ok ? r.json() : null))
+            .catch(() => null)
+            .then(data => {
+                const jours = (data && data.days) || [];
+                if (!jours.length) h2hHorairesPeriode.delete(jour);
+                return jours.length ? jours : null;
+            }));
+    }
+    return h2hHorairesPeriode.get(jour);
+}
+
+/** `YYYY-MM-DD` + n jours. */
+function h2hJourPlus(iso, n) {
+    const d = h2hJourUTC(iso);
+    if (!d) return null;
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+}
+
+/** La période affichée si elle n'a pas encore commencé, `{ debut, fin }` (fin exclue) ; null sinon. */
+function h2hPeriodeAVenir(data) {
+    if (!data) return null;
+    const auj = data.today || jourEstISO();
+    if (h2hPeriod === 'today') {
+        const jour = data.date ? String(data.date).slice(0, 10) : null;
+        return jour && jour > auj ? { debut: jour, fin: h2hJourPlus(jour, 1) } : null;
+    }
+    const debut = String(data.weekStart || '').slice(0, 10);
+    const fin = String(data.weekEnd || '').slice(0, 10);
+    if (!debut || !fin) return null;
+    return (data.weekStatus === 'upcoming' || debut > auj) ? { debut, fin } : null;
+}
+
+/**
+ * La part des départs de chaque gardien du relevé, `{ part, partDouble }`,
+ * par club (FZDuelAccueil.partsDesGardiens) : un gardien blessé laisse ses
+ * départs aux autres. Clé : identifiant LNH, ou nom.
+ */
+function h2hPartsGardiens(clubs) {
+    const D = window.FZDuelAccueil;
+    const parClub = new Map();
+    ((currentStats && currentStats.players) || []).forEach(l => {
+        if (String(l.position || '').toUpperCase() !== 'G') return;
+        const club = String(l.teamAbbrev || '').split(',').pop().trim();
+        if (!club || club === 'N/A') return;
+        if (!parClub.has(club)) parClub.set(club, []);
+        parClub.get(club).push(l);
+    });
+    const parts = new Map();
+    parClub.forEach((lignes, club) => {
+        const absent = l => D.disponibilite(typeof getPlayerInjury === 'function' ? getPlayerInjury(l.playerName, club) : null) === 0;
+        D.partsDesGardiens(lignes, (clubs.get(club) || {}).gamesPlayed, absent)
+            .forEach((v, l) => parts.set(l.playerId ? `id:${Number(l.playerId)}` : `nom:${l.playerName}`, v));
+    });
+    return st => (st ? parts.get(st.playerId ? `id:${Number(st.playerId)}` : `nom:${st.playerName}`) || null : null);
+}
+
+/**
+ * L'estimation d'un joueur sur la période : `{ proj, matchsPrevus, parMatch }`.
+ * `matchs` : ceux de chaque club (FZDuelAccueil.matchsDesClubs) ;
+ * `partDe(st)` : la part des départs d'un gardien (h2hPartsGardiens).
+ */
+function h2hProjectionJoueur(j, matchs, clubs, partDe) {
+    const D = window.FZDuelAccueil;
+    let st = null;
+    try { st = getCurrentPlayerStats(j.name, j.playerId); } catch (_) { st = null; }
+    const club = String((st && st.teamAbbrev) || j.teamAbbrev || '').split(',').pop().trim();
+    const siens = (club && matchs[club]) || [];
+    if (!st || !siens.length) return { proj: 0, matchsPrevus: siens.length, parMatch: st ? D.rythmeJoueur(st).parMatch : null };
+    const estimation = D.estimerMatchs(st, siens, {
+        clubs,
+        matchsDuClub: (clubs.get(club) || {}).gamesPlayed,
+        blessure: typeof getPlayerInjury === 'function' ? getPlayerInjury(j.name, club) : null,
+        gardien: partDe ? partDe(st) : null
+    });
+    return { proj: estimation.proj, matchsPrevus: estimation.compte, parMatch: estimation.parMatch };
+}
+
+/**
+ * Les duels avec l'estimation de chaque joueur (`proj`, `matchsPrevus`) et
+ * de chaque équipe (`team1Proj`, `team2Proj`) si la période n'a pas
+ * commencé ; les duels tels quels sinon, ou si l'horaire manque.
+ */
+async function h2hAjouterProjections(data, poolName) {
+    const periode = h2hPeriodeAVenir(data);
+    if (!periode || !periode.fin || !window.FZDuelAccueil || !Array.isArray(data.matchups)) return data;
+    const jours = await horaireAPartirDe(periode.debut);
+    if (!jours || currentPoolName !== poolName) return data;
+    const matchs = window.FZDuelAccueil.matchsDesClubs(jours, { debut: periode.debut, fin: periode.fin });
+    const clubs = new Map(((currentTeams && currentTeams.teams) || []).filter(t => t.teamAbbrev).map(t => [t.teamAbbrev, t]));
+    const partDe = h2hPartsGardiens(clubs);
+    const matchups = data.matchups.map(m => {
+        const copie = { ...m };
+        [1, 2].forEach(n => {
+            const joueurs = m[`team${n}Players`];
+            if (!Array.isArray(joueurs)) return;
+            copie[`team${n}Players`] = joueurs.map(j => ({ ...j, ...h2hProjectionJoueur(j, matchs, clubs, partDe) }));
+            copie[`team${n}Proj`] = copie[`team${n}Players`].reduce((t, j) => t + (j.proj || 0), 0);
+        });
+        return copie;
+    });
+    return { ...data, matchups, projection: periode };
 }
 
 // ==================== CHANCES DE GAGNER (DUELS) ====================
@@ -3270,7 +3456,7 @@ function chargerHoraireCotes() {
         .catch(() => null)
         .then(data => {
             const jours = ((data && data.days) || []).map(d => ({ date: d.date, games: (d.games || []).map(g => ({
-                id: g.id, state: g.gameState || g.state, period: g.period, clock: g.clock,
+                id: g.id, state: g.gameState || g.state, period: g.period, clock: g.clock, startTimeUTC: g.startTimeUTC,
                 away: g.awayTeam ? g.awayTeam.abbrev : g.away && g.away.abbrev,
                 home: g.homeTeam ? g.homeTeam.abbrev : g.home && g.home.abbrev })) }));
             h2hHoraireCotes = { jour, at: Date.now(), jours: jours.length ? jours : null, promesse: null };
@@ -3367,7 +3553,8 @@ function h2hDuelRepliHTML(m, poolName) {
         const cle = m[`team${n}`];
         const nom = getDisplayName(cle, (equipes[cle] && equipes[cle].members) || []);
         const logo = getTeamLogoHTML((equipes[cle] || {}).teams, 24) || '';
-        return { nom, logo, pts: Number(m[`team${n}Points`]) || 0 };
+        const proj = m.team1Proj != null && m.team2Proj != null;
+        return { nom, logo, pts: Number(m[proj ? `team${n}Proj` : `team${n}Points`]) || 0 };
     };
     const a = ligne(1), b = ligne(2);
     return `
@@ -3403,8 +3590,8 @@ function allumerOngletH2H(tab) {
 
 /**
  * Les onglets d'un pool H2H : « Mon équipe » (la fiche de mon équipe),
- * « Classement » (avec ses raccourcis Classement, Historique et Records) et
- * « Duels ».
+ * « Duels », « Classement » (avec ses raccourcis Classement, Historique et
+ * Records) et « Agents libres » (classementLibres.js).
  * Tout se change sur place : la fiche et le classement sont deux vues de la
  * même page.
  */
@@ -3431,6 +3618,8 @@ function switchH2HTab(tab) {
 
     // Show/hide sections
     document.getElementById('h2hMatchupsView').style.display = (tab === 'matchups') ? 'block' : 'none';
+    const vueLibres = document.getElementById('h2hLibresView');
+    if (vueLibres) vueLibres.style.display = (tab === 'libres') ? 'block' : 'none';
     document.getElementById('standingsSkeleton').style.display = 'none';
     document.getElementById('standingsList').style.display = (tab === 'standings') ? 'block' : 'none';
     document.getElementById('h2hScheduleView').style.display = (tab === 'calendrier') ? 'block' : 'none';
@@ -3453,6 +3642,7 @@ function switchH2HTab(tab) {
         h2hDuelsCharges = poolName;
         loadH2HCurrentWeek(poolName);
     }
+    if (tab === 'libres' && typeof renderAgentsLibres === 'function') renderAgentsLibres(poolName);
     if (tab === 'calendrier') renderH2HSchedule(poolName);
     if (tab === 'history') renderH2HHistory(poolName);
     if (tab === 'records') renderHallOfFame(poolName);
@@ -3502,7 +3692,6 @@ async function renderH2HMatchupsForPeriod(poolName) {
             if (!res.ok) throw new Error('Failed');
             data = await res.json();
             if (perime()) return;
-            (data.matchups || []).forEach(m => { m.parJour = true; });
             weekHeader.innerHTML = h2hEnteteSemaineHTML(poolName, data.weekNumber || data.currentWeek, data);
             if (bande) bande.innerHTML = h2hBandeJoursHTML(data);
         } else if (h2hSemaineVue) {
@@ -3548,10 +3737,15 @@ async function renderH2HMatchupsForPeriod(poolName) {
         const ws = data.weekStatus || 'ongoing';
         h2hCotesSemaine = !h2hSemaineVue && ['ongoing', 'upcoming'].includes(ws) && data.weekEnd
             ? { debut: String(data.weekStart || '').slice(0, 10), fin: String(data.weekEnd).slice(0, 10) } : null;
+        // Avant le début de la période : l'estimation de chaque joueur à la
+        // place de ses zéros (andy, 2026-12-21).
+        const estime = await h2hAjouterProjections(data, poolName);
+        if (perime()) return;
+        const estimeDe = m => (estime.matchups || [])[data.matchups.indexOf(m)] || m;
         // Pas de « Faits saillants » au-dessus du duel (andy, 2026-12-21).
         fini();
-        matchupsList.innerHTML = buildMatchupCardHTML(premier, poolName, true)
-            + (autres.length ? `<h3 class="fa-autres-titre">Autres duels</h3>${autres.map(m => h2hDuelRepliHTML(m, poolName)).join('')}` : '');
+        matchupsList.innerHTML = buildMatchupCardHTML(estimeDe(premier), poolName, true)
+            + (autres.length ? `<h3 class="fa-autres-titre">Autres duels</h3>${autres.map(m => h2hDuelRepliHTML(estimeDe(m), poolName)).join('')}` : '');
         if (h2hCotesSemaine) remplirChancesDuels(poolName);
 
     } catch (err) {

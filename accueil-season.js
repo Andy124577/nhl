@@ -1360,10 +1360,12 @@ function fzsSoirEquipe(nom) {
 
 /* ---- Chances de gagner ----
    Refaites à chaque redessin : un but, un match qui avance, une blessure
-   annoncée les font bouger. Le calcul vit dans lib/duelAccueil.js ; ici, on
-   rassemble ses entrées : le rythme de chaque joueur (stats de saison), ses
-   matchs restants d'ici la fin de la semaine (horaire LNH), sa blessure
-   (injuries.js, chargé seulement pour un pool tête-à-tête). */
+   annoncée les font bouger. Le calcul vit dans lib/duelAccueil.js (le même
+   que l'estimation des Duels) ; ici, on rassemble ses entrées : la ligne du
+   relevé de chaque joueur (vraie moyenne de FPts, forme), les matchs restants
+   de son club d'ici la fin de la semaine (horaire LNH, adversaires), sa
+   blessure (injuries.js, chargé seulement pour un pool tête-à-tête) et, pour
+   un gardien, sa part des départs. */
 const FZS_VS_HORAIRE_MS = 30 * 60 * 1000;
 function fzsHoraireVersus() {
     return window.FZMemo ? FZMemo.donnee(`fzs:vs:horaire:${todayISO()}`, FZS_VS_HORAIRE_MS) : null;
@@ -1405,25 +1407,38 @@ function fzsChancesVersus(duel, mesPoints, sesPoints) {
     const fin = String(duel.fin || '').slice(0, 10);
     const debut = String(duel.debut || '').slice(0, 10);
     const direct = new Map((((typeof calTonight !== 'undefined' && calTonight) || {}).games || []).map(g => [g.id, g]));
-    // Matchs restants par club, d'ici la fin de la semaine du duel.
-    const restants = {};
-    horaire.forEach(jour => {
-        if (jour.date < auj || (fin && jour.date > fin) || (debut && jour.date < debut)) return;
-        jour.games.forEach(g => {
-            const vivant = direct.get(g.id);
-            const part = jour.date === auj ? D.partRestante(vivant ? { ...vivant, state: vivant.state } : g) : 1;
-            [g.away, g.home].forEach(c => { if (c) restants[c] = (restants[c] || 0) + part; });
-        });
+    // Matchs restants de chaque club d'ici la fin de la semaine du duel (fin
+    // comprise), un match en cours pour ce qu'il en reste.
+    const lendemain = jour => { const d = new Date(`${jour}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+    const restants = D.matchsDesClubs(horaire, {
+        debut: debut && debut > auj ? debut : auj,
+        fin: fin ? lendemain(fin) : null,
+        aujourdhui: auj,
+        etatDe: g => { const vivant = direct.get(g.id); return vivant ? { ...vivant, state: vivant.state } : g; }
     });
     const clubs = new Map((((userData.teamsData && userData.teamsData.teams) || [])).map(t => [t.teamAbbrev, t]));
+    const blessureDe = (n, club) => (typeof getPlayerInjury === 'function' ? getPlayerInjury(n, club) : null);
+    // La part des départs de chaque gardien, par club : un blessé laisse les siens aux autres.
+    const parts = new Map();
+    const gardiens = new Map();
+    ((userData.statsData && userData.statsData.players) || []).forEach(l => {
+        if (String(l.position || '').toUpperCase() !== 'G' || !l.teamAbbrev) return;
+        if (!gardiens.has(l.teamAbbrev)) gardiens.set(l.teamAbbrev, []);
+        gardiens.get(l.teamAbbrev).push(l);
+    });
+    gardiens.forEach((lignes, club) => D.partsDesGardiens(lignes, (clubs.get(club) || {}).gamesPlayed,
+        l => D.disponibilite(blessureDe(l.playerName, club)) === 0).forEach((v, l) => parts.set(l.playerName, v)));
     const equipe = nom => {
         const td = (((window.FZPool && FZPool.data()) || {}).teams || {})[nom] || {};
         return [...(td.offensive || []), ...(td.defensive || []), ...(td.goalie || []), ...(td.rookie || [])].map(n => {
             const st = getPlayerStats(n);
             if (!st || !st.teamAbbrev) return { moyenne: 0, variance: 0, matchs: 0 };
-            const rythme = D.rythmeJoueur(st, (clubs.get(st.teamAbbrev) || {}).gamesPlayed);
-            const blessure = typeof getPlayerInjury === 'function' ? getPlayerInjury(n, st.teamAbbrev) : null;
-            return { ...rythme, matchs: (restants[st.teamAbbrev] || 0) * D.disponibilite(blessure) };
+            // Même estimation que les Duels (lib/duelAccueil.js estimerMatchs).
+            const e = D.estimerMatchs(st, restants[st.teamAbbrev] || [], {
+                clubs, matchsDuClub: (clubs.get(st.teamAbbrev) || {}).gamesPlayed,
+                blessure: blessureDe(n, st.teamAbbrev), gardien: parts.get(st.playerName) || null
+            });
+            return { moyenne: e.moyenne, variance: e.variance, matchs: e.matchs };
         });
     };
     return D.chancesVersus({ points: mesPoints, joueurs: equipe(duel.moi.nom) }, { points: sesPoints, joueurs: equipe(duel.adversaire.nom) });

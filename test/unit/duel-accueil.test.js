@@ -110,3 +110,104 @@ test('Match en cours : seul le temps qui reste compte', () => {
     const mi = partRestante({ state: 'LIVE', period: 2, clock: { timeRemaining: '10:00' } });
     assert.ok(Math.abs(mi - 0.5) < 0.01);
 });
+
+/* ---- Estimation des points (andy, 2026-12-21 ; doc « Estimation des points : audit et options ») ---- */
+
+const D = require('../../lib/duelAccueil.js');
+const proche = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg || ''} ${a} ≠ ${b}`);
+
+test('Vraie moyenne : FPts ÷ matchs du relevé, à peine tirée vers la position (4 matchs)', () => {
+    const r = D.rythmeJoueur({ position: 'C', gamesPlayed: 31, fpts: 96, fptsMatchs: 30 });
+    assert.equal(r.parMatch, 3.2, 'fptsMatchs fait foi, pas gamesPlayed');
+    proche(r.moyenne, (96 + 4 * 2.6) / 34);
+    assert.equal(D.moyenneReelle({ fpts: 10 }), null, 'sans fptsMatchs, pas de moyenne');
+    // Le tireur de l'audit : 3,4 à l'ancien calcul, 4,6 au vrai barème.
+    const tireur = D.rythmeJoueur({ position: 'L', gamesPlayed: 30, goals: 14, assists: 12, fpts: 138.5, fptsMatchs: 30 });
+    assert.ok(tireur.moyenne > 4.3);
+});
+
+test('Vraie moyenne d’un gardien : FPts par départ × sa part des départs du club', () => {
+    const r = D.rythmeJoueur({ position: 'G', gamesPlayed: 21, departs: 20, fpts: 110, fptsMatchs: 21 }, 30);
+    proche(r.parDepart, (110 + 4 * 4.5) / 24);
+    proche(r.part, 20 / 30);
+    proche(r.moyenne, r.part * r.parDepart);
+});
+
+test('Forme : 30 % des 10 derniers matchs, à partir de 5 matchs', () => {
+    const jours = [{ date: '2026-12-28', games: [{ away: 'MTL', home: 'TOR' }] }];
+    const matchs = D.matchsDesClubs(jours, { debut: '2026-12-28', fin: '2026-12-29' }).MTL;
+    const base = { position: 'C', fpts: 90, fptsMatchs: 30 };
+    const sans = D.estimerMatchs(base, matchs);
+    const chaud = D.estimerMatchs({ ...base, recents: { matchs: 10, fpts: 50 } }, matchs);
+    proche(chaud.proj, 0.7 * sans.proj + 0.3 * 5);
+    const peu = D.estimerMatchs({ ...base, recents: { matchs: 3, fpts: 30 } }, matchs);
+    proche(peu.proj, sans.proj, 'trop peu de matchs récents');
+});
+
+test('Adversaire : une passoire aide un patineur et nuit à son gardien, ±10 % au plus', () => {
+    const clubs = new Map();
+    ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].forEach(c => clubs.set(c, { goalsForPerGame: 3, goalsAgainstPerGame: 3 }));
+    clubs.set('PASSOIRE', { goalsForPerGame: 3, goalsAgainstPerGame: 3.6 });
+    clubs.set('MUR', { goalsForPerGame: 3, goalsAgainstPerGame: 2.2 });
+    clubs.set('CANON', { goalsForPerGame: 3.9, goalsAgainstPerGame: 3 });
+    const f = D.facteurAdversaire;
+    assert.ok(f('PASSOIRE', clubs, false) > 1);
+    assert.ok(f('MUR', clubs, false) < 1);
+    assert.equal(f('MUR', clubs, false), 0.9, 'plafonné à −10 %');
+    assert.ok(f('CANON', clubs, true) < 1, 'une grosse attaque nuit au gardien');
+    assert.equal(f('INCONNU', clubs, false), 1);
+    assert.equal(f('PASSOIRE', new Map(), false), 1, 'sans classement, pas d’effet');
+});
+
+test('Gardiens : part des départs, un blessé laisse les siens, le 2e soir va surtout au no 2', () => {
+    const no1 = { position: 'G', departs: 24, recents: { departs: 9 } };
+    const no2 = { position: 'G', departs: 6, recents: { departs: 1 } };
+    const parts = D.partsDesGardiens([no1, no2], 30);
+    proche(parts.get(no1).part, (24 / 30 + 9 / 10) / 2);
+    proche(parts.get(no2).part, (6 / 30 + 1 / 10) / 2);
+    proche(parts.get(no1).partDouble, parts.get(no1).part * 0.45);
+    proche(parts.get(no1).partDouble + parts.get(no2).partDouble, parts.get(no1).part + parts.get(no2).part, 'les départs du 2e soir se répartissent');
+    const sansNo1 = D.partsDesGardiens([no1, no2], 30, l => l === no1);
+    assert.equal(sansNo1.get(no1).part, 0);
+    assert.equal(sansNo1.get(no2).part, 0.95, 'le no 2 prend les départs du no 1 blessé');
+});
+
+test('Estimation : au jour le jour, moitié au 1er match seulement ; absent, rien ; un gardien selon le soir', () => {
+    const jours = [
+        { date: '2026-12-28', games: [{ away: 'MTL', home: 'TOR' }] },
+        { date: '2026-12-29', games: [{ away: 'BOS', home: 'MTL' }] },
+        { date: '2026-12-31', games: [{ away: 'MTL', home: 'OTT', state: 'PPD' }] }
+    ];
+    const matchs = D.matchsDesClubs(jours, { debut: '2026-12-28', fin: '2027-01-04' }).MTL;
+    assert.equal(matchs.length, 2, 'le match reporté ne compte pas');
+    const st = { position: 'C', fpts: 90, fptsMatchs: 30 };
+    const sain = D.estimerMatchs(st, matchs);
+    const incertain = D.estimerMatchs(st, matchs, { blessure: { status: 'Day-To-Day' } });
+    proche(incertain.proj, sain.proj * 0.75);
+    assert.equal(D.estimerMatchs(st, matchs, { blessure: { status: 'Out' } }).proj, 0);
+    assert.equal(sain.compte, 2);
+
+    const g = { position: 'G', departs: 20, fpts: 100, fptsMatchs: 20 };
+    const e = D.estimerMatchs(g, matchs, { gardien: { part: 0.8, partDouble: 0.3 } });
+    const parDepart = D.rythmeJoueur(g, 30).parDepart;
+    proche(e.proj, parDepart * (0.8 + 0.3), 'le 29 est le 2e soir d’un programme double');
+});
+
+test('Matchs du jour : seul ce qui reste d’un match en cours, rien d’un match fini ni d’hier', () => {
+    const jours = [
+        { date: '2026-12-20', games: [{ away: 'MTL', home: 'TOR' }] },
+        { date: '2026-12-21', games: [
+            { id: 1, away: 'MTL', home: 'BOS', state: 'LIVE', period: 2, clock: { timeRemaining: '10:00' } },
+            { id: 2, away: 'TOR', home: 'OTT', state: 'OFF' }
+        ] },
+        { date: '2026-12-22', games: [{ away: 'TOR', home: 'MTL' }] }
+    ];
+    const r = D.matchsDesClubs(jours, { debut: '2026-12-21', fin: '2026-12-28', aujourdhui: '2026-12-21' });
+    assert.deepEqual(r.MTL.map(m => m.date), ['2026-12-21', '2026-12-22']);
+    assert.ok(Math.abs(r.MTL[0].part - 0.5) < 0.01);
+    assert.equal(r.MTL[0].veille, true, 'MTL a joué la veille');
+    assert.deepEqual(r.TOR.map(m => m.date), ['2026-12-22'], 'le match fini de TOR ne compte plus');
+    const etatDe = g => (g.id === 1 ? { ...g, state: 'FINAL' } : g);
+    assert.deepEqual(D.matchsDesClubs(jours, { debut: '2026-12-21', fin: '2026-12-28', aujourdhui: '2026-12-21', etatDe }).MTL.map(m => m.date),
+        ['2026-12-22'], 'l’état du direct passe avant celui de l’horaire');
+});

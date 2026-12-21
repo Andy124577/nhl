@@ -299,3 +299,43 @@ describe('petits outils', () => {
         assert.equal(pointsApport(null, false), 0);
     });
 });
+
+describe('rythmeDuJournal : la moyenne de FPts du tête-à-tête (andy, 2026-12-21)', () => {
+    const OFF = new Map([[match.id, 'OFF']]);
+
+    test('patineur : barème complet — buts, passes, tirs, différentiel et bonus d’AN', () => {
+        // Bouchard : 3 B × 3 + 2 A × 2 + 6 tirs × 0,5 + (+2) × 0,5 + 1 point en AN × 0,5.
+        const { totaux } = R.totauxDuJournal(journaux[BOUCHARD], { depuis: '2026-09-29', etats: OFF });
+        assert.equal(totaux.fpts, 17.5);
+        assert.equal(totaux.fptsMatchs, 1);
+        assert.equal(totaux.tirs, 6);
+        assert.equal(totaux.glace, 25 * 60 + 41);
+        assert.deepEqual(totaux.recents, { matchs: 1, fpts: 17.5, glace: 25 * 60 + 41 });
+    });
+
+    test('gardien : ses arrêts sont ses tirs reçus moins ses buts accordés', () => {
+        // Lankinen : victoire 5 + 32 arrêts × 0,2 − 5 buts accordés.
+        const { totaux } = R.totauxDuJournal(journaux[LANKINEN], { depuis: '2026-09-29', etats: OFF, gardien: true });
+        assert.equal(totaux.fpts, 6.4);
+        assert.equal(totaux.departs, 1);
+        assert.deepEqual(totaux.recents, { matchs: 1, fpts: 6.4, departs: 1 });
+    });
+
+    test('la forme ne garde que les 10 matchs les plus récents, quel que soit l’ordre du journal', () => {
+        const base = journaux[BOUCHARD][0];
+        const journal = Array.from({ length: 12 }, (_, i) => ({
+            ...base, gameId: 1000 + i, gameDate: `2026-10-${String(i + 1).padStart(2, '0')}`,
+            goals: i < 2 ? 1 : 0, assists: 0, shots: 0, plusMinus: 0, powerPlayPoints: 0, toi: i < 2 ? '10:00' : '20:00'
+        })).reverse();
+        const r = R.rythmeDuJournal(journal, false);
+        assert.equal(r.fptsMatchs, 12);
+        assert.equal(r.fpts, 6);                  // les 2 buts des 2 premiers matchs
+        assert.equal(r.recents.matchs, 10);
+        assert.equal(r.recents.fpts, 0);          // les 10 derniers : aucun but
+        assert.equal(r.recents.glace, 20 * 60);
+    });
+
+    test('journal vide : zéro match, rien à diviser', () => {
+        assert.deepEqual(R.rythmeDuJournal([], false), { fpts: 0, fptsMatchs: 0, recents: { matchs: 0, fpts: 0, glace: null }, tirs: 0, glace: null });
+    });
+});

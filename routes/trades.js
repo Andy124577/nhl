@@ -27,6 +27,10 @@ const {
     teamHasPlayer, removeFromTeam, addToTeam, getPositionLabel, refusEchangeDuMois, noterEchangeConclu
 } = require('../lib/trades.js');
 const { checkIfDraftComplete } = require('../lib/draft.js');
+const dates = require('../lib/dates.js');
+const lineup = require('../lib/lineup.js');
+const agents = require('../lib/agentsLibres.js');
+const { cle } = require('../lib/choixAuto.js');
 
 /** Catégories échangeables. Un échange se fait toujours catégorie contre même catégorie. */
 const CATEGORIES = new Set(['offensive', 'defensive', 'goalie', 'rookie', 'team']);
@@ -40,7 +44,58 @@ const CATEGORIES = new Set(['offensive', 'defensive', 'goalie', 'rookie', 'team'
 const JOUEURS_MAX = 10;
 
 function monter(app, ctx) {
-    const { auth, store, db, diffusion, usePostgres, logger = console } = ctx;
+    const { auth, store, db, diffusion, usePostgres, logger = console,
+            matchsDuJour = null, statsJoueurs = null } = ctx;
+
+    /**
+     * Pour dater un échange du tête-à-tête : l'état des matchs du jour de
+     * chaque club et le club de chaque joueur, lus AVANT la transaction.
+     * `etats` null si la LNH ne répond pas : l'échange comptera demain.
+     */
+    async function lireContexteEchange() {
+        const aujourdhui = dates.journeeLocale();
+        const maintenant = Date.now();
+        const lire = (f, ...a) => (typeof f === 'function'
+            ? Promise.resolve().then(() => f(...a)).catch(() => null) : Promise.resolve(null));
+        const [matchs, releve] = await Promise.all([lire(matchsDuJour, aujourdhui), lire(statsJoueurs)]);
+        const index = new Map();
+        for (const l of (Array.isArray(releve) ? releve : [])) {
+            if (l && l.playerName && !index.has(cle(l.playerName))) index.set(cle(l.playerName), l);
+        }
+        return {
+            aujourdhui, maintenant,
+            etats: Array.isArray(matchs) ? agents.etatsDesClubs(matchs, maintenant) : null,
+            statsDe: nom => index.get(cle(nom)) || null
+        };
+    }
+
+    /**
+     * Un échange de joueurs, dans un pool tête-à-tête, est un changement
+     * d'alignement daté pour chaque équipe (lib/lineup.js) : sans lui, le
+     * joueur reçu jeudi apportait à sa nouvelle équipe ses points du lundi
+     * au mercredi, et l'ancienne les perdait. Il compte aujourd'hui si aucun
+     * joueur échangé n'a commencé à jouer aujourd'hui, demain sinon. Les
+     * clubs de la LNH ne comptent pas en tête-à-tête (services/scoring.js).
+     */
+    function noterEchangeDansAlignements(data, trade, contexte, par) {
+        if (data.poolMode !== 'head-to-head') return null;
+        const paires = trade.offering.map((item, i) => ({ donne: item, recu: trade.receiving[i] }))
+            .filter(p => p.donne && p.recu && lineup.CATEGORIES_BANC.includes(p.donne.type));
+        if (!paires.length) return null;
+        const date = agents.dateEffetEchange(data, [
+            ...paires.map(p => ({ nom: p.donne.name, equipe: trade.fromTeam })),
+            ...paires.map(p => ({ nom: p.recu.name, equipe: trade.toTeam }))
+        ], contexte);
+        for (const p of paires) {
+            lineup.noterChangement(data.teams[trade.fromTeam], {
+                date, entre: p.recu.name, sort: p.donne.name, categorie: p.donne.type, type: 'echange', par, maintenant: contexte.maintenant
+            });
+            lineup.noterChangement(data.teams[trade.toTeam], {
+                date, entre: p.donne.name, sort: p.recu.name, categorie: p.donne.type, type: 'echange', par, maintenant: contexte.maintenant
+            });
+        }
+        return date;
+    }
     const { ErreurMetier } = store;
 
     function repondreErreur(res, erreur, contexte) {
@@ -413,6 +468,7 @@ function monter(app, ctx) {
             exigerPostgres();
             const tradeId = Number(req.body?.tradeId);
             if (!Number.isInteger(tradeId)) return res.status(400).json({ message: "Identifiant d'échange invalide." });
+            const contexteEchange = await lireContexteEchange();
 
             const { valeur } = await store.transaction(async (tx) => {
                 const echange = await db.lockTradeInTx(tx.client, tradeId);
@@ -464,6 +520,9 @@ function monter(app, ctx) {
                     }
                 }
 
+                // La date se décide avant que les alignements ne changent : un
+                // changement en attente se lit dans les changements d'avant.
+                const dateEffet = noterEchangeDansAlignements(data, trade, contexteEchange, req.auth.username);
                 trade.offering.forEach(item => { removeFromTeam(equipeA, item); addToTeam(equipeB, item); });
                 trade.receiving.forEach(item => { removeFromTeam(equipeB, item); addToTeam(equipeA, item); });
                 noterEchangeConclu(data, { fromTeam: trade.fromTeam, toTeam: trade.toTeam });
@@ -472,7 +531,8 @@ function monter(app, ctx) {
                     ...trade,
                     status: 'accepted',
                     acceptedBy: req.auth.username,
-                    completedDate: new Date().toISOString()
+                    completedDate: new Date().toISOString(),
+                    ...(dateEffet ? { effectiveDate: dateEffet } : {})
                 };
                 await db.updateTradeInTx(tx.client, tradeId, 'completed', conclu);
 
@@ -534,7 +594,7 @@ function monter(app, ctx) {
                     subjectValue: tradeId
                 });
 
-                return { poolName: echange.poolName, annulees, impliques: [...impliques] };
+                return { poolName: echange.poolName, annulees, impliques: [...impliques], dateEffet };
             }, { scope: 'echange:accepter', userId: req.auth.userId,
                  operationId: req.body?.operationId, requete: { tradeId, par: req.auth.username } });
 
@@ -544,7 +604,9 @@ function monter(app, ctx) {
             diffusion.versPool(valeur.poolName, 'tradeListingsUpdated', { poolName: valeur.poolName });
 
             logger.log(`✅ Échange accepté (#${tradeId}) — ${valeur.annulees} proposition(s) concurrente(s) annulée(s)`);
-            res.json({ message: "Échange accepté.", cancelledConflictingTrades: valeur.annulees });
+            const effet = !valeur.dateEffet ? ''
+                : valeur.dateEffet === contexteEchange.aujourdhui ? " Il compte dès aujourd'hui." : ' Il compte à partir de demain.';
+            res.json({ message: `Échange accepté.${effet}`, cancelledConflictingTrades: valeur.annulees, effectiveDate: valeur.dateEffet || null });
         } catch (erreur) {
             repondreErreur(res, erreur, '/trade/accept');
         }

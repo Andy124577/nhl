@@ -24,7 +24,7 @@ function charger() {
     return chargerFonctions('classement.js', [
         'getDisplayName', 'escapeHtmlText', 'escapeAttr', 'fmtH2HPts',
         'h2hBornesSemaines', 'buildMatchupCardHTML',
-        'H2H_POSTES', 'nomCourtJoueur', 'photoJoueurHTML', 'h2hLigneStatsHTML', 'h2hCelluleJoueur', 'h2hRangeesFaceAFace', 'h2hDuelRepliHTML'
+        'H2H_POSTES', 'nomCourtJoueur', 'photoJoueurHTML', 'h2hCelluleJoueur', 'h2hPtsCelluleHTML', 'h2hMoyenneTexte', 'h2hRangeesFaceAFace', 'h2hDuelRepliHTML'
     ], {
         allPoolsData,
         getTeamLogoHTML: () => '',
@@ -41,22 +41,18 @@ function charger() {
 describe('carte de duel', () => {
     const duel = (extra) => ({ team1: 'Équipe 2', team2: '<b>Rouge</b>', team1Points: 55.1, team2Points: 54.8, ...extra });
 
-    test('chaque joueur montre sa fiche de la période sous ses points', () => {
+    test('chaque joueur : ses FPts seulement, et sa fiche au toucher', () => {
         const { buildMatchupCardHTML } = charger();
         const html = buildMatchupCardHTML(duel({
-            fige: true,
-            team1Players: [{ name: 'A', position: 'S', categorie: 'offensive', matchs: 3, goals: 2, assists: 1,
-                shots: 9, plusMinus: -1, powerPlayPoints: 1, shorthandedPoints: 0, gameWinningGoals: 0, fantasyPoints: 14 }],
-            team2Players: [{ name: 'G', position: 'G', categorie: 'goalie', matchs: 2, wins: 1, saves: 55,
-                goalsAgainst: 4, shutouts: 0, fantasyPoints: 12 }],
-            team1Top: [{ name: 'A', fantasyPoints: 14, matchs: 3 }]
+            team1Players: [{ name: 'Alex A', position: 'S', categorie: 'offensive', playerId: 8478402, matchs: 3, goals: 2, assists: 1, fantasyPoints: 14 }],
+            team2Players: [{ name: 'Gus G', position: 'G', categorie: 'goalie', matchs: 2, wins: 1, fantasyPoints: 12 }]
         }), 'Ligue', false);
 
-        assert.match(html, /14<small> FPts<\/small><\/span>\s*<span class="fa-statsl"><span class="fa-stat" title="Matchs joués"><b>3<\/b> PJ<\/span>.*<b>2<\/b> B.*<b>1<\/b> A/s);
-        assert.doesNotMatch(html, /> T<|PAN|\+\/−/, 'seulement l’essentiel : FPts, PJ, B, A');
-        assert.match(html, /<b>2<\/b> PJ.*<b>1<\/b> V/s);
-        assert.doesNotMatch(html, /ARR/);
-        assert.doesNotMatch(html, /Résultat final/, 'le détail relu remplace les 3 meilleurs');
+        assert.match(html, /14<small> FPts<\/small><\/span>\s*<\/div>/, 'rien sous les FPts');
+        assert.doesNotMatch(html, /fa-statsl|> PJ</, 'andy : plus de PJ, B, A');
+        assert.match(html, /data-fiche-nom="Alex A" data-fiche-id="8478402"/);
+        assert.match(html, /data-fiche-nom="Gus G" data-fiche-id=""\s*data-fiche-gardien/);
+        assert.match(html, /role="button" tabindex="0"/);
     });
 
     test('une semaine figée montre ses meilleurs pointeurs et le dit', () => {
@@ -126,4 +122,87 @@ test('les bornes de navigation suivent le calendrier du pool', () => {
     const { h2hBornesSemaines } = charger();
     assert.deepEqual({ ...h2hBornesSemaines('Ligue') }, { enCours: 4, total: 5 });
     assert.deepEqual({ ...h2hBornesSemaines('Inconnu') }, { enCours: 1, total: 1 });
+});
+
+describe('estimation avant le début de la période', () => {
+    const D = require('../../lib/duelAccueil.js');
+    const stats = {
+        'Nick Suzuki': { playerId: 1, teamAbbrev: 'MTL', position: 'C', gamesPlayed: 30, goals: 12, assists: 20 },
+        'Cale Makar': { playerId: 2, teamAbbrev: 'COL', position: 'D', gamesPlayed: 30, goals: 8, assists: 25 },
+        'Blessé Out': { playerId: 3, teamAbbrev: 'MTL', position: 'C', gamesPlayed: 30, goals: 10, assists: 10 }
+    };
+    function chargerEstimation(extra = {}) {
+        return chargerFonctions('classement.js', [
+            'h2hJourUTC', 'h2hJourPlus', 'h2hPeriodeAVenir', 'h2hProjectionJoueur'
+        ], {
+            window: { FZDuelAccueil: D },
+            getCurrentPlayerStats: nom => stats[nom] || null,
+            getPlayerInjury: nom => (nom === 'Blessé Out' ? { status: 'Out' } : null),
+            jourEstISO: () => '2026-12-21',
+            h2hPeriod: 'week',
+            ...extra
+        });
+    }
+    const jours = [
+        { date: '2026-12-28', games: [{ away: { abbrev: 'MTL' }, home: { abbrev: 'TOR' } }, { away: { abbrev: 'COL' }, home: { abbrev: 'DAL' }, state: 'PPD' }] },
+        { date: '2026-12-29', games: [{ awayTeam: { abbrev: 'BOS' }, homeTeam: { abbrev: 'MTL' } }] },
+        { date: '2027-01-04', games: [{ away: { abbrev: 'MTL' }, home: { abbrev: 'COL' } }] }
+    ];
+
+    test('une semaine à venir, ou un jour qui vient, se projette ; pas une période commencée', () => {
+        const semaine = chargerEstimation();
+        assert.deepEqual({ ...semaine.h2hPeriodeAVenir({ weekStart: '2026-12-28', weekEnd: '2027-01-04', weekStatus: 'upcoming', today: '2026-12-21' }) },
+            { debut: '2026-12-28', fin: '2027-01-04' });
+        assert.equal(semaine.h2hPeriodeAVenir({ weekStart: '2026-12-21', weekEnd: '2026-12-28', weekStatus: 'ongoing', today: '2026-12-21' }), null);
+        const jour = chargerEstimation({ h2hPeriod: 'today' });
+        assert.deepEqual({ ...jour.h2hPeriodeAVenir({ date: '2026-12-23', today: '2026-12-21' }) }, { debut: '2026-12-23', fin: '2026-12-24' });
+        assert.equal(jour.h2hPeriodeAVenir({ date: '2026-12-21', today: '2026-12-21' }), null, "aujourd'hui garde ses vrais points");
+    });
+
+    test('les matchs de chaque club se listent sur la période, sans les reportés', () => {
+        const parClub = D.matchsDesClubs(jours, { debut: '2026-12-28', fin: '2027-01-04' });
+        assert.deepEqual(Object.fromEntries(Object.entries(parClub).map(([c, l]) => [c, l.length])), { MTL: 2, TOR: 1, BOS: 1 });
+        assert.deepEqual(parClub.MTL.map(m => [m.date, m.adv, m.domicile, m.veille]),
+            [['2026-12-28', 'TOR', false, false], ['2026-12-29', 'BOS', true, true]], 'le 29 est le 2e soir d’un programme double');
+        assert.deepEqual(Object.keys(D.matchsDesClubs(jours, { debut: '2026-12-29', fin: '2026-12-30' })).sort(), ['BOS', 'MTL']);
+    });
+
+    test('estimation = son rythme sur chaque match de son club ; un blessé absent ne compte pas', () => {
+        const { h2hProjectionJoueur } = chargerEstimation();
+        const matchs = D.matchsDesClubs(jours, { debut: '2026-12-28', fin: '2027-01-04' });
+        const suzuki = h2hProjectionJoueur({ name: 'Nick Suzuki' }, matchs, new Map());
+        assert.equal(suzuki.matchsPrevus, 2);
+        assert.ok(Math.abs(suzuki.proj - 2 * D.rythmeJoueur(stats['Nick Suzuki']).moyenne) < 1e-9);
+        assert.equal(suzuki.parMatch, null, 'sans relevé de FPts, pas de moyenne affichée');
+        const makar = h2hProjectionJoueur({ name: 'Cale Makar' }, matchs, new Map());
+        assert.deepEqual([makar.proj, makar.matchsPrevus], [0, 0], 'son club ne joue pas');
+        assert.equal(h2hProjectionJoueur({ name: 'Blessé Out' }, matchs, new Map()).proj, 0);
+        const inconnu = h2hProjectionJoueur({ name: 'Inconnu', teamAbbrev: 'MTL' }, matchs, new Map());
+        assert.deepEqual([inconnu.proj, inconnu.matchsPrevus], [0, 2]);
+    });
+
+    test('avec le relevé de FPts : la vraie moyenne s’affiche et porte l’estimation', () => {
+        const { h2hProjectionJoueur } = chargerEstimation({
+            getCurrentPlayerStats: () => ({ playerId: 9, teamAbbrev: 'MTL', position: 'C', gamesPlayed: 30, fpts: 96, fptsMatchs: 30 })
+        });
+        const matchs = D.matchsDesClubs(jours, { debut: '2026-12-28', fin: '2027-01-04' });
+        const j = h2hProjectionJoueur({ name: 'Quelqu’un' }, matchs, new Map());
+        assert.equal(j.parMatch, 3.2);
+        // 3,2 par match, à peine tiré vers la moyenne des attaquants (4 matchs de poids).
+        assert.ok(Math.abs(j.proj - 2 * (30 * 3.2 + 4 * 2.6) / 34) < 1e-9);
+    });
+
+    test('la carte montre l’estimation à la place des zéros, et le total estimé', () => {
+        const { buildMatchupCardHTML } = charger();
+        const html = buildMatchupCardHTML({
+            team1: 'Équipe 2', team2: '<b>Rouge</b>', team1Points: 0, team2Points: 0, team1Proj: 61.2, team2Proj: 58.4,
+            team1Players: [{ name: 'Nick Suzuki', categorie: 'offensive', fantasyPoints: 0, proj: 8.44, matchsPrevus: 3, parMatch: 2.81 }],
+            team2Players: [{ name: 'Cale Makar', categorie: 'defensive', fantasyPoints: 0, proj: 0, matchsPrevus: 0 }]
+        }, 'Ligue', false);
+        assert.match(html, /8,4<small> proj\.<\/small><small class="fa-moy">2,8 \/ match<\/small>/);
+        assert.match(html, /–<small> aucun match<\/small>/);
+        assert.match(html, /class="fa-score is-proj">58,4</);
+        assert.match(html, /Estimation : /);
+        assert.doesNotMatch(html, /0<small> FPts/);
+    });
 });
