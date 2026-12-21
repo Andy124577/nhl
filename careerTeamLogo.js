@@ -59,6 +59,8 @@
 
         const logo = document.createElement('img');
         logo.className = 'career-team-logo';
+        logo.decoding = 'async';
+        logo.width = 30; logo.height = 28;
         logo.src = chemin;
         logo.alt = nom;
         logo.title = nom;          // le nom reste accessible au survol
@@ -81,8 +83,10 @@
         // changement de filtre : on observe plutôt que de s'accrocher à un
         // moment précis du rendu.
         new MutationObserver(normaliser).observe(conteneur, {
-            childList: true,
-            subtree: true
+            // Le tableau est remplacé d'un bloc : surveiller les enfants
+            // directs suffit. Avec subtree, chaque cellule retouchée
+            // relançait les trois observateurs du tableau.
+            childList: true
         });
         normaliser();
     });
