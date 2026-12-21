@@ -24,7 +24,7 @@ function charger() {
     return chargerFonctions('classement.js', [
         'getDisplayName', 'escapeHtmlText', 'escapeAttr', 'fmtH2HPts',
         'h2hBornesSemaines', 'buildMatchupCardHTML',
-        'H2H_POSTES', 'nomCourtJoueur', 'photoJoueurHTML', 'h2hCelluleJoueur', 'h2hRangeesFaceAFace', 'h2hDuelRepliHTML'
+        'H2H_POSTES', 'nomCourtJoueur', 'photoJoueurHTML', 'h2hCelluleJoueur', 'h2hPtsCelluleHTML', 'h2hRangeesFaceAFace', 'h2hDuelRepliHTML'
     ], {
         allPoolsData,
         getTeamLogoHTML: () => '',
@@ -122,4 +122,71 @@ test('les bornes de navigation suivent le calendrier du pool', () => {
     const { h2hBornesSemaines } = charger();
     assert.deepEqual({ ...h2hBornesSemaines('Ligue') }, { enCours: 4, total: 5 });
     assert.deepEqual({ ...h2hBornesSemaines('Inconnu') }, { enCours: 1, total: 1 });
+});
+
+describe('estimation avant le début de la période', () => {
+    const D = require('../../lib/duelAccueil.js');
+    const stats = {
+        'Nick Suzuki': { playerId: 1, teamAbbrev: 'MTL', position: 'C', gamesPlayed: 30, goals: 12, assists: 20 },
+        'Cale Makar': { playerId: 2, teamAbbrev: 'COL', position: 'D', gamesPlayed: 30, goals: 8, assists: 25 },
+        'Blessé Out': { playerId: 3, teamAbbrev: 'MTL', position: 'C', gamesPlayed: 30, goals: 10, assists: 10 }
+    };
+    function chargerEstimation(extra = {}) {
+        return chargerFonctions('classement.js', [
+            'h2hJourUTC', 'h2hJourPlus', 'h2hPeriodeAVenir', 'h2hMatchsParClub', 'h2hProjectionJoueur'
+        ], {
+            window: { FZDuelAccueil: D },
+            getCurrentPlayerStats: nom => stats[nom] || null,
+            getPlayerInjury: nom => (nom === 'Blessé Out' ? { status: 'Out' } : null),
+            jourEstISO: () => '2026-12-21',
+            h2hPeriod: 'week',
+            ...extra
+        });
+    }
+    const jours = [
+        { date: '2026-12-28', games: [{ away: { abbrev: 'MTL' }, home: { abbrev: 'TOR' } }, { away: { abbrev: 'COL' }, home: { abbrev: 'DAL' }, state: 'PPD' }] },
+        { date: '2026-12-29', games: [{ awayTeam: { abbrev: 'BOS' }, homeTeam: { abbrev: 'MTL' } }] },
+        { date: '2027-01-04', games: [{ away: { abbrev: 'MTL' }, home: { abbrev: 'COL' } }] }
+    ];
+
+    test('une semaine à venir, ou un jour qui vient, se projette ; pas une période commencée', () => {
+        const semaine = chargerEstimation();
+        assert.deepEqual({ ...semaine.h2hPeriodeAVenir({ weekStart: '2026-12-28', weekEnd: '2027-01-04', weekStatus: 'upcoming', today: '2026-12-21' }) },
+            { debut: '2026-12-28', fin: '2027-01-04' });
+        assert.equal(semaine.h2hPeriodeAVenir({ weekStart: '2026-12-21', weekEnd: '2026-12-28', weekStatus: 'ongoing', today: '2026-12-21' }), null);
+        const jour = chargerEstimation({ h2hPeriod: 'today' });
+        assert.deepEqual({ ...jour.h2hPeriodeAVenir({ date: '2026-12-23', today: '2026-12-21' }) }, { debut: '2026-12-23', fin: '2026-12-24' });
+        assert.equal(jour.h2hPeriodeAVenir({ date: '2026-12-21', today: '2026-12-21' }), null, "aujourd'hui garde ses vrais points");
+    });
+
+    test('les matchs de chaque club se comptent sur la période, sans les reportés', () => {
+        const { h2hMatchsParClub } = chargerEstimation();
+        assert.deepEqual({ ...h2hMatchsParClub(jours, '2026-12-28', '2027-01-04') }, { MTL: 2, TOR: 1, BOS: 1 });
+        assert.deepEqual({ ...h2hMatchsParClub(jours, '2026-12-29', '2026-12-30') }, { BOS: 1, MTL: 1 });
+    });
+
+    test('estimation = rythme de la saison × matchs du club ; un blessé absent ne compte pas', () => {
+        const { h2hProjectionJoueur } = chargerEstimation();
+        const matchs = { MTL: 2, COL: 0 };
+        const suzuki = h2hProjectionJoueur({ name: 'Nick Suzuki' }, matchs, new Map());
+        assert.equal(suzuki.matchsPrevus, 2);
+        assert.ok(Math.abs(suzuki.proj - 2 * D.rythmeJoueur(stats['Nick Suzuki']).moyenne) < 1e-9);
+        assert.deepEqual({ ...h2hProjectionJoueur({ name: 'Cale Makar' }, matchs, new Map()) }, { proj: 0, matchsPrevus: 0 }, 'son club ne joue pas');
+        assert.equal(h2hProjectionJoueur({ name: 'Blessé Out' }, matchs, new Map()).proj, 0);
+        assert.deepEqual({ ...h2hProjectionJoueur({ name: 'Inconnu', teamAbbrev: 'MTL' }, matchs, new Map()) }, { proj: 0, matchsPrevus: 2 });
+    });
+
+    test('la carte montre l’estimation à la place des zéros, et le total estimé', () => {
+        const { buildMatchupCardHTML } = charger();
+        const html = buildMatchupCardHTML({
+            team1: 'Équipe 2', team2: '<b>Rouge</b>', team1Points: 0, team2Points: 0, team1Proj: 61.2, team2Proj: 58.4,
+            team1Players: [{ name: 'Nick Suzuki', categorie: 'offensive', fantasyPoints: 0, proj: 8.44, matchsPrevus: 3 }],
+            team2Players: [{ name: 'Cale Makar', categorie: 'defensive', fantasyPoints: 0, proj: 0, matchsPrevus: 0 }]
+        }, 'Ligue', false);
+        assert.match(html, /8,4<small> proj\.<\/small>/);
+        assert.match(html, /–<small> aucun match<\/small>/);
+        assert.match(html, /class="fa-score is-proj">58,4</);
+        assert.match(html, /Estimation : /);
+        assert.doesNotMatch(html, /0<small> FPts/);
+    });
 });

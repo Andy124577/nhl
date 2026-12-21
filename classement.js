@@ -3002,8 +3002,9 @@ function h2hBandeJoursHTML(data) {
         const actif = iso === data.date;
         const futur = iso > auj;
         const long = d.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-        html += `<button type="button" class="h2h-jour${actif ? ' is-actif' : ''}${iso === auj ? ' is-auj' : ''}"
-            onclick="choisirJourH2H('${iso}')" aria-label="${escapeAttr(long)}"${actif ? ' aria-current="date"' : ''}${futur ? ' disabled' : ''}>
+        // Un jour à venir s'ouvre aussi : ses joueurs y ont leur estimation.
+        html += `<button type="button" class="h2h-jour${actif ? ' is-actif' : ''}${iso === auj ? ' is-auj' : ''}${futur ? ' is-futur' : ''}"
+            onclick="choisirJourH2H('${iso}')" aria-label="${escapeAttr(long)}"${actif ? ' aria-current="date"' : ''}>
             <span>${lettres[i]}</span><b>${d.getUTCDate()}</b></button>`;
     }
     // Pas sur aujourd'hui : un raccourci pour y revenir, qu'on voie qu'on
@@ -3116,9 +3117,23 @@ function h2hCelluleJoueur(j, cote, gagne) {
             <span class="fa-photo-w">${photoJoueurHTML(j.name, j.playerId, abrev, 'fa-photo')}${abrev ? `<img class="fa-badge" src="teams/${abrev}.png" alt="" onerror="this.remove()">` : ''}</span>
             <div class="fa-qui">
                 <span class="fa-nomj"><b title="${escapeAttr(j.name)}">${escapeHtmlText(nomCourtJoueur(j.name))}</b></span>
-                <span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>
+                ${h2hPtsCelluleHTML(j, gagne)}
             </div>
         </div>`;
+}
+
+/**
+ * Les FPts d'une moitié de rangée. Avant le début de la période, son
+ * estimation à la place du zéro (h2hAjouterProjections) : « 8,4 proj. », ou
+ * « aucun match » si son club ne joue pas.
+ */
+function h2hPtsCelluleHTML(j, gagne) {
+    if (j.proj == null) {
+        return `<span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>`;
+    }
+    if (!j.matchsPrevus) return '<span class="fa-pts is-proj is-repos">–<small> aucun match</small></span>';
+    const titre = `Estimation : ${j.matchsPrevus} match${j.matchsPrevus > 1 ? 's' : ''}`;
+    return `<span class="fa-pts is-proj${gagne ? ' is-devant' : ''}" title="${titre}">${fmtH2HPts(j.proj).replace('.', ',')}<small> proj.</small></span>`;
 }
 
 /**
@@ -3128,7 +3143,8 @@ function h2hCelluleJoueur(j, cote, gagne) {
  * pointeurs, sans leur poste : ils s'apparient par rang.
  */
 function h2hRangeesFaceAFace(gauche, droite, fige) {
-    const parPoints = liste => [...(liste || [])].sort((a, b) => (b.fantasyPoints || 0) - (a.fantasyPoints || 0));
+    const valeur = j => (j.proj != null ? j.proj : j.fantasyPoints) || 0;
+    const parPoints = liste => [...(liste || [])].sort((a, b) => valeur(b) - valeur(a));
     const groupes = fige
         ? [{ court: 'TOP', classe: 'eq', titre: 'Meilleurs pointeurs', g: parPoints(gauche), d: parPoints(droite) }]
         : H2H_POSTES.map(p => ({ ...p,
@@ -3146,7 +3162,7 @@ function h2hRangeesFaceAFace(gauche, droite, fige) {
         html += `<div class="fa-groupe is-${gr.classe}" role="heading" aria-level="4">${gr.titre}</div>`;
         for (let i = 0; i < n; i++) {
             const l = gr.g[i], r = gr.d[i];
-            const pl = l ? l.fantasyPoints || 0 : -1, pr = r ? r.fantasyPoints || 0 : -1;
+            const pl = l ? valeur(l) : -1, pr = r ? valeur(r) : -1;
             html += `
             <div class="fa-rangee">
                 ${h2hCelluleJoueur(l, 'g', pl > pr)}
@@ -3192,9 +3208,13 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
     const estMienne = cle => ((equipes[cle] && equipes[cle].members) || []).includes(moi);
     const inverse = estMienne(m.team2) && !estMienne(m.team1);
     const fige = !m.team1Players && !m.team2Players && !!(m.team1Top || m.team2Top);
+    // Avant le début de la période, le pointage est l'estimation de l'équipe
+    // (h2hAjouterProjections), en italique comme celle des joueurs ; la barre
+    // la suit et la phrase dessous commence par « Estimation ».
+    const projete = m.team1Proj != null && m.team2Proj != null;
     const cote = n => ({
         cle: m[`team${n}`],
-        points: Number(m[`team${n}Points`]) || 0,
+        points: projete ? Number(m[`team${n}Proj`]) || 0 : Number(m[`team${n}Points`]) || 0,
         joueurs: fige ? m[`team${n}Top`] : m[`team${n}Players`]
     });
     const [g, d] = inverse ? [cote(2), cote(1)] : [cote(1), cote(2)];
@@ -3211,7 +3231,7 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
             <div class="fa-equipe fa-${sens}">
                 <span class="fa-logo">${logo}</span>
                 <span class="fa-txt">
-                    <span class="fa-scorel"><span class="fa-score${devant ? ' is-devant' : ''}">${fmtH2HPts(e.points).replace('.', ',')}</span>${bilan}</span>
+                    <span class="fa-scorel"><span class="fa-score${devant ? ' is-devant' : ''}${projete ? ' is-proj' : ''}">${fmtH2HPts(e.points).replace('.', ',')}</span>${bilan}</span>
                     <span class="fa-ligne"><span class="fa-nom" title="${escapeAttr(nom)}">${escapeHtmlText(nom)}</span>${estMienne(e.cle) ? '<span class="hf-toi">Toi</span>' : ''}</span>
                 </span>
             </div>`;
@@ -3222,12 +3242,15 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
     const ecart = Math.round(Math.abs(g.points - d.points) * 10) / 10;
     const meneur = g.points === d.points ? null : (g.points > d.points ? g : d);
     const nomDe = e => getDisplayName(e.cle, (equipes[e.cle] && equipes[e.cle].members) || []);
-    const phrase = !meneur ? 'Égalité'
+    const phrase = projete
+        ? (!meneur ? 'Estimation : égalité'
+            : `Estimation : ${escapeHtmlText(meneur === g && estMienne(g.cle) ? 'tu mènes' : nomDe(meneur) + ' mène')} par ${fmtH2HPts(ecart).replace('.', ',')}`)
+        : !meneur ? 'Égalité'
         : `${escapeHtmlText(meneur === g && estMienne(g.cle) ? 'Tu mènes' : nomDe(meneur) + ' mène')} par ${fmtH2HPts(ecart).replace('.', ',')}`;
 
     // Les chances de gagner (remplirChancesDuels) se posent sous la barre une
     // fois l'horaire de la semaine lu ; d'ici là, la phrase de l'avance.
-    const cotes = !fige && h2hCotesSemaine
+    const cotes = !fige && !projete && h2hCotesSemaine
         ? { g: g.cle, d: d.cle, gp: g.points, dp: d.points, mien: estMienne(g.cle) } : null;
     const rangees = h2hRangeesFaceAFace(g.joueurs, d.joueurs, fige);
     return `
@@ -3250,6 +3273,105 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
             </div>
             ${fige && rangees ? '<div class="h2h-no-players">Résultat final : les 3 meilleurs pointeurs de chaque équipe.</div>' : ''}
         </section>`;
+}
+
+// ==================== ESTIMATION AVANT LE DÉBUT (DUELS) ====================
+// Avant qu'une période commence (une semaine à venir, un jour qui vient), les
+// joueurs n'avaient que des zéros. Chacun reçoit plutôt son estimation : son
+// rythme de la saison (FZDuelAccueil.rythmeJoueur, le même que les chances
+// de gagner) × les matchs de son club pendant la période, un blessé absent
+// ne comptant pas, un joueur au jour le jour à moitié (andy, 2026-12-21).
+
+/** Horaire LNH de sept jours à partir d'un jour, gardé pour la visite. */
+const h2hHorairesPeriode = new Map();
+function horaireAPartirDe(jour) {
+    if (!h2hHorairesPeriode.has(jour)) {
+        h2hHorairesPeriode.set(jour, fetch(`${BASE_URL}/schedule/${jour}`)
+            .then(r => (r.ok ? r.json() : null))
+            .catch(() => null)
+            .then(data => {
+                const jours = (data && data.days) || [];
+                if (!jours.length) h2hHorairesPeriode.delete(jour);
+                return jours.length ? jours : null;
+            }));
+    }
+    return h2hHorairesPeriode.get(jour);
+}
+
+/** `YYYY-MM-DD` + n jours. */
+function h2hJourPlus(iso, n) {
+    const d = h2hJourUTC(iso);
+    if (!d) return null;
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+}
+
+/** La période affichée si elle n'a pas encore commencé, `{ debut, fin }` (fin exclue) ; null sinon. */
+function h2hPeriodeAVenir(data) {
+    if (!data) return null;
+    const auj = data.today || jourEstISO();
+    if (h2hPeriod === 'today') {
+        const jour = data.date ? String(data.date).slice(0, 10) : null;
+        return jour && jour > auj ? { debut: jour, fin: h2hJourPlus(jour, 1) } : null;
+    }
+    const debut = String(data.weekStart || '').slice(0, 10);
+    const fin = String(data.weekEnd || '').slice(0, 10);
+    if (!debut || !fin) return null;
+    return (data.weekStatus === 'upcoming' || debut > auj) ? { debut, fin } : null;
+}
+
+/** Matchs de chaque club pendant `[debut, fin)`, d'après l'horaire. */
+function h2hMatchsParClub(jours, debut, fin) {
+    const matchs = {};
+    (jours || []).forEach(jour => {
+        if (jour.date < debut || jour.date >= fin) return;
+        (jour.games || []).forEach(g => {
+            if (['PPD', 'CNCL'].includes(g.state || g.gameState)) return;
+            [g.away, g.home, g.awayTeam, g.homeTeam].forEach(c => {
+                const code = c && c.abbrev;
+                if (code) matchs[code] = (matchs[code] || 0) + 1;
+            });
+        });
+    });
+    return matchs;
+}
+
+/** L'estimation d'un joueur sur la période : `{ proj, matchsPrevus }`. */
+function h2hProjectionJoueur(j, matchs, clubs) {
+    const D = window.FZDuelAccueil;
+    let st = null;
+    try { st = getCurrentPlayerStats(j.name, j.playerId); } catch (_) { st = null; }
+    const club = String((st && st.teamAbbrev) || j.teamAbbrev || '').split(',').pop().trim();
+    const n = (club && matchs[club]) || 0;
+    if (!st || !n) return { proj: 0, matchsPrevus: n };
+    const rythme = D.rythmeJoueur(st, (clubs.get(club) || {}).gamesPlayed);
+    const blessure = typeof getPlayerInjury === 'function' ? getPlayerInjury(j.name, club) : null;
+    return { proj: n * rythme.moyenne * D.disponibilite(blessure), matchsPrevus: n };
+}
+
+/**
+ * Les duels avec l'estimation de chaque joueur (`proj`, `matchsPrevus`) et
+ * de chaque équipe (`team1Proj`, `team2Proj`) si la période n'a pas
+ * commencé ; les duels tels quels sinon, ou si l'horaire manque.
+ */
+async function h2hAjouterProjections(data, poolName) {
+    const periode = h2hPeriodeAVenir(data);
+    if (!periode || !periode.fin || !window.FZDuelAccueil || !Array.isArray(data.matchups)) return data;
+    const jours = await horaireAPartirDe(periode.debut);
+    if (!jours || currentPoolName !== poolName) return data;
+    const matchs = h2hMatchsParClub(jours, periode.debut, periode.fin);
+    const clubs = new Map(((currentTeams && currentTeams.teams) || []).filter(t => t.teamAbbrev).map(t => [t.teamAbbrev, t]));
+    const matchups = data.matchups.map(m => {
+        const copie = { ...m };
+        [1, 2].forEach(n => {
+            const joueurs = m[`team${n}Players`];
+            if (!Array.isArray(joueurs)) return;
+            copie[`team${n}Players`] = joueurs.map(j => ({ ...j, ...h2hProjectionJoueur(j, matchs, clubs) }));
+            copie[`team${n}Proj`] = copie[`team${n}Players`].reduce((t, j) => t + (j.proj || 0), 0);
+        });
+        return copie;
+    });
+    return { ...data, matchups, projection: periode };
 }
 
 // ==================== CHANCES DE GAGNER (DUELS) ====================
@@ -3374,7 +3496,8 @@ function h2hDuelRepliHTML(m, poolName) {
         const cle = m[`team${n}`];
         const nom = getDisplayName(cle, (equipes[cle] && equipes[cle].members) || []);
         const logo = getTeamLogoHTML((equipes[cle] || {}).teams, 24) || '';
-        return { nom, logo, pts: Number(m[`team${n}Points`]) || 0 };
+        const proj = m.team1Proj != null && m.team2Proj != null;
+        return { nom, logo, pts: Number(m[proj ? `team${n}Proj` : `team${n}Points`]) || 0 };
     };
     const a = ligne(1), b = ligne(2);
     return `
@@ -3554,10 +3677,15 @@ async function renderH2HMatchupsForPeriod(poolName) {
         const ws = data.weekStatus || 'ongoing';
         h2hCotesSemaine = !h2hSemaineVue && ['ongoing', 'upcoming'].includes(ws) && data.weekEnd
             ? { debut: String(data.weekStart || '').slice(0, 10), fin: String(data.weekEnd).slice(0, 10) } : null;
+        // Avant le début de la période : l'estimation de chaque joueur à la
+        // place de ses zéros (andy, 2026-12-21).
+        const estime = await h2hAjouterProjections(data, poolName);
+        if (perime()) return;
+        const estimeDe = m => (estime.matchups || [])[data.matchups.indexOf(m)] || m;
         // Pas de « Faits saillants » au-dessus du duel (andy, 2026-12-21).
         fini();
-        matchupsList.innerHTML = buildMatchupCardHTML(premier, poolName, true)
-            + (autres.length ? `<h3 class="fa-autres-titre">Autres duels</h3>${autres.map(m => h2hDuelRepliHTML(m, poolName)).join('')}` : '');
+        matchupsList.innerHTML = buildMatchupCardHTML(estimeDe(premier), poolName, true)
+            + (autres.length ? `<h3 class="fa-autres-titre">Autres duels</h3>${autres.map(m => h2hDuelRepliHTML(estimeDe(m), poolName)).join('')}` : '');
         if (h2hCotesSemaine) remplirChancesDuels(poolName);
 
     } catch (err) {

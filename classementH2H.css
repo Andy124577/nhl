@@ -413,6 +413,10 @@ body.fz-classement .fa-pts {
 body.fz-classement .fa-pts small { font-size: 11px; font-weight: 500; color: var(--s-mute); }
 body.fz-classement .fa-pts.is-devant { font-weight: 700; color: var(--s-ink); }
 body.fz-classement .fa-j.is-vide .fa-pts { color: var(--s-dim); }
+/* Avant le début de la période : l'estimation, en plus discret qu'un vrai point. */
+body.fz-classement .fa-pts.is-proj { font-style: italic; }
+body.fz-classement .fa-pts.is-repos { color: var(--s-dim); font-style: normal; }
+body.fz-classement .fa-score.is-proj { font-style: italic; }
 /* Un joueur se touche : sa fiche s'ouvre. */
 body.fz-classement .fa-j.is-cliquable { cursor: pointer; }
 @media (hover: hover) { body.fz-classement .fa-j.is-cliquable:hover { background: var(--s-raise); } }
@@ -599,6 +603,8 @@ body.fz-classement .h2h-jour.is-actif.is-auj::after { background: currentColor; 
 body.fz-classement .h2h-jour.is-actif span,
 body.fz-classement .h2h-jour.is-actif b { color: inherit; }
 body.fz-classement .h2h-jour:disabled { opacity: .35; cursor: default; }
+/* Un jour à venir s'ouvre sur ses estimations : un peu en retrait. */
+body.fz-classement .h2h-jour.is-futur:not(.is-actif) b { color: var(--s-ink2); font-weight: 600; }
 body.fz-classement .h2h-statut::before { content: "·"; margin: 0 5px; color: var(--s-mute); }
 body.fz-classement .h2h-statut { font-weight: 600; }
 body.fz-classement .h2h-statut.status-ongoing { color: var(--s-red-ink); }
