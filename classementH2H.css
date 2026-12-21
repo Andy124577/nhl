@@ -360,6 +360,21 @@ body.fz-classement .fz-photo img {
     object-fit: cover;
 }
 body.fz-classement .fa-photo-vide { flex: none; width: 36px; height: 36px; }
+/* Le logo du club en pastille, au coin bas de la photo : à gauche à gauche, en miroir à droite. */
+body.fz-classement .fa-photo-w { position: relative; flex: none; display: block; }
+body.fz-classement .fa-badge {
+    position: absolute;
+    bottom: -3px;
+    left: -5px;
+    width: 18px;
+    height: 18px;
+    padding: 2px;
+    border-radius: 50%;
+    background: var(--s-card, #1C201F);
+    box-shadow: 0 0 0 1px var(--s-line);
+    object-fit: contain;
+}
+body.fz-classement .fa-d .fa-badge { left: auto; right: -5px; }
 body.fz-classement .fa-qui { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; }
 body.fz-classement .fa-nomj { display: flex; align-items: center; min-width: 0; }
 body.fz-classement .fa-d .fa-nomj { justify-content: flex-end; }

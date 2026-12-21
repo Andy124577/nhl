@@ -3094,7 +3094,8 @@ function h2hLigneStatsHTML(j) {
 }
 
 /**
- * Une moitié de rangée du face-à-face : la photo (sur la couleur du club),
+ * Une moitié de rangée du face-à-face : la photo (sur la couleur du club,
+ * son logo dans le coin bas, côté extérieur),
  * et empilés à côté le nom, les FPts de la période, puis PJ, B et A. Le côté droit
  * est en miroir (photo au bord).
  */
@@ -3106,7 +3107,7 @@ function h2hCelluleJoueur(j, cote, gagne, sansStats = false) {
     if (!/^[A-Z]{2,3}$/.test(abrev || '')) abrev = null;
     return `
         <div class="fa-j fa-${cote}">
-            ${photoJoueurHTML(j.name, j.playerId, abrev, 'fa-photo')}
+            <span class="fa-photo-w">${photoJoueurHTML(j.name, j.playerId, abrev, 'fa-photo')}${abrev ? `<img class="fa-badge" src="teams/${abrev}.png" alt="" onerror="this.remove()">` : ''}</span>
             <div class="fa-qui">
                 <span class="fa-nomj"><b title="${escapeAttr(j.name)}">${escapeHtmlText(nomCourtJoueur(j.name))}</b></span>
                 <span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>
