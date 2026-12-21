@@ -362,3 +362,9 @@ html[data-theme="light"] #careerStatsModal #careerStatsTable tr.current-season t
 html[data-theme="light"] #careerStatsModal #careerStatsTable tr.career-totals-row { background:var(--bg-gray-light); }
 html[data-theme="light"] #careerStatsModal #careerStatsTable .career-totals-row td { border-top-color:var(--team-surface); }
 html[data-theme="light"] #careerStatsModal .filter-group-career select:hover:not(:disabled) { border-color:var(--team-surface); }
+/* Tuiles du pool : un toucher ouvre la liste complète (page Joueurs). */
+#careerStatsModal [data-liste] { cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .12s ease, background-color .12s ease; }
+#careerStatsModal .cmh-season-tile[data-liste]:hover { background-color:#ffffff1c; }
+#careerStatsModal [data-liste]:active { transform:scale(.97); }
+#careerStatsModal [data-liste]:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+#careerStatsModal .cmh-career-sum > [data-liste] { border-radius:8px; }

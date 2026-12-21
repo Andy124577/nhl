@@ -129,6 +129,7 @@ function nombreStat(valeur) {
  * lib/scoring.js plutôt que recopiée ici.
  */
 function valeurDeTri(ligne, nom, playerId, cle, estGardien) {
+    if (TRIS_POOL[cle]) return triPoolPossible() ? valeurTriPool(playerId || getCurrentPlayerStats(nom)?.playerId, cle) : 0;
     const source = !modeProjection() && statsCourantesPretes()
         ? getCurrentPlayerStats(nom, playerId)
         : ligne;
@@ -176,7 +177,7 @@ async function fetchPlayerData() {
         } catch (t) {
             console.warn("⚠️ Could not load current team standings, using cached data:", t)
         }
-        libellerModesSaison(), updateTable()
+        lireFiltreDeLAdresse(), libellerModesSaison(), updateTable()
     } catch (t) {
         console.error("Failed to fetch player data:", t), hideSkeletonLoader()
     }
@@ -289,7 +290,7 @@ function sourcesDuTableau() {
 
 /** Les gardiens que la recherche et les filtres laissent, triés comme leur onglet. */
 function gardiensTrouves(recherche, gardiens) {
-    const e = cleDeTri(GOALIE_COLUMNS);
+    const e = cleDeTri(colonnesGardiens());
     return gardiens.filter(g => estLibre(g.goalieFullName) && estDuClub(g)
         && correspondRecherche(recherche, g.goalieFullName, () => clubJoueur(g)))
         .sort((t, a) => comparerParStat(
@@ -341,7 +342,7 @@ function updateTable() {
     statsAutres = null;
     if ("teams" === t) return void populateTeamTable(clubsTrouves(a, sources.clubs).filter(c => estLibre(c.teamFullName)));
     if ("goalies" === t) return void populateGoalieTable(gardiensTrouves(a, sources.gardiens));
-    const e = cleDeTri(SKATER_COLUMNS);
+    const e = cleDeTri(colonnesPatineurs());
     let n;
     if ("offensive" === t) n = patineurs.filter(j => ["C", "R", "L"].includes(j.positionCode));
     else if ("defensive" === t) n = patineurs.filter(j => "D" === j.positionCode);
@@ -455,6 +456,136 @@ const GOALIE_COLUMNS = [
     { label: 'BL', sort: 'shutouts', title: 'Blanchissages', w: '7%' },
     { label: 'PTS', sort: 'points', title: 'Points', cls: 'points-column', w: '9%' }
 ];
+
+/* ==================== FPTS PAR MATCH ET % DÉTENU ====================
+ *
+ * La fiche du joueur mène ici (andy, 2026-12-21) : ses tuiles « rang »,
+ * « FPts par match » et « Détenu » ouvrent la liste de son poste (ou des
+ * recrues), les meilleurs en haut — stats.html?filtre=offensive&tri=fptsMoy.
+ * Deux tris de plus, chacun avec sa colonne, qui n'apparaît que quand il est
+ * choisi. Mêmes règles que la fiche (lib/detention.js) : la vraie moyenne du
+ * relevé de minuit, classée seulement à partir du seuil de matchs du poste
+ * (les autres descendent en bas, « — ») ; le % mêle le compte des pools du
+ * site et le modèle selon le rang.
+ */
+const TRIS_POOL = {
+    fptsMoy: { label: 'FPts/m', title: 'FPts par match (classé à partir du quart des matchs du plus actif du poste)' },
+    detenu: { label: '%DÉT', title: 'Pourcentage des pools qui l’ont (ajusté selon son rang)' }
+};
+let poolTriDe = null, poolTriFpts = null, poolTriPct = null, poolTriResume;
+
+function triPoolPossible() {
+    return !!window.FZDetention && !modeProjection() && statsCourantesPretes()
+        && (currentStats.players || []).some(p => FZDetention.moyenneFpts(p) != null);
+}
+
+/** Les moyennes classées du relevé, par id : la moyenne, ou null sous le seuil. */
+function moyennesClassees() {
+    if (poolTriDe !== currentStats) { poolTriDe = currentStats; poolTriFpts = null; poolTriPct = null; }
+    if (!poolTriFpts) {
+        const D = FZDetention, joueurs = currentStats.players || [];
+        const avecMoy = joueurs.filter(p => D.moyenneFpts(p) != null);
+        const seuils = {};
+        for (const g of ['F', 'D', 'G']) seuils[g] = D.seuilDe(avecMoy.filter(p => D.groupeDe(p.position) === g));
+        // Sous « Recrues », le seuil des recrues patineurs, comme la fiche.
+        const seuilRecrues = D.seuilDe(avecMoy.filter(p => p.isRookie === true && D.groupeDe(p.position) !== 'G'));
+        const classer = seuil => new Map(joueurs.map(p => {
+            const moy = D.moyenneFpts(p);
+            return [String(p.playerId), moy != null && Number(p.fptsMatchs) >= seuil(p) ? moy : null];
+        }));
+        poolTriFpts = {
+            poste: classer(p => seuils[D.groupeDe(p.position)]),
+            recrues: classer(() => seuilRecrues)
+        };
+    }
+    return "rookies" === statsFilter ? poolTriFpts.recrues : poolTriFpts.poste;
+}
+
+/** Les % détenus, une fois le compte des pools lu (/players/detention). */
+function pourcentagesClasses() {
+    moyennesClassees();
+    if (poolTriResume === undefined) {
+        poolTriResume = null;
+        fetch(`${BASE_URL}/players/detention`).then(r => r.ok ? r.json() : null).catch(() => null).then(resume => {
+            poolTriResume = resume || { pools: 0, formats: [], detenus: {} };
+            poolTriPct = null;
+            if ("detenu" === statsSort) updateTable();
+        });
+    }
+    if (!poolTriResume) return null;
+    if (!poolTriPct) poolTriPct = FZDetention.pourcentagesDetenus(currentStats.players || [], poolTriResume);
+    return poolTriPct;
+}
+
+/** La valeur d'un tri du pool : -1 sous le seuil ou sans relevé, pour finir en bas. */
+function valeurTriPool(playerId, cle) {
+    const id = String(playerId);
+    if ("fptsMoy" === cle) { const v = moyennesClassees().get(id); return v == null ? -1 : v; }
+    // À égalité de % (souvent 100 en haut), la meilleure moyenne d'abord :
+    // un centième de la moyenne, qui ne change jamais le % entier.
+    const pct = pourcentagesClasses();
+    if (!pct || !pct.has(id)) return -1;
+    const moy = FZDetention.moyenneFpts(getCurrentPlayerStats("", playerId) || {});
+    return pct.get(id) + Math.min(0.99, Math.max(0, moy || 0) / 100);
+}
+
+/** La cellule de la colonne du tri du pool. */
+function celluleTriPool(playerId) {
+    if (!TRIS_POOL[statsSort] || !triPoolPossible()) return "";
+    const v = valeurTriPool(playerId, statsSort);
+    const texte = v < 0 ? "—" : "fptsMoy" === statsSort ? (Math.round(v * 10) / 10).toFixed(1).replace(".", ",") : `${Math.floor(v)}`;
+    return `<td class="points-column">${texte}</td>`;
+}
+
+/**
+ * Les colonnes, avec celle du tri du pool quand il est choisi : ajoutée au
+ * bout chez les patineurs ; chez les gardiens, qui ont déjà neuf colonnes,
+ * elle prend la place de PTS.
+ */
+function avecTriPool(columns, largeurJoueur, remplacer) {
+    const extra = TRIS_POOL[statsSort];
+    if (!extra || !triPoolPossible()) return columns;
+    const colonne = { label: extra.label, sort: statsSort, title: extra.title, cls: 'points-column', w: '14%' };
+    const autres = columns.map(c => "player-col" === c.cls ? { ...c, w: largeurJoueur }
+        : "points-column" === c.cls ? (remplacer ? colonne : { ...c, cls: undefined }) : c);
+    return remplacer ? autres : autres.concat(colonne);
+}
+function colonnesPatineurs() { return avecTriPool(SKATER_COLUMNS, '38%', false); }
+function colonnesGardiens() { return avecTriPool(GOALIE_COLUMNS, '33%', true); }
+
+/**
+ * Ouvre la liste demandée : un filtre de position et un tri. La fiche du
+ * joueur l'appelle sur cette page ; ailleurs, elle charge stats.html avec
+ * les mêmes paramètres.
+ */
+function appliquerFiltreEtTri(filtre, tri) {
+    if (filtre && document.querySelector(`#playerFilter .st-chip[data-filter="${filtre}"]`)) choisirFiltre(filtre);
+    if (tri && (TRIS_POOL[tri] || [...SKATER_COLUMNS, ...GOALIE_COLUMNS].some(c => c.sort === tri))) statsSort = tri;
+    // Les tris du pool parlent de la saison réelle.
+    const select = document.getElementById("seasonMode");
+    if (TRIS_POOL[tri] && "projection" === statsMode && select) {
+        select.value = statsMode = "stats";
+        select.dispatchEvent(new Event("change"));
+    }
+    viderRecherche();
+    statsClub = "";
+    if ("function" == typeof switchStatsTab) switchStatsTab("tous");
+    updateTable();
+}
+window.fzStatsAppliquer = appliquerFiltreEtTri;
+
+/** stats.html?filtre=…&tri=… (la fiche du joueur, ouverte d'une autre page). */
+function lireFiltreDeLAdresse() {
+    const params = new URLSearchParams(window.location.search);
+    const filtre = params.get("filtre"), tri = params.get("tri");
+    if (!filtre && !tri) return;
+    if (filtre && document.querySelector(`#playerFilter .st-chip[data-filter="${filtre}"]`)) choisirFiltre(filtre);
+    if (tri && (TRIS_POOL[tri] || [...SKATER_COLUMNS, ...GOALIE_COLUMNS].some(c => c.sort === tri))) statsSort = tri;
+    params.delete("filtre");
+    params.delete("tri");
+    const reste = params.toString();
+    history.replaceState(null, "", `${window.location.pathname}${reste ? `?${reste}` : ""}`);
+}
 
 /**
  * Construit <colgroup> + <thead>.
@@ -614,12 +745,13 @@ async function populatePlayerTable(t) {
     await fetchImageData();
     const e = document.getElementById("playerTable");
     const visible = t.slice(0, statsVisibleCount);
-    const sortKey = cleDeTri(SKATER_COLUMNS);
+    const colonnes = colonnesPatineurs();
+    const sortKey = cleDeTri(colonnes);
 
     if (!total) {
         const recherche = document.getElementById("searchInput").value.trim();
-        e.innerHTML = buildTableHead(colonnesDuMode(SKATER_COLUMNS), sortKey, 0)
-            + buildEmptyState(SKATER_COLUMNS.length, 'Aucun joueur trouvé',
+        e.innerHTML = buildTableHead(colonnesDuMode(colonnes), sortKey, 0)
+            + buildEmptyState(colonnes.length, 'Aucun joueur trouvé',
                 recherche ? 'Vérifiez l\'orthographe, ou cherchez le sigle d\'un club (MTL).' : '');
         renderStatsPagination(0);
         return;
@@ -627,13 +759,13 @@ async function populatePlayerTable(t) {
 
     if (!t.length) {
         // Seulement des gardiens ou des clubs : pas d'en-tête de patineurs vide.
-        e.innerHTML = colgroupDe(SKATER_COLUMNS);
+        e.innerHTML = colgroupDe(colonnes);
         ajouterSections(e, autres, true);
         renderStatsPagination(0);
         return;
     }
 
-    e.innerHTML = buildTableHead(colonnesDuMode(SKATER_COLUMNS), sortKey, t.length);
+    e.innerHTML = buildTableHead(colonnesDuMode(colonnes), sortKey, t.length);
     const tbody = document.createElement("tbody");
     e.appendChild(tbody);
     visible.forEach((t, index) => {
@@ -659,7 +791,7 @@ async function populatePlayerTable(t) {
             p = n?.position || t.positionCode || "N/A",
             y = document.createElement("tr");
         if (t.playerId) y.dataset.pid = String(t.playerId);
-        y.innerHTML = `\n            <td class="rank-col">${index + 1}</td>\n            <td class="player-col"><div class="player-cell">${g}<div class="player-ident"><span class="player-name">${nomJoueurHTML(a)}${injBadge(a, o)}${watchBadge(a, o)}</span>${metaJoueur(o, p, pastillesJoueur(a, estRecrue(t)) + serieStatsHTML(t.playerId, src === n))}</div></div></td>\n            <td>${c}</td>\n            <td>${u}</td>\n            <td>${m}</td>\n            <td class="points-column">${h}</td>\n        `;
+        y.innerHTML = `\n            <td class="rank-col">${index + 1}</td>\n            <td class="player-col"><div class="player-cell">${g}<div class="player-ident"><span class="player-name">${nomJoueurHTML(a)}${injBadge(a, o)}${watchBadge(a, o)}</span>${metaJoueur(o, p, pastillesJoueur(a, estRecrue(t)) + serieStatsHTML(t.playerId, src === n))}</div></div></td>\n            <td>${c}</td>\n            <td>${u}</td>\n            <td>${m}</td>\n            <td${celluleTriPool(t.playerId) ? '' : ' class="points-column"'}>${h}</td>\n            ${celluleTriPool(t.playerId)}\n        `;
         // Une fiche de la trousse sans identifiant LNH n'a pas de fiche à ouvrir.
         t.playerId && makeRowInteractive(y, () => showCareerStats(t.playerId, t.skaterFullName, !1),
             `Voir la fiche de ${a}`);
@@ -846,13 +978,14 @@ function clearStatsPagination() {
 function populateGoalieTable(t) {
     annoncerRendu(t.length, "gardiens");
     const e = document.getElementById("playerTable");
-    const sortKey = cleDeTri(GOALIE_COLUMNS);
+    const colonnes = colonnesGardiens();
+    const sortKey = cleDeTri(colonnes);
     if (!t.length) {
-        e.innerHTML = buildTableHead(colonnesDuMode(GOALIE_COLUMNS), sortKey, 0)
-            + buildEmptyState(GOALIE_COLUMNS.length, 'Aucun gardien trouvé');
+        e.innerHTML = buildTableHead(colonnesDuMode(colonnes), sortKey, 0)
+            + buildEmptyState(colonnes.length, 'Aucun gardien trouvé');
         return;
     }
-    e.innerHTML = buildTableHead(colonnesDuMode(GOALIE_COLUMNS), sortKey, t.length);
+    e.innerHTML = buildTableHead(colonnesDuMode(colonnes), sortKey, t.length);
     const tbody = document.createElement("tbody");
     e.appendChild(tbody);
     t.forEach((t, index) => {
@@ -865,7 +998,7 @@ function populateGoalieTable(t) {
         c = o > 0 && nombreStat(srcG && srcG.savePct) > 0 ? nombreStat(srcG.savePct) : null, u = nombreStat(srcG && srcG.shutouts),
         m = valeurDeTri(t, t.goalieFullName, t.playerId, "points", !0);
         const g = document.createElement("tr");
-        g.innerHTML = `\n            <td class="rank-col">${index + 1}</td>\n            <td class="player-col">${identite}</td>\n            <td>${o}</td>\n            <td>${r}</td>\n            <td>${d}</td>\n            <td>${i}</td>\n            <td>${c != null ? c.toFixed(3) : "—"}</td>\n            <td>${u}</td>\n            <td class="points-column">${m}</td>\n        `;
+        g.innerHTML = `\n            <td class="rank-col">${index + 1}</td>\n            <td class="player-col">${identite}</td>\n            <td>${o}</td>\n            <td>${r}</td>\n            <td>${d}</td>\n            <td>${i}</td>\n            <td>${c != null ? c.toFixed(3) : "—"}</td>\n            <td>${u}</td>\n            ${celluleTriPool(t.playerId) || `<td class="points-column">${m}</td>`}\n        `;
         rendreGardienActivable(g, t);
         tbody.appendChild(g)
     });
