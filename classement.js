@@ -2980,7 +2980,8 @@ function choisirJourH2H(jour) {
 
 /**
  * La bande des sept jours de la semaine affichée (lundi → dimanche) ; le
- * jour vu est allumé, les jours à venir sont grisés.
+ * jour vu est allumé, aujourd'hui est marqué d'un point, les jours à venir
+ * sont grisés.
  */
 function h2hBandeJoursHTML(data) {
     const debut = h2hJourUTC(data.weekStart);
@@ -2999,7 +3000,20 @@ function h2hBandeJoursHTML(data) {
             onclick="choisirJourH2H('${iso}')" aria-label="${escapeAttr(long)}"${actif ? ' aria-current="date"' : ''}${futur ? ' disabled' : ''}>
             <span>${lettres[i]}</span><b>${d.getUTCDate()}</b></button>`;
     }
+    // Pas sur aujourd'hui : un raccourci pour y revenir, qu'on voie qu'on
+    // regarde un autre jour (andy).
+    if (data.date !== auj) {
+        html += `<button type="button" class="h2h-jour-retour" onclick="revenirAujourdhuiH2H()">Revenir à aujourd'hui ›</button>`;
+    }
     return html;
+}
+
+/** « Revenir à aujourd'hui » : la semaine en cours, le jour d'aujourd'hui. */
+function revenirAujourdhuiH2H() {
+    if (!currentPoolName) return;
+    h2hSemaineVue = null;
+    h2hJourVu = null;
+    renderH2HMatchupsForPeriod(currentPoolName);
 }
 
 /** Semaine en cours du pool, et nombre de semaines au calendrier. */
