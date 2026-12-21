@@ -107,6 +107,13 @@
 #careerStatsModal .cmh-career-head .cm-seg-btn { min-height:28px; padding:4px 12px; font-size:12px; }
 #careerStatsModal .cmh-career-sum { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); padding:8px 0; border-radius:12px; background:#ffffff12; }
 #careerStatsModal .cmh-career-sum.is-four { grid-template-columns:repeat(4,minmax(0,1fr)); }
+/* Au pool : FPts par match, rang au poste, % détenu (lib/detention.js). */
+#careerStatsModal .cmh-career-sum.is-three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#careerStatsModal .cmh-career-sum strong small { margin-left:1px; font-size:.62em; font-weight:700; }
+#careerStatsModal .cmh-pool { display:flex; flex-direction:column; gap:6px; min-width:0; }
+#careerStatsModal .cmh-pool[hidden] { display:none; }
+#careerStatsModal .cmh-pool .fz-bone.cm-sk-num { margin:3px 0; }
+#careerStatsModal .cmh-pool-note { margin:0; color:var(--text-gray); font:500 11px/1.35 'Saira','Segoe UI',sans-serif; text-align:center; }
 #careerStatsModal .cmh-career-sum > div { display:flex; flex-direction:column; align-items:center; gap:1px; min-width:0; padding:0 4px; text-align:center; }
 #careerStatsModal .cmh-career-sum > div + div { border-left:1px solid var(--border-light); }
 #careerStatsModal .cmh-career-sum strong { color:var(--text-main); font:800 22px/1.1 'Saira Condensed','Arial Narrow',sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }

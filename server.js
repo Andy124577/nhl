@@ -32,6 +32,9 @@ const gardeLNH = require("./lib/gardeLNH.js");
 const { getStatsRefreshStatus } = require("./lib/statsCache.js");
 const joueursRepeches = require("./lib/joueursRepeches.js");
 const choixAuto = require("./lib/choixAuto.js");
+// Le « % détenu » de la fiche du joueur : le compte des pools (/players/detention).
+const detention = require("./lib/detention.js");
+const { checkIfDraftComplete } = require("./lib/draft.js");
 const { currentSeasonId, currentSeasonString, getSeasonWindow, seasonHasStarted,
     seasonPhase, statsSeasonId, statsSeasonString, cachedStatsSeasonString,
     getStatsSeason } = require("./lib/season.js");
@@ -4181,6 +4184,34 @@ app.get('/nhl-injuries', async (req, res) => {
     } catch (error) {
         console.error('❌ Error fetching NHL injuries:', error.message);
         res.json({ lastUpdated: null, total: 0, counts: {}, injuries: [] });
+    }
+});
+
+/**
+ * Combien de pools ont chaque joueur, pour le « % détenu » de la fiche
+ * (lib/detention.js) : les pools au repêchage terminé de la saison, leurs
+ * formats, et pour chaque joueur le nombre de pools qui l'ont. Aucun nom de
+ * pool ni d'équipe ne sort. Gardé dix minutes : un choix ou un échange ne
+ * déplace ce pourcentage que de quelques points.
+ */
+const DETENTION_MS = 10 * 60 * 1000;
+let detentionMemo = null;
+app.get('/players/detention', async (req, res) => {
+    try {
+        if (!detentionMemo || Date.now() - detentionMemo.le > DETENTION_MS) {
+            const [pools, stats, saison] = await Promise.all([
+                poolStore.lireDonneesBrutes(), loadCurrentStats(), getStatsSeason()
+            ]);
+            const resume = detention.resumerPools(pools, stats.players || [], {
+                saison: saison && saison.seasonId, complet: checkIfDraftComplete, cle: choixAuto.cle
+            });
+            detentionMemo = { valeur: { ...resume, maj: new Date().toISOString() }, le: Date.now() };
+        }
+        res.set('Cache-Control', 'private, max-age=600');
+        res.json(detentionMemo.valeur);
+    } catch (error) {
+        console.error('❌ /players/detention :', error.message);
+        res.status(500).json({ message: 'Comptes des pools indisponibles' });
     }
 });
 
