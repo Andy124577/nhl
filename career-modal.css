@@ -1,71 +1,93 @@
 /* Shared player profile. Team tokens come from careerModal.js / teamColors.js;
-   neutrals are index.css tokens (Apple gray ladder). */
+   neutrals are couleurs.css tokens through index.css (--card, --text-main…).
+   Haut de la fiche : design « I · Logo gravé » choisi par andy (2026-12-21). */
 #careerStatsModal { display:none; position:fixed; inset:0; z-index:10000; padding:42px 24px; overflow:auto; background:#000000d1; backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); color:var(--text-main); font:16px/1.3 'Saira','Segoe UI',sans-serif; color-scheme:dark; }
 #careerStatsModal *, #careerStatsModal *::before, #careerStatsModal *::after { box-sizing:border-box; }
 #careerStatsModal [hidden] { display:none !important; }
-#careerStatsModal .career-modal { --team-primary:#3a414d; --team-secondary:#171a20; --team-surface:#3a414d; --team-edge:#8995a8; --team-trim:#8995a8; --team-rgb:58,65,77; --team-secondary-rgb:23,26,32; --team-logo:none; position:relative; display:flex; flex-direction:column; width:100%; max-width:1380px; max-height:calc(100dvh - 84px); margin:0 auto; padding:0; overflow:hidden; border:1px solid var(--border-light); border-radius:19px; background:var(--bg); color:var(--text-main); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:0 30px 90px #000b,0 0 0 1px #ffffff04; animation:careerEnter .2s ease-out; }
-#careerStatsModal .cmh-name-banner { isolation:isolate; position:relative; display:flex; flex:0 0 auto; align-items:center; gap:22px; min-height:96px; margin:0; padding:8px 20px 8px 28px; overflow:hidden; border-radius:18px 18px 0 0; border-top:1px solid var(--team-edge); border-bottom:3px solid var(--team-trim); background:linear-gradient(100deg,#ffffff09,transparent 45%,#0005),var(--team-surface); color:#f5f5f7; }
-/* Upper-right motif: an oversized cropped crest beneath translucent diagonal
-   panels and a fine woven texture, matching the portrait's layered artwork. */
-#careerStatsModal .cmh-name-banner::before { content:''; position:absolute; z-index:-2; inset:-105px 55px -115px auto; width:325px; background:var(--team-logo) center/contain no-repeat; opacity:.18; transform:rotate(-13deg); filter:saturate(.85) contrast(1.15); }
-#careerStatsModal .cmh-name-banner::after { content:''; position:absolute; z-index:-1; inset:0; pointer-events:none; background:linear-gradient(132deg,transparent 71%,#0002 71% 76%,transparent 76%),linear-gradient(132deg,transparent 86%,rgba(var(--team-secondary-rgb),.16) 86%,transparent 96%),repeating-linear-gradient(24deg,#ffffff02 0 1px,transparent 1px 4px); box-shadow:inset 0 1px #ffffff17; }
-#careerStatsModal .cmh-banner-logo { width:124px; height:76px; transform:scale(1.25); object-fit:contain; filter:drop-shadow(0 3px 3px #0007); }
-#careerStatsModal .cmh-banner-copy { min-width:0; flex:1; }
-#careerStatsModal #careerBannerName { font:800 clamp(28px,3.6vw,52px)/1 'Saira Condensed','Arial Narrow',Impact,sans-serif; text-transform:uppercase; letter-spacing:.2px; overflow-wrap:anywhere; text-shadow:0 2px 3px #0004; }
-#careerStatsModal .cmh-team-caption { margin-top:6px; color:#f5f5f7; font-size:13px; font-weight:700; letter-spacing:.4em; text-transform:uppercase; }
-#careerStatsModal .close-modal { position:relative; inset:auto; display:grid; place-items:center; flex:0 0 48px; width:48px; height:48px; margin:0; padding:0 0 4px; border:1.5px solid var(--team-edge); border-radius:50%; background:#00000099; color:#fff; font:500 34px/1 'Saira',sans-serif; cursor:pointer; }
-#careerStatsModal .close-modal:hover { background:#000000e0; transform:none; box-shadow:none; }
+#careerStatsModal .cmh-sr { position:absolute; width:1px; height:1px; margin:-1px; padding:0; border:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+#careerStatsModal .career-modal { --team-primary:#3a414d; --team-secondary:#171a20; --team-surface:#3a414d; --team-edge:#8995a8; --team-trim:#8995a8; --team-rgb:58,65,77; --team-secondary-rgb:23,26,32; position:relative; display:flex; flex-direction:column; width:100%; max-width:1120px; max-height:calc(100dvh - 84px); margin:0 auto; padding:0; overflow:hidden; border:1px solid var(--border-light); border-radius:19px; background:var(--card); color:var(--text-main); backdrop-filter:none; -webkit-backdrop-filter:none; box-shadow:0 30px 90px #000b,0 0 0 1px #ffffff04; animation:careerEnter .2s ease-out; }
+/* Le bandeau défile avec la fiche ; la croix reste en place, au-dessus. */
+#careerStatsModal .cmh-scroll { position:relative; flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-color:var(--border-gray) transparent; }
+#careerStatsModal .close-modal { position:absolute; inset:12px 20px auto auto; z-index:5; display:grid; place-items:center; width:40px; height:40px; margin:0; padding:0 0 3px; border:0; border-radius:50%; background:#00000070; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); color:#fff; font:400 28px/1 'Saira',sans-serif; box-shadow:none; transform:none; transition:background .15s ease; cursor:pointer; }
+#careerStatsModal .close-modal:hover { background:#000000a6; color:#fff; border:0; transform:none; box-shadow:none; }
 #careerStatsModal button:focus-visible, #careerStatsModal select:focus-visible, #careerStatsModal [tabindex]:focus-visible { outline:2px solid var(--team-edge); outline-offset:3px; }
-#careerStatsModal .career-profile-body { position:relative; min-height:0; padding:18px 26px 24px; overflow-y:auto; scrollbar-color:var(--border-gray) var(--bg); background:linear-gradient(132deg,transparent 0 54%,#ffffff02 54% 62%,transparent 62%),repeating-linear-gradient(126deg,#ffffff01 0 1px,transparent 1px 5px),var(--bg); }
-#careerStatsModal .career-modal-header { display:grid; grid-template-columns:minmax(210px,290px) minmax(0,1fr) minmax(230px,296px); grid-template-rows:minmax(150px,auto) auto auto; gap:10px 28px; margin:0; padding:0; background:none; border:0; backdrop-filter:none; -webkit-backdrop-filter:none; }
-#careerStatsModal .cmh-portrait { position:relative; isolation:isolate; grid-column:1; grid-row:1/3; align-self:stretch; min-height:272px; margin:0; overflow:hidden; border:2px solid var(--team-edge); border-radius:21px; background:#000000; box-shadow:0 8px 20px #0006,inset 0 0 30px #000; }
-#careerStatsModal .cmh-portrait-art { position:absolute; z-index:-2; inset:0; overflow:hidden; background:radial-gradient(ellipse at 20% 25%,rgba(var(--team-rgb),.66),transparent 68%),#000000; }
-#careerStatsModal .cmh-portrait-art::before { content:''; position:absolute; inset:12% 24% -2% -25%; background:var(--team-logo) center/contain no-repeat; opacity:.3; transform:rotate(-15deg) scale(1.12); filter:saturate(.7); }
-#careerStatsModal .cmh-portrait-art::after { content:''; position:absolute; inset:0; background:linear-gradient(145deg,transparent 18%,rgba(var(--team-rgb),.2) 18% 27%,transparent 27% 39%,rgba(var(--team-secondary-rgb),.15) 39% 41%,transparent 41%),linear-gradient(100deg,transparent 50%,#00000099),radial-gradient(circle,rgba(var(--team-rgb),.16) .75px,transparent 1px) 0 0/4px 4px; box-shadow:inset 0 0 24px #0009,inset 0 1px 15px rgba(var(--team-rgb),.35); }
-#careerStatsModal .cmh-portrait-number { position:absolute; top:30%; right:5%; z-index:-1; color:transparent; -webkit-text-stroke:1px var(--team-edge); opacity:.65; font:700 98px/1 'Saira Condensed',Impact,sans-serif; }
-#careerStatsModal .player-headshot-container { position:absolute; inset:4% -3% 24px; width:auto; height:auto; margin:0; border:0; border-radius:0; background:none; box-shadow:none; overflow:hidden; }
-#careerStatsModal .player-headshot-container img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center bottom; transform:scale(1.23); transform-origin:center bottom; filter:drop-shadow(0 6px 9px #0008); }
-#careerStatsModal .no-photo { display:grid; place-items:center; height:100%; color:#a1a1a655; }
-#careerStatsModal .no-photo svg { width:58%; height:70%; }
+#careerStatsModal .close-modal:focus-visible { outline-color:#fff; outline-offset:2px; }
+
+/* ─── Bandeau : couleur du club (tons de tonsDuBandeau), grand logo creusé à
+   droite (filtre #cmhGrave) et vrai logo posé dessus, nom en haut à gauche,
+   photo posée sur le trait. Foncé dans les deux thèmes. */
+#careerStatsModal .cmh-hero { --hero-t0:#0E1117; --hero-em2:#262C36; --hero-em:#454E5C; --hero-trait:#FFFFFF; --hero-trait-clair:#454E5C; --fz-bone:rgba(255,255,255,.1); --fz-bone-shine:rgba(255,255,255,.2);
+  position:relative; isolation:isolate; flex:none; height:262px; margin:0; overflow:hidden; color:#fff; border-bottom:3px solid var(--hero-trait);
+  background:radial-gradient(70% 120% at 80% 50%,var(--hero-em) 0%,var(--hero-em) 30%,#0000 75%),linear-gradient(100deg,var(--hero-t0) 8%,var(--hero-em2) 55%,var(--hero-em) 100%); }
+#careerStatsModal .cmh-hero::after { content:''; position:absolute; inset:0; z-index:0; pointer-events:none; background:linear-gradient(90deg,#0008,#0000 55%),linear-gradient(0deg,#0005,#0000 35%); }
+#careerStatsModal .cmh-defs { position:absolute; width:0; height:0; overflow:hidden; }
+#careerStatsModal .cmh-hero-art { position:absolute; inset:0; z-index:-1; overflow:hidden; }
+#careerStatsModal .cmh-hero-art > * { position:absolute; }
+#careerStatsModal .cmh-hero-sheen { inset:0; z-index:1; pointer-events:none; background:linear-gradient(112deg,#fff0 40%,#ffffff0a 40% 54%,#fff0 54%),linear-gradient(0deg,#00000040,#0000 30%),linear-gradient(180deg,#0000002e,#0000 25%); }
+/* content:normal : teamLogos.css remplace teams/EDM.png (et TBL, TOR, WSH)
+   par la variante blanche en thème sombre ; le logo creusé garde l'original. */
+#careerStatsModal .cmh-hero-grave { content:normal; width:300px; height:300px; left:72%; top:56%; margin:-150px 0 0 -150px; object-fit:contain; filter:url(#cmhGrave); }
+#careerStatsModal .cmh-hero-crest { z-index:2; width:92px; height:92px; left:72%; top:58%; margin:-46px 0 0 -46px; object-fit:contain; filter:drop-shadow(0 2px 1px #0008) drop-shadow(0 10px 14px #000b); }
+#careerStatsModal .cmh-hero-name { position:absolute; z-index:1; left:18px; top:18px; right:64px; text-shadow:0 2px 14px #000a; }
+#careerStatsModal .cmh-name { margin:0; color:#fff; font:inherit; }
+#careerStatsModal .cmh-first { display:block; font:500 17px/1.1 'Saira','Segoe UI',sans-serif; opacity:.92; }
+#careerStatsModal .cmh-first:empty { display:none; }
+#careerStatsModal .cmh-last { display:block; margin-top:2px; font:800 38px/1 'Saira Condensed','Arial Narrow',sans-serif; letter-spacing:0; text-wrap:balance; overflow-wrap:anywhere; }
+#careerStatsModal .cmh-name.is-long .cmh-last { font-size:32px; }
+#careerStatsModal .cmh-meta { display:flex; flex-wrap:wrap; align-items:center; gap:2px 7px; min-height:18px; margin-top:8px; color:#ffffffd6; font:500 13px/1.3 'Saira','Segoe UI',sans-serif; }
+#careerStatsModal .cmh-meta > span + span:not(.fz-serie)::before { content:''; display:inline-block; width:3px; height:3px; margin:0 7px 0 0; border-radius:50%; background:#fff9; vertical-align:middle; }
+#careerStatsModal .cmh-meta-logo { width:18px; height:18px; object-fit:contain; filter:drop-shadow(0 1px 1px #0006); }
+#careerStatsModal .cmh-flag { display:inline-flex; align-items:center; }
+#careerStatsModal .cmh-flag svg { display:block; width:20px; height:13px; border-radius:2px; box-shadow:0 0 0 .5px #ffffff40; }
+#careerStatsModal .cmh-flag.is-code { font-size:11px; font-weight:600; letter-spacing:.04em; }
+#careerStatsModal .cmh-meta .fz-serie { background:#E8B26A2e; color:#E8B26A; text-shadow:none; }
+#careerStatsModal .player-headshot-container { position:absolute; z-index:1; left:8px; bottom:0; display:block; width:158px; height:142px; margin:0; padding:0; overflow:visible; border:0; border-radius:0; background:none; box-shadow:none; }
+#careerStatsModal .player-headshot-container img { position:absolute; inset:0; width:100%; height:100%; max-width:none; margin:0; border:0; border-radius:0; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 6px 12px #0007); }
+#careerStatsModal .no-photo { display:grid; place-items:end center; width:100%; height:100%; color:#ffffff40; font-size:inherit; opacity:1; }
+#careerStatsModal .no-photo svg { width:70%; height:86%; }
 #careerStatsModal .player-headshot-container.has-photo .no-photo { visibility:hidden; }
-#careerStatsModal .cmh-portrait figcaption { position:absolute; bottom:0; inset-inline:0; display:flex; align-items:center; height:34px; border-top:1px solid #38383a; background:#000000ee; }
-#careerStatsModal .cmh-portrait figcaption b { align-self:stretch; display:grid; place-items:center; padding:0 12px; border-right:1px solid #38383a; color:var(--team-trim); font:700 26px/1 'Saira Condensed',sans-serif; }
-#careerStatsModal .cmh-portrait figcaption span { flex:1; padding:0 8px; overflow:hidden; text-align:center; color:#a1a1a6; font-size:9px; font-weight:600; letter-spacing:.32em; text-transform:uppercase; }
-#careerStatsModal .cmh-ident-text { grid-column:2; min-width:0; align-self:center; }
-#careerStatsModal .cmh-position, #careerStatsModal .cmh-mini-lbl { display:block; color:var(--text-gray); font-size:12px; line-height:1.3; font-weight:700; letter-spacing:.16em; text-transform:uppercase; }
-#careerStatsModal .cmh-position { margin-bottom:8px; white-space:pre-wrap; }
-#careerStatsModal .cmh-position .fz-serie { margin-left:10px; vertical-align:-4px; letter-spacing:0; white-space:nowrap; }
-#careerStatsModal #careerPlayerName { margin:0 0 10px; color:var(--text-main); font:800 clamp(38px,4.4vw,64px)/.98 'Saira Condensed','Arial Narrow',Impact,sans-serif; text-transform:uppercase; overflow-wrap:anywhere; letter-spacing:-.3px; }
-#careerStatsModal .cmh-team-badge { display:inline-block; max-width:100%; padding:6px 18px; border:1px solid var(--team-edge); border-radius:7px; background:var(--team-surface); box-shadow:inset 0 1px 8px #ffffff0d; color:#fff; font-size:13px; font-weight:700; letter-spacing:.34em; text-transform:uppercase; }
+#careerStatsModal .cm-sk-photo { position:absolute; inset:8px 0 0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:5%; }
+#careerStatsModal .cm-sk-head { width:34%; aspect-ratio:1; border-radius:50%; }
+#careerStatsModal .cm-sk-shoulders { width:72%; height:30%; border-radius:50% 50% 0 0 / 70% 70% 0 0; }
+
+/* ─── Sous le trait : saison en tuiles, à qui il appartient, actions, puis
+   les infos du joueur en petit. */
+#careerStatsModal .career-profile-body { position:relative; padding:16px 24px 24px; background:none; }
+#careerStatsModal .career-modal-header { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px 28px; margin:0; padding:0; background:none; border:0; }
+#careerStatsModal :is(.cmh-injury, .cmh-season-highlight, .cmh-facts) { grid-column:1/-1; }
+#careerStatsModal .cmh-mini-lbl { display:block; color:var(--text-gray); font:600 11px/1.3 'Saira','Segoe UI',sans-serif; letter-spacing:0; text-transform:none; }
+#careerStatsModal .cmh-section-title { margin:0; color:var(--text-main); font:700 22px/1.15 'Saira Condensed','Arial Narrow',sans-serif; letter-spacing:.01em; }
+#careerStatsModal .cmh-season-highlight { margin:0; padding:0; border:0; }
+#careerStatsModal .cmh-season-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; min-width:0; margin-bottom:8px; }
+#careerStatsModal .cmh-season-meta { color:var(--text-gray); font:500 12px/1.3 'Saira','Segoe UI',sans-serif; text-align:right; }
+#careerStatsModal .cmh-season-tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+#careerStatsModal .cmh-season-tile { display:flex; flex-direction:column; align-items:center; min-width:0; padding:12px 6px 10px; border-radius:14px; background:var(--card-white); text-align:center; }
+#careerStatsModal .cmh-season-val { color:var(--text-main); font:800 56px/.95 'Saira Condensed','Arial Narrow',sans-serif; font-variant-numeric:tabular-nums; }
+#careerStatsModal .cmh-season-tile .cmh-mini-lbl { max-width:100%; margin-top:4px; overflow-wrap:anywhere; }
+#careerStatsModal .cmh-season-rank { margin-top:6px; padding:1px 9px; border:1px solid var(--border-light); border-radius:999px; color:var(--text-gray); font:600 11px/1.4 'Saira','Segoe UI',sans-serif; white-space:nowrap; }
+#careerStatsModal .cmh-season-tile.is-main { background:var(--s-red-soft, rgba(229,55,43,.16)); }
+#careerStatsModal .cmh-season-tile.is-main :is(.cmh-season-val, .cmh-season-rank) { color:var(--s-red-ink, #FF8A80); }
+#careerStatsModal .cmh-season-tile.is-main .cmh-season-rank { border-color:currentColor; }
 /* À qui le joueur appartient dans le pool actif (renderOwner, careerModal.js). */
-#careerStatsModal .cmh-owner { display:flex; align-items:center; gap:10px; margin:14px 0 0; min-width:0; }
-#careerStatsModal .cmh-owner[hidden] { display:none; }
-#careerStatsModal .cmh-owner svg { flex:0 0 32px; width:32px; height:32px; padding:6px; border:1px solid var(--team-edge); border-radius:50%; color:var(--team-trim); }
-#careerStatsModal .cmh-owner-txt { display:flex; flex-direction:column; gap:3px; min-width:0; }
-#careerStatsModal .cmh-owner strong { color:var(--text-main); font:700 18px/1.15 'Saira','Segoe UI',sans-serif; overflow-wrap:anywhere; }
-#careerStatsModal .cmh-owner-team { color:var(--text-gray); font-size:13px; line-height:1.2; overflow-wrap:anywhere; }
-#careerStatsModal .cmh-actions { grid-column:3; align-self:center; display:grid; gap:12px; }
-#careerStatsModal .cmh-action { display:flex; justify-content:center; align-items:center; gap:16px; min-height:54px; padding:10px 14px; border:1px solid var(--border-gray); border-radius:10px; background:var(--card); box-shadow:inset 0 0 0 1px #ffffff06; color:var(--text-main); font:600 17px/1.2 'Saira','Segoe UI',sans-serif; cursor:pointer; }
-#careerStatsModal .cmh-action svg { flex:0 0 26px; width:26px; height:26px; }
-#careerStatsModal .cmh-action:hover { border-color:var(--team-edge); background-color:var(--bg-hover); }
-#careerStatsModal .cmh-action[aria-pressed="true"] svg { color:var(--team-trim); fill:var(--team-trim); }
-#careerStatsModal .cmh-action-pick { border-color:var(--team-edge); background:linear-gradient(120deg,#ffffff06,#0002),var(--team-surface); }
-#careerStatsModal .cmh-action-pick svg { border-radius:50%; background:#fff; color:var(--team-surface); padding:4px; stroke-width:3px; }
+#careerStatsModal .cmh-owner { grid-column:1; display:flex; align-items:center; gap:10px; min-width:0; margin:0; padding:10px 12px; border-radius:12px; background:var(--card-white); }
+#careerStatsModal .cmh-owner svg { flex:0 0 30px; width:30px; height:30px; padding:6px; border:1px solid var(--border-light); border-radius:50%; color:var(--text-gray); }
+#careerStatsModal .cmh-owner-txt { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:6px; min-width:0; }
+#careerStatsModal .cmh-owner-txt .cmh-mini-lbl { flex-basis:100%; }
+#careerStatsModal .cmh-owner strong { color:var(--text-main); font:700 15px/1.25 'Saira','Segoe UI',sans-serif; overflow-wrap:anywhere; }
+#careerStatsModal .cmh-owner-team { color:var(--text-gray); font-size:13px; line-height:1.25; overflow-wrap:anywhere; }
+#careerStatsModal .cmh-actions { grid-column:2; align-self:center; display:flex; gap:8px; min-width:0; }
+#careerStatsModal .cmh-action { flex:1 1 0; display:flex; justify-content:center; align-items:center; gap:6px; min-width:0; min-height:42px; padding:8px 10px; border:1px solid var(--border-gray); border-radius:10px; background:none; box-shadow:none; color:var(--text-main); font:600 14px/1.2 'Saira','Segoe UI',sans-serif; cursor:pointer; }
+#careerStatsModal .cmh-action svg { flex:0 0 16px; width:16px; height:16px; }
+#careerStatsModal .cmh-action:hover:not(:disabled) { background:var(--card-white); }
+#careerStatsModal .cmh-action[aria-pressed="true"] svg { color:var(--s-gold, #E8B26A); fill:currentColor; }
+#careerStatsModal .cmh-action-pick { border-color:transparent; background:var(--s-red-soft, rgba(229,55,43,.16)); color:var(--s-red-ink, #FF8A80); }
+#careerStatsModal .cmh-action-pick:hover:not(:disabled) { background:var(--s-red-soft, rgba(229,55,43,.16)); border-color:currentColor; }
 #careerStatsModal .cmh-action:disabled { cursor:default; opacity:.5; }
-#careerStatsModal .cmh-stats { grid-column:2/4; display:grid; grid-template-columns:.95fr 1.15fr 1fr 1.5fr; align-items:center; gap:20px; padding:21px 0; border-block:1px solid var(--border-light); }
-#careerStatsModal .cmh-stat-row { min-width:0; }
-#careerStatsModal .cmh-stat-row + .cmh-stat-row { padding-left:20px; border-left:1px solid var(--border-gray); }
-#careerStatsModal .cmh-stat-val { display:block; margin-top:6px; color:var(--text-main); font-size:18px; font-weight:600; line-height:1.35; overflow-wrap:anywhere; }
-/* Saison en cours (maquette 2A) : titre, puis trois chiffres ouverts, sans cartes. */
-#careerStatsModal .cmh-section-title { margin:0; color:var(--text-main); font:700 26px/1.1 'Saira Condensed','Arial Narrow',sans-serif; letter-spacing:.01em; }
-#careerStatsModal .cmh-season-highlight { grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px 12px; margin:0; padding:20px 0 22px; border-bottom:1px solid var(--border-light); }
-#careerStatsModal .cmh-season-head { grid-column:1/-1; display:flex; align-items:baseline; justify-content:space-between; gap:12px; min-width:0; }
-#careerStatsModal .cmh-season-meta { color:var(--text-gray); font-size:13px; text-align:right; }
-#careerStatsModal .cmh-season-tile { display:flex; flex-direction:column; align-items:center; gap:5px; min-width:0; text-align:center; }
-#careerStatsModal .cmh-season-val { color:var(--text-main); font:700 60px/1 'Saira Condensed','Arial Narrow',sans-serif; font-variant-numeric:tabular-nums; }
-#careerStatsModal .cmh-season-tile:last-child .cmh-season-val { color:var(--team-edge); }
-#careerStatsModal .cmh-season-tile .cmh-mini-lbl { max-width:100%; overflow-wrap:anywhere; }
-#careerStatsModal .cmh-season-rank { color:var(--text-gray); font-size:13px; }
+#careerStatsModal .cmh-facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 16px; margin:0; padding:10px 0 0; border-top:1px solid var(--border-light); }
+#careerStatsModal .cmh-fact { min-width:0; }
+#careerStatsModal .cmh-fact dt { font-size:10.5px; opacity:.85; }
+#careerStatsModal .cmh-stat-val { display:block; margin:1px 0 0; color:var(--text-gray); font:500 12.5px/1.3 'Saira','Segoe UI',sans-serif; overflow-wrap:anywhere; }
+#careerStatsModal .cmh-injury { margin:0; }
 /* Statistiques : la vue (segments) et les filtres en pastilles, collés au tableau. */
 #careerStatsModal .career-filters { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:12px; overflow:visible; margin:20px 0 12px; padding:0; border:0; background:none; }
 #careerStatsModal .cm-stats-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
@@ -104,14 +126,8 @@
 #careerStatsModal .no-stats-message { padding:32px 20px; margin:0; color:var(--text-secondary); text-align:center; }
 /* Chargement (poserSquelette, careerModal.js) : la fiche elle-même, des os à la place des données,
    aux tailles des valeurs qu'ils remplacent (en em : ils suivent les tailles de chaque format).
-   Le bandeau et le portrait restent sombres dans les deux thèmes : leurs os aussi. */
-#careerStatsModal :is(.cmh-name-banner, .cmh-portrait) { --fz-bone:rgba(255,255,255,.1); --fz-bone-shine:rgba(255,255,255,.2); }
-#careerStatsModal .cm-sk-caption { width:15em; max-width:100%; height:.85em; margin:.25em 0; }
-#careerStatsModal .cm-sk-caption.is-short { width:9em; margin:0 auto; }
-#careerStatsModal .cm-sk-position { width:11em; height:.9em; margin:.2em 0; }
-#careerStatsModal .is-loading .cmh-team-badge { padding:0; border-color:transparent; background:none; box-shadow:none; }
-#careerStatsModal .cm-sk-badge { width:14em; height:2.25em; border-radius:7px; }
-#careerStatsModal .cm-sk-jersey { width:1.3em; height:.75em; }
+   Le bandeau reste sombre dans les deux thèmes : ses os aussi (voir .cmh-hero). */
+#careerStatsModal .cm-sk-meta { width:17em; max-width:100%; height:.9em; margin:.25em 0; }
 #careerStatsModal .cm-sk-photo { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:5%; }
 #careerStatsModal .cm-sk-head { width:34%; aspect-ratio:1; border-radius:50%; }
 #careerStatsModal .cm-sk-shoulders { width:72%; height:30%; border-radius:50% 50% 0 0 / 70% 70% 0 0; }
@@ -135,91 +151,73 @@
 #careerStatsModal .cm-sk-mini.is-rank { width:36px; }
 #careerStatsModal .cm-sk-big { width:40px; height:56px; margin-bottom:4px; border-radius:6px; }
 @keyframes careerEnter { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
-@media (max-width:1100px) {
-  #careerStatsModal .career-modal-header { grid-template-columns:220px minmax(0,1fr) 230px; gap:16px 20px; }
-  #careerStatsModal .cmh-stat-val { font-size:15px; }
-  #careerStatsModal .cmh-stats { gap:12px; }
-  #careerStatsModal .cmh-stat-row + .cmh-stat-row { padding-left:12px; }
-  #careerStatsModal .cmh-mini-lbl { font-size:10px; }
-  #careerStatsModal .cmh-team-badge { font-size:11px; letter-spacing:.2em; padding-inline:12px; }
+/* Ordinateur et tablette : bandeau plus haut, logos plus grands ; le nom et
+   la ligne d'infos restent en haut à gauche, comme sur téléphone (andy). */
+@media (min-width:701px) {
+  #careerStatsModal .cmh-hero { height:300px; }
+  #careerStatsModal .cmh-hero-grave { width:400px; height:400px; left:76%; margin:-200px 0 0 -200px; }
+  #careerStatsModal .cmh-hero-crest { width:124px; height:124px; left:76%; margin:-62px 0 0 -62px; }
+  #careerStatsModal .cmh-hero-name { left:26px; top:22px; right:76px; }
+  #careerStatsModal .cmh-first { font-size:19px; }
+  #careerStatsModal .cmh-last { font-size:54px; }
+  #careerStatsModal .cmh-name.is-long .cmh-last { font-size:46px; }
+  #careerStatsModal .cmh-meta { font-size:14px; }
+  #careerStatsModal .player-headshot-container { left:16px; width:200px; height:172px; }
+  #careerStatsModal .career-profile-body { padding:20px 26px 26px; }
+  #careerStatsModal .cmh-section-title { font-size:24px; }
+  #careerStatsModal .cmh-season-tiles { gap:12px; }
+  #careerStatsModal .cmh-season-tile { padding:16px 8px 14px; }
+  #careerStatsModal .cmh-season-val { font-size:60px; }
+  #careerStatsModal .cmh-season-tile .cmh-mini-lbl { font-size:12px; }
+  #careerStatsModal .cmh-season-rank { font-size:12px; }
+  #careerStatsModal .cmh-actions { justify-self:end; width:min(100%,440px); }
+  #careerStatsModal .cmh-fact dt { font-size:11px; }
+  #careerStatsModal .cmh-stat-val { font-size:13px; }
 }
 @media (max-width:900px) {
   #careerStatsModal { padding:16px; }
   #careerStatsModal .career-modal { max-height:calc(100dvh - 32px); }
-  #careerStatsModal .career-profile-body { padding:18px; }
-  #careerStatsModal .career-modal-header { grid-template-columns:200px minmax(0,1fr); grid-template-rows:auto auto auto auto; }
-  #careerStatsModal .cmh-portrait { grid-row:1/3; min-height:260px; }
-  #careerStatsModal .cmh-ident-text { align-self:end; }
-  #careerStatsModal .cmh-actions { grid-column:2; align-self:start; grid-template-columns:1fr 1fr; gap:8px; }
-  #careerStatsModal .cmh-action { font-size:14px; gap:8px; padding-inline:8px; }
-  #careerStatsModal .cmh-stats { grid-column:1/-1; }
+}
+@media (max-width:700px) {
+  #careerStatsModal .career-modal-header { display:flex; flex-direction:column; gap:12px; }
+  #careerStatsModal .cmh-actions { align-self:stretch; }
+  #careerStatsModal .career-profile-body { padding:12px 16px 20px; }
 }
 @media (max-width:600px) {
   #careerStatsModal { padding:8px; }
   #careerStatsModal .career-modal { max-height:calc(100dvh - 16px); border-radius:14px; }
-  #careerStatsModal .cmh-name-banner { min-height:76px; padding:10px 12px; gap:10px; border-radius:13px 13px 0 0; }
-  #careerStatsModal .cmh-banner-logo { transform:none; width:56px; height:52px; }
-  #careerStatsModal #careerBannerName { font-size:28px; }
-  #careerStatsModal .cmh-team-caption { font-size:9px; letter-spacing:.18em; }
-  #careerStatsModal .close-modal { flex-basis:40px; width:40px; height:40px; font-size:28px; }
-  #careerStatsModal .cmh-name-banner::before { right:20px; width:190px; inset-block:-60px; }
-  #careerStatsModal .career-profile-body { padding:14px 12px; }
-  #careerStatsModal .career-modal-header { grid-template-columns:116px minmax(0,1fr); gap:14px 12px; }
-  #careerStatsModal .cmh-portrait { grid-row:1; min-height:152px; border-radius:12px; }
-  #careerStatsModal .cmh-portrait-number { font-size:54px; }
-  #careerStatsModal .cmh-portrait figcaption { height:25px; }
-  #careerStatsModal .cmh-portrait figcaption b { font-size:20px; padding:0 6px; }
-  #careerStatsModal .cmh-portrait figcaption span { font-size:6px; letter-spacing:.08em; padding:0 4px; }
-  #careerStatsModal .player-headshot-container { bottom:20px; inset-inline:-10%; }
-  #careerStatsModal .cmh-ident-text { align-self:center; }
-  #careerStatsModal .cmh-position { font-size:11px; letter-spacing:.1em; margin-bottom:7px; }
-  #careerStatsModal #careerPlayerName { font-size:clamp(29px,7.8vw,44px); margin-bottom:8px; }
-  #careerStatsModal .cmh-team-badge { font-size:11px; padding:5px 7px; letter-spacing:.1em; }
-  #careerStatsModal .cmh-owner { gap:8px; margin-top:10px; }
-  #careerStatsModal .cmh-owner svg { flex-basis:26px; width:26px; height:26px; padding:5px; }
-  #careerStatsModal .cmh-owner strong { font-size:15px; }
-  #careerStatsModal .cmh-owner-team { font-size:11px; }
-  #careerStatsModal .cmh-actions { grid-column:1/-1; }
-  #careerStatsModal .cmh-action { min-height:46px; font-size:13px; }
-  #careerStatsModal .cmh-action svg { width:21px; height:21px; flex-basis:21px; }
-  #careerStatsModal .cmh-stats { grid-template-columns:1fr 1fr; gap:16px 12px; padding:16px 0; }
-  #careerStatsModal .cmh-stat-row:nth-child(3) { border-left:0; padding-left:0; }
-  #careerStatsModal .cmh-section-title { font-size:21px; }
-  #careerStatsModal .cmh-season-highlight { gap:12px 6px; padding:2px 0 18px; }
-  #careerStatsModal .cmh-season-meta { font-size:11px; }
-  #careerStatsModal .cmh-season-val { font-size:44px; }
-  #careerStatsModal .cmh-season-tile .cmh-mini-lbl { letter-spacing:.06em; }
-  #careerStatsModal .cmh-season-rank { font-size:11px; }
+  #careerStatsModal .close-modal { right:12px; }
+  #careerStatsModal .cmh-action { font-size:13px; padding-inline:8px; }
+  #careerStatsModal .cmh-season-val { font-size:52px; }
   #careerStatsModal .cm-sk-big { width:30px; height:42px; }
   #careerStatsModal .career-filters { margin:16px 0 10px; }
   #careerStatsModal .cm-seg-btn { padding:6px 11px; font-size:12px; }
   #careerStatsModal .filter-group-career select { font-size:12px; padding-left:12px; }
-  #careerStatsModal .cmh-stat-val { font-size:14px; margin-top:4px; }
-  #careerStatsModal .cmh-mini-lbl { font-size:9px; letter-spacing:.1em; }
   #careerStatsModal .cm-sk-table { min-width:660px; }
   #careerStatsModal #careerStatsTable table { min-width:660px; font-size:14px; }
-  #careerStatsModal #careerStatsTable { margin-inline:-12px; border-inline:0; border-radius:0; }
-  #careerStatsModal #careerStatsTable :is(.season-col, .career-totals-label) { padding-left:12px; }
+  #careerStatsModal #careerStatsTable { margin-inline:-16px; border-inline:0; border-radius:0; }
+  #careerStatsModal #careerStatsTable :is(.season-col, .career-totals-label) { padding-left:16px; }
   #careerStatsModal #careerStatsTable td, #careerStatsModal #careerStatsTable th { padding-inline:12px; }
+}
+@media (max-width:380px) {
+  #careerStatsModal .cmh-meta { gap:2px 5px; font-size:12px; }
+  #careerStatsModal .cmh-meta > span + span:not(.fz-serie)::before { margin-right:5px; }
+}
+@media (max-width:360px) {
+  #careerStatsModal .cmh-last { font-size:34px; }
+  #careerStatsModal .cmh-name.is-long .cmh-last { font-size:29px; }
+  #careerStatsModal .cmh-season-val { font-size:46px; }
 }
 @media (prefers-reduced-motion:reduce) {
   #careerStatsModal .career-modal { animation:none; }
 }
-/* Light theme. The name banner, team badge, pick button and portrait card keep
-   their dark team artwork; every other surface follows index.css's light tokens.
-   --team-edge/--team-trim are brightened for dark ground, so accents on pale
-   surfaces use the darkened --team-surface and the raw --team-secondary. */
+/* Light theme. Le bandeau garde ses couleurs sombres ; tout le reste suit les
+   jetons clairs d'index.css. --team-edge/--team-trim sont éclaircis pour fond
+   sombre : sur fond pâle, les accents prennent --team-surface. */
 html[data-theme="light"] #careerStatsModal { background:var(--overlay-dark); color-scheme:light; }
 html[data-theme="light"] #careerStatsModal .career-modal { box-shadow:0 30px 90px #0004,0 0 0 1px #0000000a; }
-html[data-theme="light"] #careerStatsModal .career-profile-body { background:linear-gradient(132deg,transparent 0 54%,#00000003 54% 62%,transparent 62%),var(--bg); }
+html[data-theme="light"] #careerStatsModal .cmh-hero { border-bottom-color:var(--hero-trait-clair); }
 html[data-theme="light"] #careerStatsModal .career-profile-body button:focus-visible, html[data-theme="light"] #careerStatsModal .career-profile-body select:focus-visible, html[data-theme="light"] #careerStatsModal .career-profile-body [tabindex]:focus-visible { outline-color:var(--team-surface); }
-html[data-theme="light"] #careerStatsModal .cmh-portrait { box-shadow:0 8px 20px #0003,inset 0 0 30px #000; }
-html[data-theme="light"] #careerStatsModal .cmh-owner svg { border-color:var(--team-surface); color:var(--team-surface); }
-html[data-theme="light"] #careerStatsModal .cmh-action { box-shadow:0 1px 2px #0000000d; }
-html[data-theme="light"] #careerStatsModal .cmh-action:hover { border-color:var(--team-surface); background-color:var(--bg-gray-light); }
-html[data-theme="light"] #careerStatsModal .cmh-action[aria-pressed="true"] svg { color:var(--team-surface); fill:var(--team-surface); }
-html[data-theme="light"] #careerStatsModal .cmh-action-pick, html[data-theme="light"] #careerStatsModal .cmh-action-pick:hover { border-color:var(--team-surface); background:linear-gradient(120deg,#ffffff06,#0002),var(--team-surface); color:#f5f5f7; }
-html[data-theme="light"] #careerStatsModal .cmh-action-pick:not(:disabled):hover { box-shadow:0 4px 14px rgba(var(--team-rgb),.35); }
 html[data-theme="light"] #careerStatsModal #careerStatsTable tbody tr:hover { background:var(--bg-hover) !important; }
 html[data-theme="light"] #careerStatsModal #careerStatsTable .career-team-logo { filter:none; }
 html[data-theme="light"] #careerStatsModal #careerStatsTable tr.current-season { background:linear-gradient(90deg,rgba(var(--team-rgb),.18),rgba(var(--team-rgb),.08)),var(--card); }
@@ -227,5 +225,4 @@ html[data-theme="light"] #careerStatsModal #careerStatsTable tr.current-season t
 html[data-theme="light"] #careerStatsModal #careerStatsTable tr.current-season td:first-child { box-shadow:inset 5px 0 var(--team-surface); }
 html[data-theme="light"] #careerStatsModal #careerStatsTable tr.career-totals-row { background:var(--bg-gray-light); }
 html[data-theme="light"] #careerStatsModal #careerStatsTable .career-totals-row td { border-top-color:var(--team-surface); }
-html[data-theme="light"] #careerStatsModal .cmh-season-tile:last-child .cmh-season-val { color:var(--team-surface); }
 html[data-theme="light"] #careerStatsModal .filter-group-career select:hover:not(:disabled) { border-color:var(--team-surface); }
