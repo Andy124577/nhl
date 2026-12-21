@@ -3132,16 +3132,19 @@ function h2hRangeesFaceAFace(gauche, droite, fige, sansStats = false) {
             .concat([{ court: '—', classe: 'eq', titre: 'Autres',
                 g: parPoints((gauche || []).filter(j => !H2H_POSTES.some(p => p.cle === j.categorie))),
                 d: parPoints((droite || []).filter(j => !H2H_POSTES.some(p => p.cle === j.categorie))) }]);
+    // Une rangée-titre par poste (« Attaquants », « Défenseurs »…) plutôt
+    // que le sigle répété au centre de chaque rangée (andy).
     let html = '';
     groupes.forEach(gr => {
         const n = Math.max(gr.g.length, gr.d.length);
+        if (n === 0) return;
+        html += `<div class="fa-groupe is-${gr.classe}" role="heading" aria-level="4">${gr.titre}</div>`;
         for (let i = 0; i < n; i++) {
             const l = gr.g[i], r = gr.d[i];
             const pl = l ? l.fantasyPoints || 0 : -1, pr = r ? r.fantasyPoints || 0 : -1;
             html += `
             <div class="fa-rangee">
                 ${h2hCelluleJoueur(l, 'g', pl > pr, sansStats)}
-                <span class="fa-poste is-${gr.classe}" title="${gr.titre}">${gr.court}</span>
                 ${h2hCelluleJoueur(r, 'd', pr > pl, sansStats)}
             </div>`;
         }

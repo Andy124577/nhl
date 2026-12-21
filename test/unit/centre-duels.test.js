@@ -134,8 +134,10 @@ describe('carte de duel', () => {
         assert.ok(html.indexOf('54,8') < html.indexOf('55,1'), 'mon équipe est à gauche');
         const rangees = html.split('class="fa-rangee"').slice(1);
         assert.equal(rangees.length, 2);
-        assert.match(rangees[0], /N\. MacKinnon[\s\S]*ATT[\s\S]*N\. Suzuki/);
-        assert.match(rangees[1], /C\. Makar[\s\S]*DÉF[\s\S]*L\. Hutson/);
+        assert.match(rangees[0], /N\. MacKinnon[\s\S]*N\. Suzuki/);
+        assert.match(html, /class="fa-groupe is-att"[^>]*>Attaquants<[\s\S]*class="fa-groupe is-def"[^>]*>Défenseurs</, 'une rangée-titre par poste');
+        assert.doesNotMatch(html, /fa-poste|Gardiens/, 'pas de sigle au centre, pas de titre pour un poste vide');
+        assert.match(rangees[1], /C\. Makar[\s\S]*L\. Hutson/);
         assert.doesNotMatch(html, /fa-direct/, "andy : plus de « ● +X » dans les rangées");
         assert.doesNotMatch(html, /fa-club/, 'andy : plus de logo de club à côté du nom');
         assert.match(html, /class="fa-badge" src="teams\/MTL\.png"/, 'le logo du club en coin de photo');

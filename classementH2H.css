@@ -309,24 +309,25 @@ body.fz-classement .fa-phrase.is-cotes { font-weight: 500; color: var(--s-mute);
 body.fz-classement .fa-liste { border-top: 1px solid var(--s-line); }
 body.fz-classement .fa-rangee {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     border-bottom: 1px solid var(--s-line);
 }
-body.fz-classement .fa-poste {
-    display: grid;
-    place-items: center;
+body.fz-classement .fa-rangee > .fa-j.fa-d { border-left: 1px solid var(--s-line); }
+/* La rangée-titre d'un poste, sur toute la largeur. */
+body.fz-classement .fa-groupe {
+    padding: 7px 16px;
     background: var(--s-card);
-    border-left: 1px solid var(--s-line);
-    border-right: 1px solid var(--s-line);
-    font: 800 11px/1 'Saira', system-ui, sans-serif;
-    letter-spacing: .04em;
+    border-bottom: 1px solid var(--s-line);
+    font: 800 11px/1.2 'Saira', system-ui, sans-serif;
+    letter-spacing: .06em;
+    text-transform: uppercase;
 }
-html[data-theme="light"] body.fz-classement .fa-poste { background: var(--s-raise); }
-body.fz-classement .fa-poste.is-att { color: rgb(var(--s-pos-att)); }
-body.fz-classement .fa-poste.is-def { color: rgb(var(--s-pos-def)); }
-body.fz-classement .fa-poste.is-gar { color: rgb(var(--s-pos-gar)); }
-body.fz-classement .fa-poste.is-rec { color: rgb(var(--s-pos-rec)); }
-body.fz-classement .fa-poste.is-eq { color: rgb(var(--s-pos-eq)); }
+html[data-theme="light"] body.fz-classement .fa-groupe { background: var(--s-raise); }
+body.fz-classement .fa-groupe.is-att { color: rgb(var(--s-pos-att)); }
+body.fz-classement .fa-groupe.is-def { color: rgb(var(--s-pos-def)); }
+body.fz-classement .fa-groupe.is-gar { color: rgb(var(--s-pos-gar)); }
+body.fz-classement .fa-groupe.is-rec { color: rgb(var(--s-pos-rec)); }
+body.fz-classement .fa-groupe.is-eq { color: rgb(var(--s-pos-eq)); }
 
 body.fz-classement .fa-j {
     display: flex;
@@ -459,7 +460,7 @@ body.fz-classement .fa-autre .fa-duel { margin: 0 0 6px; }
     body.fz-classement .fa-autre > summary { padding-left: var(--st-gouttiere); padding-right: var(--st-gouttiere); }
     body.fz-classement .fa-jauge,
     body.fz-classement .fa-phrase { margin-left: var(--st-gouttiere); margin-right: var(--st-gouttiere); }
-    body.fz-classement .fa-j { padding-left: var(--st-gouttiere); }
+    body.fz-classement .fa-j, body.fz-classement .fa-groupe { padding-left: var(--st-gouttiere); }
     body.fz-classement .fa-j.fa-d { padding-right: var(--st-gouttiere); padding-left: 12px; }
     body.fz-classement .fa-score { font-size: 44px; }
 }
