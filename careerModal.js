@@ -156,7 +156,10 @@ function fzEquipeDuJoueur(poolData, noms) {
             traitClair: hexLuminance(autre) < .6 ? autre : em };
     }
     const el = id => document.getElementById(id);
-    let request = 0, active = null, previousFocus = null, previousOverflow = '', vue = 'career';
+    let request = 0, active = null, previousFocus = null, previousOverflow = '';
+    // La saison que montrent les tuiles (« 2026-27 »), et la séquence de
+    // points du joueur ouvert, une fois lue.
+    let saisonCourante = '', serieActive = 0;
 
     function teamCode(value) {
         const name = String(value || '').trim();
@@ -195,33 +198,47 @@ function fzEquipeDuJoueur(poolData, noms) {
             <div class="cmh-sheet" id="careerSheet">
                 <p id="careerLoading" class="cmh-sr" role="status"></p>
                 <div class="cmh-tabs" id="careerTabs"><div class="cmh-tabs-track" role="tablist" aria-label="Sections de la fiche">
-                    <button type="button" class="cmh-tab" role="tab" id="careerTabOv" data-panel="careerProfileBody" aria-controls="careerProfileBody" aria-selected="true">Aperçu</button><button type="button" class="cmh-tab" role="tab" id="careerTabStats" data-panel="careerPanelStats" aria-controls="careerPanelStats" aria-selected="false" tabindex="-1">Stats</button><button type="button" class="cmh-tab" role="tab" id="careerTabBio" data-panel="careerPanelBio" aria-controls="careerPanelBio" aria-selected="false" tabindex="-1">Bio</button>
+                    <button type="button" class="cmh-tab" role="tab" id="careerTabOv" data-panel="careerProfileBody" aria-controls="careerProfileBody" aria-selected="true">Aperçu</button><button type="button" class="cmh-tab" role="tab" id="careerTabGames" data-panel="careerPanelGames" aria-controls="careerPanelGames" aria-selected="false" tabindex="-1">Matchs</button><button type="button" class="cmh-tab" role="tab" id="careerTabBio" data-panel="careerPanelBio" aria-controls="careerPanelBio" aria-selected="false" tabindex="-1">Bio</button>
                 </div></div>
                 <div class="career-profile-body cmh-panel" id="careerProfileBody" role="tabpanel" aria-labelledby="careerTabOv">
                     <aside class="cmh-watch" id="careerWatchBanner" aria-label="Joueur à surveiller" hidden><span class="cmh-watch-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>À surveiller</span><p></p></aside>
                     <p class="no-stats-message" id="careerError" role="alert" hidden></p>
-                    <div class="career-modal-header" id="careerModalHeader" hidden>
-                        <div class="cmh-injury" id="careerInjuryBanner" hidden></div>
-                        <section class="cmh-season-highlight" id="careerSeasonHighlight" aria-label="Saison en cours"></section>
-                        <p class="cmh-owner" id="careerOwner" hidden></p>
-                        <div class="cmh-actions" id="careerActions"><button type="button" class="cmh-action" id="careerFavorite" aria-pressed="false">${icon('star')}<span>Favoris</span></button><button type="button" class="cmh-action cmh-action-pick" id="careerPick">${icon('plus')}<span>Choisir ce joueur</span></button></div>
+                    <div class="cmh-ov">
+                        <div class="career-modal-header" id="careerModalHeader" hidden>
+                            <div class="cmh-injury" id="careerInjuryBanner" hidden></div>
+                            <section class="cmh-season-highlight" id="careerSeasonHighlight" aria-label="Saison en cours"></section>
+                            <p class="cmh-owner" id="careerOwner" hidden></p>
+                            <div class="cmh-actions" id="careerActions"><button type="button" class="cmh-action" id="careerFavorite" aria-pressed="false">${icon('star')}<span>Favoris</span></button><button type="button" class="cmh-action cmh-action-pick" id="careerPick">${icon('plus')}<span>Choisir ce joueur</span></button></div>
+                        </div>
+                        <section class="cmh-career" id="careerCareer" aria-labelledby="careerCareerTitle" hidden>
+                            <div class="cmh-career-head"><h3 class="cmh-section-title" id="careerCareerTitle">Carrière</h3>
+                                <div class="cm-seg" id="careerKinds" role="group" aria-label="Type de match"><button type="button" class="cm-seg-btn" id="careerKindRegular" data-kind="regular" aria-pressed="true">Saison</button><button type="button" class="cm-seg-btn" id="careerKindPlayoffs" data-kind="playoffs" aria-pressed="false">Séries</button></div>
+                            </div>
+                            <div class="cmh-career-sum" id="careerSum"></div>
+                            <p class="cmh-career-empty" id="careerEmpty" hidden></p>
+                            <div class="cmh-career-chart" id="careerChart" role="group" aria-label="Par saison : touchez une barre pour la voir"></div>
+                            <div class="cmh-career-axis" id="careerAxis" aria-hidden="true"></div>
+                            <div class="cmh-career-read" id="careerRead" aria-live="polite"></div>
+                        </section>
+                        <div class="cmh-career-more" id="careerMore" hidden>
+                            <button type="button" class="cmh-more" id="careerAllToggle" aria-expanded="false" aria-controls="careerAll"><span>Toutes les saisons</span><i aria-hidden="true"></i></button>
+                            <div class="cmh-career-all" id="careerAll" hidden>
+                                <div class="career-filters" id="careerFilters"><div class="cm-pills" id="careerPills">
+                                    <div class="filter-group-career"><label class="cmh-sr" for="leagueFilter">Ligue</label><select id="leagueFilter"><option value="nhl">NHL seulement</option><option value="all">Toutes les ligues</option><option value="other">Autres ligues</option></select></div>
+                                    <div class="filter-group-career"><label class="cmh-sr" for="gameTypeFilter">Type de saison</label><select id="gameTypeFilter"><option value="regular">Saison régulière</option><option value="playoffs">Séries éliminatoires</option><option value="all">Tous</option></select></div>
+                                </div></div>
+                                <div class="stats-count-badge" id="statsCountBadge" role="status"></div>
+                                <div id="careerStatsTable" tabindex="0" role="region" aria-label="Statistiques du joueur"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div class="cmh-panel" id="careerPanelStats" role="tabpanel" aria-labelledby="careerTabStats" hidden>
-                    <div class="career-filters" id="careerFilters" hidden>
-                        <div class="cm-stats-head"><h3 class="cmh-section-title">Statistiques</h3>
-                            <div class="cm-seg" role="group" aria-label="Vue"><button type="button" class="cm-seg-btn" id="careerViewCareer" data-vue="career" aria-pressed="true">Carrière</button><button type="button" class="cm-seg-btn" id="careerViewGames" data-vue="gamelog" aria-pressed="false">Par match</button></div>
-                        </div>
-                        <div class="cm-pills" id="careerPills">
-                            <div class="filter-group-career"><label class="cmh-sr" for="leagueFilter">Ligue</label><select id="leagueFilter"><option value="nhl">NHL seulement</option><option value="all">Toutes les ligues</option><option value="other">Autres ligues</option></select></div>
-                            <div class="filter-group-career"><label class="cmh-sr" for="gameTypeFilter">Type de saison</label><select id="gameTypeFilter"><option value="regular">Saison régulière</option><option value="playoffs">Séries éliminatoires</option><option value="all">Tous</option></select></div>
-                        </div>
-                    </div>
-                    <div class="stats-count-badge" id="statsCountBadge" role="status"></div>
-                    <div id="careerStatsTable" tabindex="0" role="region" aria-label="Statistiques du joueur"></div>
+                <div class="cmh-panel" id="careerPanelGames" role="tabpanel" aria-labelledby="careerTabGames" hidden>
+                    <div id="careerGames"></div>
                 </div>
                 <div class="cmh-panel" id="careerPanelBio" role="tabpanel" aria-labelledby="careerTabBio" hidden>
-                    <dl class="cmh-bio" id="careerBio"></dl>
+                    <div class="cmh-bio-tiles" id="careerBioTiles"></div>
+                    <ul class="cmh-bio" id="careerBio"></ul>
                 </div>
             </div>
             </div>
@@ -240,7 +257,28 @@ function fzEquipeDuJoueur(poolData, noms) {
         });
         el('leagueFilter').addEventListener('change', () => window.filterCareerStats());
         el('gameTypeFilter').addEventListener('change', () => window.filterCareerStats());
-        for (const id of ['careerViewCareer', 'careerViewGames']) el(id).addEventListener('click', event => changerVue(event.currentTarget.dataset.vue));
+        for (const id of ['careerKindRegular', 'careerKindPlayoffs']) el(id).addEventListener('click', event => choisirType(event.currentTarget.dataset.kind));
+        el('careerAllToggle').addEventListener('click', () => ouvrirTableau(el('careerAll').hidden));
+        // Les barres du graphique : une seule dans l'ordre de tabulation, les
+        // flèches passent d'une saison à l'autre.
+        el('careerChart').addEventListener('click', event => {
+            const barre = event.target.closest('.cmh-bar[data-i]');
+            if (barre) choisirSaison(Number(barre.dataset.i), false);
+        });
+        el('careerChart').addEventListener('keydown', event => {
+            const barre = event.target.closest('.cmh-bar[data-i]');
+            const pas = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[event.key];
+            if (!barre || !pas) return;
+            event.preventDefault();
+            const n = el('careerChart').querySelectorAll('.cmh-bar[data-i]').length;
+            choisirSaison(Math.max(0, Math.min(n - 1, Number(barre.dataset.i) + pas)), true);
+        });
+        el('careerGames').addEventListener('click', event => {
+            if (!event.target.closest('#careerGamesMore')) return;
+            matchs.tout = !matchs.tout;
+            dessinerMatchs();
+            el('careerGamesMore')?.focus();
+        });
         el('careerFavorite').addEventListener('click', toggleFavorite);
         el('careerPick').addEventListener('click', () => {
             if (!active || !canPick()) return;
@@ -276,9 +314,11 @@ function fzEquipeDuJoueur(poolData, noms) {
     }
 
     /**
-     * Aperçu (saison, à qui il appartient, actions), Stats (carrière, par
-     * match) ou Bio : la fiche n'en montre qu'un à la fois. Si les onglets
-     * sont collés en haut, on garde la nouvelle section en haut aussi.
+     * Aperçu (saison, à qui il appartient, actions, carrière), Matchs (les
+     * derniers matchs de la saison) ou Bio : la fiche n'en montre qu'un à la
+     * fois (piste « F », andy). Si les onglets sont collés en haut, on garde
+     * la nouvelle section en haut aussi. Les matchs se lisent à la première
+     * visite de l'onglet, jamais à l'ouverture de la fiche.
      */
     function montrerOnglet(id) {
         for (const onglet of el('careerStatsModal').querySelectorAll('.cmh-tab')) {
@@ -289,6 +329,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         }
         const scroll = el('careerScroll'), haut = el('careerSheet').offsetTop;
         if (scroll.scrollTop > haut) scroll.scrollTop = haut;
+        if (id === 'careerTabGames') chargerMatchs();
     }
 
     function applyTeam(code) {
@@ -480,6 +521,7 @@ function fzEquipeDuJoueur(poolData, noms) {
             }).join('') + '</div>';
         container.querySelector('.cmh-season-head h3 span').textContent = season || '—';
         el('careerStatsTable').dataset.season = season;
+        saisonCourante = season;
     }
 
     /* La séquence de points (« 🔥 6 ») à côté de la position, comme dans Mon
@@ -488,6 +530,8 @@ function fzEquipeDuJoueur(poolData, noms) {
         if (typeof window.fzSeriesPoints !== 'function') return;
         window.fzSeriesPoints().then(series => {
             if (!active || String(activeId) !== String(playerId)) return;
+            serieActive = Number(series[playerId]) || 0;
+            if (matchs.liste && matchs.id === String(playerId)) dessinerMatchs();
             const html = window.fzSerieHTML(series[playerId]);
             const ligne = el('careerPlayerPosition');
             if (html && ligne && !ligne.querySelector('.fz-serie')) ligne.insertAdjacentHTML('beforeend', html);
@@ -556,45 +600,64 @@ function fzEquipeDuJoueur(poolData, noms) {
     }
 
     const rang = n => `${n}${Number(n) === 1 ? 're' : 'e'}`;
+    const nombre = n => Number(n || 0).toLocaleString('fr-CA').replace(/\s/g, '\u00A0');
+    // Petits dessins de la Bio : un maillot qui porte le numéro, un fanion
+    // (repêchage), un calendrier (saisons), une épingle (lieu sans drapeau).
+    const pictos = {
+        maillot: n => `<svg class="cmh-jersey" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.2 3.8 5.3 1.6 10.6l3.2 1.5 1.1-2.2v10.8h12.2V9.9l1.1 2.2 3.2-1.5-2.2-5.3L16 3.2c-.9 1.3-2.4 2.1-4 2.1s-3.1-.8-4-2.1z" fill="currentColor"/>${n != null ? `<text x="12" y="16.4" text-anchor="middle">${esc(n)}</text>` : ''}</svg>`,
+        fanion: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V3"/><path d="M5 4h13l-3.5 4.5L18 13H5"/></svg>',
+        calendrier: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+        epingle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'
+    };
     /**
-     * L'onglet Bio : ce que la LNH donne sur le joueur, avec la taille et le
-     * poids aussi en système métrique, et le côté du tir (ou de la mitaine
-     * d'un gardien), qu'on n'affichait pas.
+     * L'onglet Bio (andy) : les trois infos principales en tuiles (âge,
+     * taille, poids, avec la date de naissance et le système métrique
+     * dessous), puis quatre lignes à icône : le drapeau et le lieu de
+     * naissance, le maillot (position, tir), le logo du club qui l'a
+     * repêché, les saisons dans la LNH.
      */
     function renderBio(data) {
-        const lignes = [];
-        const ligne = (libelle, valeur, detail, id) => lignes.push([libelle, valeur, detail, id]);
         const birth = new Date(data.birthDate + 'T12:00:00');
         const ok = data.birthDate && !Number.isNaN(birth.getTime());
         const age = ageDe(data.birthDate);
-        ligne('Né le', ok ? birth.toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric' }) : '—', age != null ? `${age} ans` : '', 'playerBirthDate');
-        const code2 = pays2[String(data.birthCountry || '').toUpperCase()];
-        const pays = code2 ? nomPays(code2) : (data.birthCountry || '');
-        ligne('Lieu de naissance', [data.birthCity, data.birthStateProvince].filter(Boolean).join(', ') || pays || '—',
-            data.birthCity || data.birthStateProvince ? pays : '', 'playerBirthPlace');
         const taille = /(\d+)\D+(\d+)/.exec(String(data.height || ''));
-        ligne('Taille', data.height || '—', taille ? `${Math.round((Number(taille[1]) * 12 + Number(taille[2])) * 2.54)} cm` : '');
-        ligne('Poids', data.weight ? `${data.weight} lb` : '—', data.weight ? `${Math.round(data.weight * .4536)} kg` : '');
-        const [, role] = positions[data.position] || ['', data.position || '—'];
+        const tuiles = [
+            [age ?? '—', age != null ? 'ans' : 'Âge', ok ? birth.toLocaleDateString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric' }) : '', 'playerBirthDate'],
+            [data.height || '—', 'Taille', taille ? `${Math.round((Number(taille[1]) * 12 + Number(taille[2])) * 2.54)} cm` : ''],
+            [data.weight || '—', data.weight ? 'livres' : 'Poids', data.weight ? `${Math.round(data.weight * .4536)} kg` : '']
+        ];
+        el('careerBioTiles').innerHTML = tuiles.map(([valeur, libelle, detail, id]) =>
+            `<div class="cmh-bio-tile"><strong>${esc(valeur)}</strong><span class="cmh-mini-lbl">${libelle}</span>${detail ? `<em${id ? ` id="${id}"` : ''}>${esc(detail)}</em>` : ''}</div>`).join('');
+
+        const lignes = [];
+        const ligne = (picto, titre, detail, id) => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span class="cmh-bio-ic"></span><span class="cmh-bio-txt"><strong${id ? ` id="${id}"` : ''}>${esc(titre)}</strong>${detail ? `<small>${esc(detail)}</small>` : ''}</span>`;
+            const ic = li.firstChild;
+            if (typeof picto === 'string') ic.innerHTML = picto; else ic.append(picto);
+            lignes.push(li);
+        };
+        const code3 = String(data.birthCountry || '').toUpperCase();
+        const code2 = pays2[code3];
+        const pays = code2 ? nomPays(code2) : (data.birthCountry || '');
+        const lieu = [data.birthCity, data.birthStateProvince].filter(Boolean).join(', ');
+        if (lieu || pays) ligne(/^[A-Z]{3}$/.test(code3) ? drapeau(code3) : pictos.epingle, lieu || pays, lieu ? pays : '', 'playerBirthPlace');
+        const [, role] = positions[data.position] || ['', data.position || ''];
         const number = data.sweaterNumber ?? data.jerseyNumber;
-        ligne('Position', role || '—', number != null ? `#${number}` : '');
-        const cote = { L: 'Gauche', R: 'Droite' }[data.shootsCatches];
-        if (cote) ligne(data.isGoalie ? 'Attrape' : 'Tire', cote, '');
+        const cote = { L: 'gauche', R: 'droite' }[data.shootsCatches];
+        const jeu = [role, cote ? `${data.isGoalie ? 'attrape' : 'tire'} de la ${cote}` : ''].filter(Boolean).join(', ');
+        if (jeu || number != null) ligne(pictos.maillot(number), jeu ? jeu.charAt(0).toUpperCase() + jeu.slice(1) : `Numéro ${number}`, jeu && number != null ? `Numéro ${number}` : '');
         const draft = data.draftInfo;
-        ligne('Repêchage', draft ? `${draft.year} · ${rang(draft.round)} ronde, ${draft.pickInRound === 1 ? '1er' : `${draft.pickInRound}e`} choix` : 'Non repêché',
-            draft ? (teams[draft.teamAbbrev] || draft.teamAbbrev || '') : '', 'playerDraft');
-        const saisons = new Set((data.seasons || []).filter(s => s.league === 'NHL' && s.gameType === 'regular').map(s => s.season));
-        ligne('Saisons dans la LNH', String(saisons.size), '');
-        el('careerBio').replaceChildren(...lignes.map(([libelle, valeur, detail, id]) => {
-            const groupe = document.createElement('div');
-            const dt = document.createElement('dt'); dt.textContent = libelle;
-            const dd = document.createElement('dd');
-            if (id) dd.id = id;
-            dd.append(valeur);
-            if (detail) { const small = document.createElement('small'); small.textContent = detail; dd.append(small); }
-            groupe.append(dt, dd);
-            return groupe;
-        }));
+        if (draft) {
+            const club = teams[draft.teamAbbrev] ? `<img src="teams/${draft.teamAbbrev}.png" alt="">` : pictos.fanion;
+            const choix = draft.overallPick ? `${draft.overallPick === 1 ? '1er' : `${draft.overallPick}e`} au total` : `${draft.pickInRound === 1 ? '1er' : `${draft.pickInRound}e`} choix`;
+            ligne(club, `Repêché ${choix} en ${draft.year}`, [draft.round ? `${rang(draft.round)} ronde` : '', teams[draft.teamAbbrev] || draft.teamAbbrev || ''].filter(Boolean).join(' · '), 'playerDraft');
+        } else ligne(pictos.fanion, 'Jamais repêché', '', 'playerDraft');
+        const saisons = saisonsLNH(data, 'regular');
+        const total = saisons.reduce((n, s) => n + (data.isGoalie ? s.wins : s.points), 0);
+        ligne(pictos.calendrier, saisons.length ? `${saisons.length} saison${saisons.length > 1 ? 's' : ''} dans la LNH` : 'Pas encore de match dans la LNH',
+            saisons.length ? `Depuis ${saisons[0].season} · ${nombre(total)} ${data.isGoalie ? `victoire${total > 1 ? 's' : ''}` : `point${total > 1 ? 's' : ''}`}` : '');
+        el('careerBio').replaceChildren(...lignes);
     }
 
     function renderProfile(data, playerId) {
@@ -626,65 +689,200 @@ function fzEquipeDuJoueur(poolData, noms) {
     }
 
     /*
-     * Historique de match : partagé par toutes les pages qui ouvrent la fiche.
-     * Il ne vivait que dans index.js, donc seule la page Stats l'offrait.
-     * Lu à la demande (/player-gamelog), jamais à l'ouverture de la fiche.
+     * Carrière, dans l'Aperçu (piste « F », andy) : les totaux, un graphique
+     * des points par saison (victoires pour un gardien) où l'on touche une
+     * barre pour lire la saison, Saison / Séries, et le tableau complet de la
+     * page (renderTableau, toutes les ligues) seulement si on le demande.
      */
-    let renderCarriere = null;
-    function poserVue(next) {
-        vue = next;
-        for (const id of ['careerViewCareer', 'careerViewGames']) el(id).setAttribute('aria-pressed', String(el(id).dataset.vue === vue));
-        el('careerPills').hidden = vue === 'gamelog';
+    let renderTableau = null;
+    const carriere = { type: 'regular', choix: null };
+
+    /** Les saisons LNH d'un type, une par année : un échange ne coupe pas la saison en deux. */
+    function saisonsLNH(data, type) {
+        const par = new Map();
+        for (const s of (data && data.seasons) || []) {
+            if (s.league !== 'NHL' || s.gameType !== type) continue;
+            const r = par.get(s.season) || { season: s.season, clubs: [], gp: 0, goals: 0, assists: 0, points: 0, plusMinus: 0,
+                wins: 0, losses: 0, otLosses: 0, shutouts: 0, arrets: 0, tirs: 0, moyPj: 0 };
+            const code = teamCode(s.team);
+            if (code && !r.clubs.includes(code)) r.clubs.push(code);
+            for (const k of ['gp', 'goals', 'assists', 'points', 'plusMinus', 'wins', 'losses', 'otLosses', 'shutouts']) r[k] += s[k] || 0;
+            if (s.savePct != null && s.shotsAgainst > 0) { r.arrets += s.savePct * s.shotsAgainst; r.tirs += s.shotsAgainst; }
+            if (s.gaa && s.gp) r.moyPj += s.gaa * s.gp;
+            par.set(s.season, r);
+        }
+        return [...par.values()].sort((a, b) => String(a.season).localeCompare(String(b.season)));
     }
-    function changerVue(next) {
-        if (next === vue) return;
-        poserVue(next);
-        if (vue === 'gamelog') return afficherMatchs(activeId, id => active && String(activeId) === String(id) && vue === 'gamelog');
-        (renderCarriere || window.filterCareerStats)();
+    const pctArrets = r => (r.tirs ? (r.arrets / r.tirs).toFixed(3).replace(/^0/, '') : '—');
+    const signe = n => (n > 0 ? `+${n}` : String(n));
+
+    function dessinerCarriere() {
+        const data = active;
+        if (!data) return;
+        const gardien = Boolean(data.isGoalie);
+        const rows = saisonsLNH(data, carriere.type);
+        el('careerKinds').hidden = !saisonsLNH(data, 'playoffs').length;
+        for (const bouton of el('careerKinds').querySelectorAll('button')) bouton.setAttribute('aria-pressed', String(bouton.dataset.kind === carriere.type));
+        const vide = !rows.length;
+        for (const id of ['careerSum', 'careerChart', 'careerAxis', 'careerRead']) el(id).hidden = vide;
+        el('careerEmpty').hidden = !vide;
+        if (vide) {
+            el('careerEmpty').textContent = carriere.type === 'playoffs' ? 'Aucun match de séries dans la LNH.' : 'Pas encore de match dans la LNH.';
+            return;
+        }
+        const valeur = r => (gardien ? r.wins : r.points);
+        const max = Math.max(1, ...rows.map(valeur));
+        let record = 0;
+        rows.forEach((r, i) => { if (valeur(r) >= valeur(rows[record])) record = i; });
+        const courante = carriere.type === 'regular' ? rows.findIndex(r => r.season === saisonCourante) : -1;
+        if (carriere.choix == null || carriere.choix >= rows.length) carriere.choix = courante >= 0 ? courante : rows.length - 1;
+        const choix = carriere.choix;
+
+        const tot = rows.reduce((t, r) => {
+            for (const k of ['gp', 'goals', 'assists', 'points', 'wins', 'shutouts', 'arrets', 'tirs']) t[k] += r[k];
+            return t;
+        }, { gp: 0, goals: 0, assists: 0, points: 0, wins: 0, shutouts: 0, arrets: 0, tirs: 0 });
+        const cases = [[rows.length, carriere.type === 'playoffs' ? 'Séries' : (rows.length > 1 ? 'Saisons' : 'Saison')], [nombre(tot.gp), 'PJ']]
+            .concat(gardien ? [[nombre(tot.wins), 'V'], [tot.shutouts, 'BL'], [pctArrets(tot), '% arr.']]
+                : [[nombre(tot.goals), 'B'], [nombre(tot.assists), 'A'], [nombre(tot.points), 'PTS']]);
+        el('careerSum').innerHTML = cases.map(([v, l]) => `<div><strong>${v}</strong><span>${l}</span></div>`).join('');
+
+        const unite = gardien ? 'victoires' : 'points';
+        el('careerChart').innerHTML = rows.map((r, i) => {
+            const classes = ['cmh-bar', i === record ? 'is-best' : '', i === courante ? 'is-current' : ''].filter(Boolean).join(' ');
+            return `<button type="button" class="${classes}" data-i="${i}" data-v="${valeur(r)}" style="--h:${Math.max(4, Math.round(valeur(r) / max * 100))}%" aria-pressed="${i === choix}" tabindex="${i === choix ? 0 : -1}" aria-label="${esc(r.season)} : ${valeur(r)} ${unite}"></button>`;
+        }).join('');
+        el('careerAxis').innerHTML = rows.map(r => `<span>${esc(String(r.season).slice(2, 4))}</span>`).join('');
+
+        const r = rows[choix];
+        const logos = r.clubs.slice(-2).map(code => `<img src="teams/${code}.png" alt="${esc(teams[code] || code)}" title="${esc(teams[code] || code)}">`).join('');
+        const etiquette = choix === courante ? 'en cours' : choix === record && rows.length > 1 ? 'record' : '';
+        const detail = gardien
+            ? `${r.gp} PJ · ${r.wins}-${r.losses}-${r.otLosses} · ${pctArrets(r)}${r.gp && r.moyPj ? ` · ${(r.moyPj / r.gp).toFixed(2)} moy.` : ''}`
+            : `${r.gp} PJ · ${r.goals} B · ${r.assists} A · ${signe(r.plusMinus)}`;
+        el('careerRead').innerHTML = `<span class="cmh-read-logos">${logos}</span><span class="cmh-read-s"><strong>${esc(r.season)}</strong>${etiquette ? `<em>${etiquette}</em>` : ''}<small>${detail}</small></span><span class="cmh-read-v"><strong>${valeur(r)}</strong><small>${gardien ? 'V' : 'PTS'}</small></span>`;
     }
 
-    async function afficherMatchs(playerId, toujoursLa) {
+    function choisirSaison(i, focus) {
+        carriere.choix = i;
+        dessinerCarriere();
+        if (focus) el('careerChart').querySelector(`[data-i="${i}"]`)?.focus();
+    }
+
+    /** Saison / Séries : le graphique et le tableau complet suivent ensemble. */
+    function choisirType(type) {
+        if (type === carriere.type) return;
+        carriere.type = type;
+        carriere.choix = null;
+        el('gameTypeFilter').value = type;
+        (renderTableau || window.filterCareerStats)?.();
+        dessinerCarriere();
+    }
+
+    function ouvrirTableau(ouvert) {
+        el('careerAll').hidden = !ouvert;
+        el('careerAllToggle').setAttribute('aria-expanded', String(ouvert));
+        el('careerAllToggle').querySelector('span').textContent = ouvert ? 'Masquer le tableau' : 'Toutes les saisons';
+    }
+
+    /*
+     * Onglet Matchs : les 10 derniers matchs de la saison (/player-gamelog,
+     * partagé par toutes les pages), lus à la première visite de l'onglet.
+     * Le total récent en haut, puis un match par ligne ; « Toute la saison »
+     * déplie le reste.
+     */
+    const matchs = { id: null, liste: null, gardien: false, erreur: false, tout: false, lecture: null };
+    function oublierMatchs() {
+        Object.assign(matchs, { id: null, liste: null, gardien: false, erreur: false, tout: false, lecture: null });
+        el('careerGames').replaceChildren();
+    }
+
+    async function chargerMatchs() {
+        const playerId = activeId;
         if (playerId == null) return;
-        const badge = el('statsCountBadge'), table = el('careerStatsTable');
-        badge.style.display = 'block'; badge.textContent = 'Chargement…';
-        table.innerHTML = tableauSquelette();
+        if (matchs.id === String(playerId) && (matchs.liste || matchs.lecture)) return;
+        Object.assign(matchs, { id: String(playerId), liste: null, erreur: false, tout: false });
+        el('careerGames').innerHTML = squeletteMatchs();
+        el('careerGames').setAttribute('aria-busy', 'true');
+        const lecture = fetch(`${typeof BASE_URL === 'string' ? BASE_URL : ''}/player-gamelog/${playerId}`)
+            .then(response => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); });
+        matchs.lecture = lecture;
         try {
-            const response = await fetch(`${typeof BASE_URL === 'string' ? BASE_URL : ''}/player-gamelog/${playerId}`);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const data = await response.json();
-            if (!toujoursLa(playerId)) return;
-            const games = data.gameLog || [];
-            badge.textContent = `${games.length} match${games.length > 1 ? 's' : ''}`;
-            if (!games.length) { table.innerHTML = '<p class="no-stats-message">Aucun match joué cette saison.</p>'; return; }
-            table.innerHTML = tableauMatchs(games, Boolean(data.playerInfo?.isGoalie));
+            const data = await lecture;
+            if (matchs.lecture !== lecture) return;
+            matchs.liste = data.gameLog || [];
+            matchs.gardien = Boolean(data.playerInfo ? data.playerInfo.isGoalie : active?.isGoalie);
         } catch (error) {
-            if (!toujoursLa(playerId)) return;
+            if (matchs.lecture !== lecture) return;
             console.error('Historique de match :', error);
-            badge.textContent = '';
-            table.innerHTML = '<p class="no-stats-message" role="alert">Impossible de charger les matchs du joueur. Veuillez réessayer.</p>';
+            matchs.erreur = true;
         }
+        matchs.lecture = null;
+        el('careerGames').removeAttribute('aria-busy');
+        dessinerMatchs();
     }
 
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
     // game_date est une DATE : le serveur la sérialise à minuit UTC. new Date()
     // la ramenait à la veille dans l'Est ; on lit le jour tel qu'il est écrit.
-    const jourMatch = value => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || '')); return m ? `${m[3]}/${m[2]}` : '—'; };
+    const jourMatch = value => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || '')); return m ? [Number(m[3]), MOIS[Number(m[2]) - 1]] : ['—', '']; };
+    const minutes = toi => { const m = /^(\d+):(\d{2})$/.exec(String(toi || '')); return m ? Number(m[1]) + Number(m[2]) / 60 : 0; };
 
-    function tableauMatchs(games, isGoalie) {
-        const heads = isGoalie ? ['Date', 'Adv.', 'Rés.', 'Déc.', 'GA', 'SA', 'SV', 'SV%', 'BL', 'PUN', 'TG']
-            : ['Date', 'Adv.', 'Rés.', 'B', 'P', 'PTS', '+/-', 'PUN', 'TIR', 'TG', 'PP', 'SH'];
-        const rows = games.map(g => {
-            const cells = [jourMatch(g.gameDate), `${g.homeRoadFlag === 'H' ? 'vs' : '@'} ${esc(g.opponentAbbrev)}`, esc(g.gameResult || '—')];
-            if (isGoalie) {
-                const sa = g.shotsAgainst || 0, ga = g.goalsAgainst || 0, sv = g.saves || (sa ? sa - ga : 0);
-                cells.push(esc(g.decision || '—'), ga, sa, sv, sa ? (sv / sa).toFixed(3) : '—', g.shutouts || 0, g.pim || 0, esc(g.toi || '0:00'));
-            } else {
-                const pm = g.plusMinus || 0;
-                cells.push(g.goals || 0, g.assists || 0, g.points || 0, pm > 0 ? `+${pm}` : pm, g.pim || 0, g.shots || 0, esc(g.toi || '0:00'), g.powerPlayPoints || 0, g.shorthandedPoints || 0);
-            }
-            return `<tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
-        }).join('');
-        return `<table class="career-gamelog"><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+    function ligneMatch(g, gardien) {
+        const [jour, mois] = jourMatch(g.gameDate);
+        const adv = String(g.opponentAbbrev || '');
+        const logo = teams[adv] ? `<img src="teams/${adv}.png" alt="" loading="lazy">` : '';
+        const toi = g.toi && g.toi !== '0:00' ? `${esc(g.toi)} de jeu` : '';
+        let detail, droite, vide = false;
+        if (gardien) {
+            const sa = g.shotsAgainst || 0, ga = g.goalsAgainst || 0, sv = g.saves || (sa ? sa - ga : 0);
+            const decision = { W: 'Victoire', L: 'Défaite', O: 'Défaite en prol.', OT: 'Défaite en prol.' }[g.decision] || '';
+            // 60 minutes, c'est le match au complet : on ne l'écrit que s'il a été relevé.
+            detail = [decision, minutes(g.toi) && minutes(g.toi) < 58 ? toi : ''].filter(Boolean).join(' · ');
+            droite = `<strong>${sa ? (sv / sa).toFixed(3).replace(/^0/, '') : '—'}</strong><small>${sv} arrêt${sv > 1 ? 's' : ''} sur ${sa}</small>`;
+        } else {
+            const pts = g.points ?? ((g.goals || 0) + (g.assists || 0));
+            vide = !pts;
+            const an = g.powerPlayPoints ? `${g.powerPlayPoints} en AN` : '';
+            detail = [toi, `${g.shots || 0} tir${(g.shots || 0) > 1 ? 's' : ''}`, an].filter(Boolean).join(' · ');
+            droite = `<strong>${pts}<span>PTS</span></strong><small>${g.goals || 0} B · ${g.assists || 0} A · ${signe(g.plusMinus || 0)}</small>`;
+        }
+        return `<li class="cmh-game${vide ? ' is-zero' : ''}"><span class="cmh-game-date"><strong>${jour}</strong><small>${mois}</small></span>`
+            + `<span class="cmh-game-opp">${logo}<span>${g.homeRoadFlag === 'H' ? 'vs' : '@'} ${esc(adv)}<small>${detail}</small></span></span>`
+            + `<span class="cmh-game-pts">${droite}</span></li>`;
+    }
+
+    function dessinerMatchs() {
+        const boite = el('careerGames');
+        if (matchs.erreur) { boite.innerHTML = '<p class="no-stats-message" role="alert">Impossible de charger les matchs du joueur. Veuillez réessayer.</p>'; return; }
+        const liste = matchs.liste;
+        if (!liste) return;
+        if (!liste.length) { boite.innerHTML = '<p class="no-stats-message">Aucun match joué cette saison.</p>'; return; }
+        const gardien = matchs.gardien, dix = liste.slice(0, 10);
+        const somme = k => dix.reduce((n, g) => n + (Number(g[k]) || 0), 0);
+        let cases;
+        if (gardien) {
+            const fiche = ['W', 'L', 'O'].map(d => dix.filter(g => g.decision === d || (d === 'O' && g.decision === 'OT')).length).join('-');
+            const sa = somme('shotsAgainst'), ga = somme('goalsAgainst'), mins = dix.reduce((n, g) => n + minutes(g.toi), 0);
+            cases = [[fiche, 'V-D-DP'], [sa ? ((sa - ga) / sa).toFixed(3).replace(/^0/, '') : '—', '% arr.'], [mins ? (ga * 60 / mins).toFixed(2) : '—', 'Moy.'], [somme('shutouts'), 'BL']];
+        } else {
+            const buts = somme('goals'), aides = somme('assists');
+            cases = [[buts, 'B'], [aides, 'A'], [somme('points') || buts + aides, 'PTS'], [`${dix.filter(g => (g.points ?? (g.goals || 0) + (g.assists || 0)) > 0).length}/${dix.length}`, 'avec un point']];
+        }
+        const serie = !gardien && typeof window.fzSerieHTML === 'function' ? window.fzSerieHTML(serieActive) : '';
+        const titre = dix.length === 1 ? 'Dernier match' : `${dix.length} derniers matchs`;
+        const montres = matchs.tout ? liste : dix;
+        boite.innerHTML = `<div class="cmh-games-head"><h3 class="cmh-section-title">${titre}</h3>${serie}</div>`
+            + `<div class="cmh-career-sum is-four">${cases.map(([v, l]) => `<div><strong>${v}</strong><span>${l}</span></div>`).join('')}</div>`
+            + `<ol class="cmh-games">${montres.map(g => ligneMatch(g, gardien)).join('')}</ol>`
+            + (liste.length > 10 ? `<button type="button" class="cmh-more" id="careerGamesMore" aria-expanded="${matchs.tout}"><span>${matchs.tout ? 'Seulement les 10 derniers' : `Toute la saison (${liste.length} matchs)`}</span><i aria-hidden="true"></i></button>` : '');
+    }
+
+    function squeletteMatchs() {
+        const rangee = `<li class="cmh-game">${os('cm-sk-day')}<span class="cmh-game-opp">${os('cm-sk-logo')}${os('cm-sk-val', '7em')}</span>${os('cm-sk-num')}</li>`;
+        return `<div class="cmh-games-head">${os('cm-sk-season')}</div><div class="cmh-career-sum is-four" aria-hidden="true">${Array.from({ length: 4 }, () => `<div>${os('cm-sk-num')}</div>`).join('')}</div>`
+            + `<ol class="cmh-games" aria-hidden="true">${rangee.repeat(5)}</ol>`;
     }
 
     /**
@@ -695,7 +893,7 @@ function fzEquipeDuJoueur(poolData, noms) {
      * valeur, au même endroit : rien ne bouge à l'arrivée. Os et reflet :
      * fzSquelette.css ; mesures : career-modal.css (.is-loading).
      */
-    const CONTROLES = ['careerFavorite', 'careerPick', 'careerViewCareer', 'careerViewGames', 'leagueFilter', 'gameTypeFilter'];
+    const CONTROLES = ['careerFavorite', 'careerPick', 'careerKindRegular', 'careerKindPlayoffs', 'careerAllToggle', 'leagueFilter', 'gameTypeFilter'];
     const os = (cls, largeur) => `<span class="fz-bone ${cls}"${largeur ? ` style="--w:${largeur}"` : ''}></span>`;
 
     function tableauSquelette() {
@@ -719,8 +917,21 @@ function fzEquipeDuJoueur(poolData, noms) {
         const photo = el('playerHeadshotContainer');
         photo.classList.remove('has-photo');
         photo.innerHTML = `<div class="cm-sk-photo">${os('cm-sk-head')}${os('cm-sk-shoulders')}</div>`;
-        el('careerBio').innerHTML = ['Né le', 'Lieu de naissance', 'Taille', 'Poids', 'Position', 'Repêchage']
-            .map((libelle, i) => `<div><dt>${libelle}</dt><dd>${os('cm-sk-val', `${[8, 9, 4, 4.5, 6, 10][i]}em`)}</dd></div>`).join('');
+        el('careerBioTiles').innerHTML = ['ans', 'Taille', 'livres'].map(libelle =>
+            `<div class="cmh-bio-tile">${os('cm-sk-num is-big')}<span class="cmh-mini-lbl">${libelle}</span>${os('cm-sk-mini')}</div>`).join('');
+        el('careerBio').innerHTML = [9, 11, 12, 10].map(largeur =>
+            `<li><span class="cmh-bio-ic">${os('cm-sk-ic')}</span><span class="cmh-bio-txt">${os('cm-sk-val', `${largeur}em`)}${os('cm-sk-mini')}</span></li>`).join('');
+        // Carrière : les totaux et le graphique en os, aux mêmes places.
+        el('careerCareer').hidden = false;
+        el('careerMore').hidden = false;
+        el('careerKinds').hidden = false;
+        el('careerEmpty').hidden = true;
+        for (const id of ['careerSum', 'careerChart', 'careerAxis', 'careerRead']) el(id).hidden = false;
+        el('careerSum').innerHTML = Array.from({ length: 5 }, () => `<div>${os('cm-sk-num')}${os('cm-sk-mini')}</div>`).join('');
+        el('careerChart').innerHTML = [38, 55, 62, 48, 70, 84, 66, 92, 74, 40].map(h => `<span class="fz-bone cmh-bar" style="--h:${h}%"></span>`).join('');
+        el('careerAxis').replaceChildren();
+        el('careerRead').innerHTML = `<span class="cmh-read-s">${os('cm-sk-val', '5em')}${os('cm-sk-mini is-long')}</span>${os('cm-sk-num')}`;
+        el('careerGames').innerHTML = squeletteMatchs();
         el('careerSeasonHighlight').innerHTML =
             `<div class="cmh-season-head">${os('cm-sk-season')}${os('cm-sk-mini is-long')}</div><div class="cmh-season-tiles">`
             + Array.from({ length: 3 }, () =>
@@ -729,7 +940,6 @@ function fzEquipeDuJoueur(poolData, noms) {
         el('careerStatsTable').innerHTML = tableauSquelette();
         CONTROLES.forEach(id => { el(id).disabled = true; });
         el('careerModalHeader').hidden = false;
-        el('careerFilters').hidden = false;
     }
 
     function retirerSquelette() {
@@ -758,9 +968,12 @@ function fzEquipeDuJoueur(poolData, noms) {
     window.fzOpenCareerModal = async function (playerId, playerName, adapter) {
         mount();
         const token = ++request, modal = el('careerStatsModal');
-        renderCarriere = adapter.renderStats;
+        renderTableau = adapter.renderStats;
         if (modal.style.display !== 'block') { previousFocus = document.activeElement; previousOverflow = document.body.style.overflow; }
-        active = null;
+        active = null; activeId = null; saisonCourante = ''; serieActive = 0;
+        oublierMatchs();
+        carriere.type = 'regular'; carriere.choix = null;
+        ouvrirTableau(false);
         modal.style.display = 'block'; document.body.style.overflow = 'hidden';
         el('careerScroll').scrollTop = 0;
         el('careerTabs').hidden = false;
@@ -771,7 +984,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         el('careerWatchBanner').hidden = true;
         el('careerOwner').hidden = true;
         el('careerActions').hidden = repechageTermine();
-        poserVue('career'); el('leagueFilter').value = 'nhl'; el('gameTypeFilter').value = 'regular';
+        el('leagueFilter').value = 'nhl'; el('gameTypeFilter').value = 'regular';
         poserSquelette(playerName);
         modal.querySelector('.close-modal').focus();
         try {
@@ -782,15 +995,20 @@ function fzEquipeDuJoueur(poolData, noms) {
             renderProfile(data, playerId);
             renderOwner([playerName, data.playerName]);
             retirerSquelette();
+            dessinerCarriere();
+            // Un espoir sans match dans la LNH : le tableau s'ouvre sur ses
+            // autres ligues.
+            if (!saisonsLNH(data, 'regular').length) { el('leagueFilter').value = 'all'; ouvrirTableau(true); }
             suivreDirect();
             adapter.renderStats();
+            if (!el('careerPanelGames').hidden) chargerMatchs();
         } catch (error) {
             if (token !== request) return;
             retirerSquelette();
-            el('careerModalHeader').hidden = true; el('careerFilters').hidden = true;
+            el('careerModalHeader').hidden = true; el('careerCareer').hidden = true; el('careerMore').hidden = true;
             el('careerPlayerPosition').replaceChildren();
             el('playerHeadshotContainer').replaceChildren();
-            // Rien à montrer dans Stats ni dans Bio : la fiche reste sur
+            // Rien à montrer dans Matchs ni dans Bio : la fiche reste sur
             // Aperçu, sans onglets, avec le message.
             montrerOnglet('careerTabOv');
             el('careerTabs').hidden = true;

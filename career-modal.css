@@ -65,8 +65,11 @@
 #careerStatsModal .cmh-tab:focus-visible { outline-color:#fff; outline-offset:1px; }
 #careerStatsModal .cmh-panel { position:relative; padding:14px 24px 24px; background:none; }
 #careerStatsModal #careerError { margin:8px 0 0; }
-#careerStatsModal .career-modal-header { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px 28px; margin:0; padding:0; background:none; border:0; }
-#careerStatsModal :is(.cmh-injury, .cmh-season-highlight) { grid-column:1/-1; }
+/* Aperçu (piste « F », andy) : la saison, à qui il appartient et les boutons,
+   puis la carrière ; côte à côte sur ordinateur. Le tableau complet passe
+   dessous, sur toute la largeur. */
+#careerStatsModal .cmh-ov { display:flex; flex-direction:column; gap:20px; }
+#careerStatsModal .career-modal-header { display:flex; flex-direction:column; gap:12px; min-width:0; margin:0; padding:0; background:none; border:0; }
 #careerStatsModal .cmh-mini-lbl { display:block; color:var(--text-gray); font:600 11px/1.3 'Saira','Segoe UI',sans-serif; letter-spacing:0; text-transform:none; }
 #careerStatsModal .cmh-section-title { margin:0; color:var(--text-main); font:700 22px/1.15 'Saira Condensed','Arial Narrow',sans-serif; letter-spacing:.01em; }
 #careerStatsModal .cmh-season-highlight { margin:0; padding:0; border:0; }
@@ -83,13 +86,13 @@
 #careerStatsModal .cmh-season-tile.is-main .cmh-mini-lbl { color:#ffffffcc; }
 #careerStatsModal .cmh-season-tile.is-main .cmh-season-rank { border-color:var(--hero-trait); }
 /* À qui le joueur appartient dans le pool actif (renderOwner, careerModal.js). */
-#careerStatsModal .cmh-owner { grid-column:1; display:flex; align-items:center; gap:10px; min-width:0; margin:0; padding:10px 12px; border-radius:12px; background:#ffffff14; }
+#careerStatsModal .cmh-owner { display:flex; align-items:center; gap:10px; min-width:0; margin:0; padding:10px 12px; border-radius:12px; background:#ffffff14; }
 #careerStatsModal .cmh-owner svg { flex:0 0 30px; width:30px; height:30px; padding:6px; border:1px solid var(--border-light); border-radius:50%; color:var(--text-gray); }
 #careerStatsModal .cmh-owner-txt { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:6px; min-width:0; }
 #careerStatsModal .cmh-owner-txt .cmh-mini-lbl { flex-basis:100%; }
 #careerStatsModal .cmh-owner strong { color:var(--text-main); font:700 15px/1.25 'Saira','Segoe UI',sans-serif; overflow-wrap:anywhere; }
 #careerStatsModal .cmh-owner-team { color:var(--text-gray); font-size:13px; line-height:1.25; overflow-wrap:anywhere; }
-#careerStatsModal .cmh-actions { grid-column:2; align-self:center; display:flex; gap:8px; min-width:0; }
+#careerStatsModal .cmh-actions { align-self:stretch; display:flex; gap:8px; min-width:0; }
 #careerStatsModal .cmh-action { flex:1 1 0; display:flex; justify-content:center; align-items:center; gap:6px; min-width:0; min-height:42px; padding:8px 10px; border:1px solid var(--border-gray); border-radius:10px; background:none; box-shadow:none; color:var(--text-main); font:600 14px/1.2 'Saira','Segoe UI',sans-serif; cursor:pointer; }
 #careerStatsModal .cmh-action svg { flex:0 0 16px; width:16px; height:16px; }
 #careerStatsModal .cmh-action:hover:not(:disabled) { background:var(--card-white); }
@@ -97,17 +100,85 @@
 #careerStatsModal .cmh-action-pick { border-color:transparent; background:linear-gradient(100deg,var(--hero-em2),var(--hero-em)); color:#fff; }
 #careerStatsModal .cmh-action-pick:hover:not(:disabled) { background:linear-gradient(100deg,var(--hero-em2),var(--hero-em)); border-color:#ffffff59; }
 #careerStatsModal .cmh-action:disabled { cursor:default; opacity:.5; }
-/* Onglet Bio (renderBio) : libellé à gauche, valeur à droite, détail dessous. */
-#careerStatsModal .cmh-bio { display:grid; margin:0; }
-#careerStatsModal .cmh-bio > div { display:flex; justify-content:space-between; align-items:baseline; gap:16px; min-width:0; padding:11px 0; border-bottom:1px solid var(--border-light); }
-#careerStatsModal .cmh-bio > div:last-child { border-bottom:0; }
-#careerStatsModal .cmh-bio dt { flex:none; color:var(--text-gray); font:500 13px/1.3 'Saira','Segoe UI',sans-serif; }
-#careerStatsModal .cmh-bio dd { min-width:0; margin:0; color:var(--text-main); text-align:right; font:600 14px/1.3 'Saira','Segoe UI',sans-serif; overflow-wrap:anywhere; }
-#careerStatsModal .cmh-bio dd small { display:block; margin-top:1px; color:var(--text-gray); font:500 12px/1.3 'Saira','Segoe UI',sans-serif; }
+/* Carrière (dessinerCarriere) : totaux, points par saison en barres (on en
+   touche une pour la lire), la saison choisie dessous. */
+#careerStatsModal .cmh-career { min-width:0; }
+#careerStatsModal .cmh-career-head, #careerStatsModal .cmh-games-head { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:34px; margin-bottom:8px; }
+#careerStatsModal .cmh-career-head .cm-seg-btn { min-height:28px; padding:4px 12px; font-size:12px; }
+#careerStatsModal .cmh-career-sum { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); padding:8px 0; border-radius:12px; background:#ffffff12; }
+#careerStatsModal .cmh-career-sum.is-four { grid-template-columns:repeat(4,minmax(0,1fr)); }
+#careerStatsModal .cmh-career-sum > div { display:flex; flex-direction:column; align-items:center; gap:1px; min-width:0; padding:0 4px; text-align:center; }
+#careerStatsModal .cmh-career-sum > div + div { border-left:1px solid var(--border-light); }
+#careerStatsModal .cmh-career-sum strong { color:var(--text-main); font:800 22px/1.1 'Saira Condensed','Arial Narrow',sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+#careerStatsModal .cmh-career-sum span { color:var(--text-gray); font:600 10.5px/1.3 'Saira','Segoe UI',sans-serif; }
+#careerStatsModal .cmh-career-empty { margin:4px 0 0; color:var(--text-gray); font:500 14px/1.4 'Saira','Segoe UI',sans-serif; }
+#careerStatsModal .cmh-career-chart { display:flex; align-items:flex-end; gap:3px; height:108px; margin-top:10px; padding:18px 2px 0; }
+#careerStatsModal .cmh-bar { flex:1 1 0; min-width:0; height:var(--h); margin:0; padding:0; border:0; border-radius:4px 4px 2px 2px; background:#ffffff26; box-shadow:none; position:relative; cursor:pointer; transition:background .15s ease; }
+#careerStatsModal .cmh-bar:hover { background:#ffffff4d; }
+#careerStatsModal .cmh-bar.is-best::before { content:attr(data-v); position:absolute; bottom:100%; left:50%; margin-bottom:3px; transform:translateX(-50%); color:var(--text-main); font:700 11px/1 'Saira','Segoe UI',sans-serif; white-space:nowrap; }
+#careerStatsModal .cmh-bar.is-current { background:linear-gradient(180deg,var(--hero-em),var(--hero-em2)); box-shadow:inset 0 0 0 1px #ffffff26; }
+#careerStatsModal .cmh-bar[aria-pressed="true"] { background:var(--text-main); }
+#careerStatsModal .cmh-bar.is-current[aria-pressed="true"] { background:linear-gradient(180deg,var(--hero-em),var(--hero-em2)); box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--text-main); }
+#careerStatsModal .cmh-bar:focus-visible { outline-offset:2px; }
+#careerStatsModal .cmh-bar.fz-bone { cursor:default; background:linear-gradient(100deg, var(--fz-bone) 40%, var(--fz-bone-shine) 50%, var(--fz-bone) 60%) fixed; background-size:300% 100%; }
+#careerStatsModal .cmh-career-axis { display:flex; gap:3px; padding:4px 2px 0; border-top:1px solid var(--border-light); }
+#careerStatsModal .cmh-career-axis span { flex:1 1 0; min-width:0; color:var(--text-gray); font:500 9.5px/1.2 'Saira','Segoe UI',sans-serif; text-align:center; white-space:nowrap; }
+#careerStatsModal .cmh-career-read { display:flex; align-items:center; gap:10px; min-height:54px; margin-top:10px; padding:8px 12px; border-radius:12px; background:#ffffff12; }
+#careerStatsModal .cmh-read-logos { display:flex; flex:none; }
+#careerStatsModal .cmh-read-logos:empty { display:none; }
+#careerStatsModal .cmh-read-logos img { width:28px; height:28px; object-fit:contain; }
+#careerStatsModal .cmh-read-logos img + img { margin-left:-8px; }
+#careerStatsModal .cmh-read-s { flex:1 1 auto; min-width:0; color:var(--text-main); font:700 14px/1.25 'Saira','Segoe UI',sans-serif; }
+#careerStatsModal .cmh-read-s em { margin-left:6px; color:var(--text-gray); font:600 11px/1 'Saira','Segoe UI',sans-serif; font-style:normal; }
+#careerStatsModal .cmh-read-s small { display:block; overflow:hidden; color:var(--text-gray); font:500 12.5px/1.3 'Saira','Segoe UI',sans-serif; font-variant-numeric:tabular-nums; text-overflow:ellipsis; white-space:nowrap; }
+#careerStatsModal .cmh-read-v { flex:none; display:flex; flex-direction:column; align-items:flex-end; line-height:1; }
+#careerStatsModal .cmh-read-v strong { color:var(--text-main); font:800 26px/1 'Saira Condensed','Arial Narrow',sans-serif; font-variant-numeric:tabular-nums; }
+#careerStatsModal .cmh-read-v small { color:var(--text-gray); font:600 10.5px/1.3 'Saira','Segoe UI',sans-serif; }
+#careerStatsModal .cmh-more { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:40px; margin:0; padding:0 14px; border:1px solid var(--border-light); border-radius:10px; background:none; box-shadow:none; color:var(--text-main); font:600 13px/1.2 'Saira','Segoe UI',sans-serif; cursor:pointer; }
+#careerStatsModal .cmh-more:hover:not(:disabled) { border-color:var(--border-gray); }
+#careerStatsModal .cmh-more i { width:7px; height:7px; border:solid var(--text-gray); border-width:0 1.6px 1.6px 0; transform:rotate(45deg) translateY(-2px); transition:transform .15s ease; }
+#careerStatsModal .cmh-more[aria-expanded="true"] i { transform:rotate(-135deg) translate(-1px,-1px); }
+#careerStatsModal .cmh-career-all { margin-top:12px; }
+/* Onglet Matchs (dessinerMatchs) : le total récent, puis un match par ligne. */
+#careerStatsModal .cmh-games-head .fz-serie { background:#E8B26A2e; color:#E8B26A; }
+#careerStatsModal .cmh-games { margin:6px 0 12px; padding:0; list-style:none; }
+#careerStatsModal .cmh-game { display:grid; grid-template-columns:40px minmax(0,1fr) auto; align-items:center; gap:10px; min-height:58px; padding:8px 0; border-bottom:1px solid var(--border-light); }
+#careerStatsModal .cmh-game:last-child { border-bottom:0; }
+#careerStatsModal .cmh-game-date { display:flex; flex-direction:column; align-items:center; line-height:1; }
+#careerStatsModal .cmh-game-date strong { color:var(--text-main); font:800 20px/1 'Saira Condensed','Arial Narrow',sans-serif; }
+#careerStatsModal .cmh-game-date small { color:var(--text-gray); font:600 10.5px/1.3 'Saira','Segoe UI',sans-serif; }
+#careerStatsModal .cmh-game-opp { display:flex; align-items:center; gap:9px; min-width:0; color:var(--text-main); font:600 14px/1.25 'Saira','Segoe UI',sans-serif; }
+#careerStatsModal .cmh-game-opp img { flex:none; width:28px; height:28px; object-fit:contain; }
+#careerStatsModal .cmh-game-opp > span { min-width:0; }
+#careerStatsModal .cmh-game-opp small { display:block; overflow:hidden; color:var(--text-gray); font:500 12px/1.3 'Saira','Segoe UI',sans-serif; text-overflow:ellipsis; white-space:nowrap; }
+#careerStatsModal .cmh-game-pts { display:flex; flex-direction:column; align-items:flex-end; gap:2px; text-align:right; }
+#careerStatsModal .cmh-game-pts strong { color:var(--text-main); font:800 22px/1 'Saira Condensed','Arial Narrow',sans-serif; font-variant-numeric:tabular-nums; }
+#careerStatsModal .cmh-game-pts strong span { margin-left:3px; color:var(--text-gray); font:600 10.5px 'Saira','Segoe UI',sans-serif; }
+#careerStatsModal .cmh-game-pts small { color:var(--text-gray); font:500 12px/1.2 'Saira','Segoe UI',sans-serif; white-space:nowrap; }
+#careerStatsModal .cmh-game.is-zero .cmh-game-pts strong { color:var(--text-gray); }
+/* Onglet Bio (renderBio, andy) : âge, taille et poids en tuiles, puis quatre
+   lignes à icône (drapeau, maillot, club qui l'a repêché, saisons). */
+#careerStatsModal .cmh-bio-tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+#careerStatsModal .cmh-bio-tile { display:flex; flex-direction:column; align-items:center; min-width:0; padding:12px 6px 10px; border-radius:14px; background:#ffffff12; text-align:center; }
+#careerStatsModal .cmh-bio-tile strong { color:var(--text-main); font:800 38px/1 'Saira Condensed','Arial Narrow',sans-serif; white-space:nowrap; }
+#careerStatsModal .cmh-bio-tile .cmh-mini-lbl { margin-top:4px; }
+#careerStatsModal .cmh-bio-tile em { margin-top:2px; color:var(--text-gray); font:500 12px/1.3 'Saira','Segoe UI',sans-serif; font-style:normal; }
+#careerStatsModal .cmh-bio { display:grid; margin:10px 0 0; padding:0; list-style:none; }
+#careerStatsModal .cmh-bio li { display:flex; align-items:center; gap:12px; min-width:0; padding:11px 0; border-bottom:1px solid var(--border-light); }
+#careerStatsModal .cmh-bio li:last-child { border-bottom:0; }
+#careerStatsModal .cmh-bio-ic { flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:#ffffff12; color:var(--text-gray); }
+#careerStatsModal .cmh-bio-ic > svg { width:19px; height:19px; }
+#careerStatsModal .cmh-bio-ic > img { width:26px; height:26px; object-fit:contain; }
+#careerStatsModal .cmh-bio-ic .cmh-flag svg { width:24px; height:16px; border-radius:3px; box-shadow:0 0 0 1px #0000002e; }
+#careerStatsModal .cmh-bio-ic .cmh-flag.is-code { color:var(--text-main); font-size:10px; }
+#careerStatsModal .cmh-bio-ic .cmh-jersey { width:24px; height:24px; }
+#careerStatsModal .cmh-jersey text { fill:var(--card); font:800 7.5px 'Saira','Segoe UI',sans-serif; }
+#careerStatsModal .cmh-bio-txt { min-width:0; }
+#careerStatsModal .cmh-bio-txt strong { display:block; color:var(--text-main); font:600 15px/1.25 'Saira','Segoe UI',sans-serif; overflow-wrap:anywhere; }
+#careerStatsModal .cmh-bio-txt small { display:block; margin-top:1px; color:var(--text-gray); font:500 12.5px/1.3 'Saira','Segoe UI',sans-serif; }
 #careerStatsModal .cmh-injury { margin:0; }
 /* Statistiques : la vue (segments) et les filtres en pastilles, collés au tableau. */
-#careerStatsModal .career-filters { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:12px; overflow:visible; margin:2px 0 12px; padding:0; border:0; background:none; }
-#careerStatsModal .cm-stats-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#careerStatsModal .career-filters { display:flex; flex-direction:column; flex-wrap:nowrap; align-items:stretch; gap:12px; overflow:visible; margin:0 0 10px; padding:0; border:0; background:none; }
 #careerStatsModal .cm-seg { display:flex; gap:2px; padding:3px; border:1px solid var(--border-gray); border-radius:9px; background:var(--card); }
 #careerStatsModal .cm-seg-btn { min-height:32px; padding:6px 14px; border:0; border-radius:6px; background:transparent; color:var(--text-secondary); font:600 13px/1.2 'Saira','Segoe UI',sans-serif; cursor:pointer; }
 #careerStatsModal .cm-seg-btn:hover:not(:disabled) { color:var(--text-main); }
@@ -166,6 +237,12 @@
 #careerStatsModal .cm-sk-mini.is-long { width:130px; height:11px; }
 #careerStatsModal .cm-sk-mini.is-rank { width:36px; }
 #careerStatsModal .cm-sk-big { width:40px; height:56px; margin-bottom:4px; border-radius:6px; }
+#careerStatsModal .cm-sk-num { width:2.2em; height:20px; margin:1px 0 3px; border-radius:5px; }
+#careerStatsModal .cm-sk-num.is-big { width:52px; height:36px; }
+#careerStatsModal .cm-sk-ic { width:100%; height:100%; border-radius:50%; }
+#careerStatsModal .cm-sk-day { justify-self:center; width:26px; height:30px; border-radius:6px; }
+#careerStatsModal .cmh-bio-txt .cm-sk-val { display:block; height:14px; margin:2px 0 6px; }
+#careerStatsModal .cmh-read-s .fz-bone { display:block; }
 @keyframes careerEnter { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 /* Ordinateur et tablette : bandeau plus haut, logos plus grands ; le nom et
    la ligne d'infos restent en haut à gauche, comme sur téléphone (andy). */
@@ -183,15 +260,21 @@
   #careerStatsModal .cmh-tabs.is-stuck { padding-right:26px; }
   #careerStatsModal .cmh-tabs-track { width:420px; }
   #careerStatsModal .cmh-panel { padding:18px 26px 26px; }
-  #careerStatsModal .cmh-bio { grid-template-columns:1fr 1fr; column-gap:40px; }
-  #careerStatsModal .cmh-bio > div:last-child { border-bottom:1px solid var(--border-light); }
+  #careerStatsModal .cmh-ov { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:22px 32px; align-items:start; }
+  #careerStatsModal .cmh-career-more { grid-column:1/-1; }
+  #careerStatsModal .cmh-bio { grid-template-columns:1fr 1fr; column-gap:40px; margin-top:14px; }
+  #careerStatsModal .cmh-bio li:nth-last-child(2):nth-child(odd) { border-bottom:0; }
+  #careerStatsModal .cmh-bio-tiles { gap:12px; }
+  #careerStatsModal .cmh-bio-tile strong { font-size:44px; }
+  /* Deux colonnes qui se lisent de haut en bas : les dates restent dans l'ordre. */
+  #careerStatsModal .cmh-games { columns:2; column-gap:32px; }
+  #careerStatsModal .cmh-game { break-inside:avoid; }
   #careerStatsModal .cmh-section-title { font-size:24px; }
   #careerStatsModal .cmh-season-tiles { gap:12px; }
   #careerStatsModal .cmh-season-tile { padding:16px 8px 14px; }
   #careerStatsModal .cmh-season-val { font-size:60px; }
   #careerStatsModal .cmh-season-tile .cmh-mini-lbl { font-size:12px; }
   #careerStatsModal .cmh-season-rank { font-size:12px; }
-  #careerStatsModal .cmh-actions { justify-self:end; width:min(100%,440px); }
 }
 @media (max-width:900px) {
   #careerStatsModal { padding:16px; }
@@ -199,7 +282,6 @@
 }
 @media (max-width:700px) {
   #careerStatsModal .career-modal-header { display:flex; flex-direction:column; gap:12px; }
-  #careerStatsModal .cmh-actions { align-self:stretch; }
   #careerStatsModal .cmh-panel { padding:12px 16px 20px; }
 }
 @media (max-width:600px) {
@@ -246,6 +328,11 @@ html[data-theme="light"] #careerStatsModal .cmh-tab:focus-visible { outline-colo
 html[data-theme="light"] #careerStatsModal .cmh-season-tile:not(.is-main) { background:var(--card-white); }
 html[data-theme="light"] #careerStatsModal .cmh-season-tile:not(.is-main) .cmh-season-rank { border-color:var(--border-light); }
 html[data-theme="light"] #careerStatsModal .cmh-owner { background:#0000000d; }
+html[data-theme="light"] #careerStatsModal :is(.cmh-career-sum, .cmh-career-read, .cmh-bio-tile) { background:var(--card-white); }
+html[data-theme="light"] #careerStatsModal .cmh-bio-ic { background:#0000000b; }
+html[data-theme="light"] #careerStatsModal .cmh-bar:not(.is-current):not([aria-pressed="true"]):not(.fz-bone) { background:#0000001f; }
+html[data-theme="light"] #careerStatsModal .cmh-bar:not(.is-current):not([aria-pressed="true"]):not(.fz-bone):hover { background:#0000003d; }
+html[data-theme="light"] #careerStatsModal .cmh-games-head .fz-serie { background:#E8B26A33; color:#9A5B12; }
 html[data-theme="light"] #careerStatsModal .cmh-panel button:focus-visible, html[data-theme="light"] #careerStatsModal .cmh-panel select:focus-visible, html[data-theme="light"] #careerStatsModal .cmh-panel [tabindex]:focus-visible { outline-color:var(--team-surface); }
 html[data-theme="light"] #careerStatsModal #careerStatsTable tbody tr:hover { background:var(--bg-hover) !important; }
 html[data-theme="light"] #careerStatsModal #careerStatsTable .career-team-logo { filter:none; }
