@@ -83,9 +83,10 @@ describe('carte de duel', () => {
             team1Top: [{ name: 'A', fantasyPoints: 14, matchs: 3 }]
         }), 'Ligue', false);
 
-        assert.match(html, /<b>3<\/b>PJ.*<b>2<\/b>B.*<b>1<\/b>A.*<b>9<\/b>T.*<b>−1<\/b>\+\/−.*<b>1<\/b>PAN/s);
-        assert.doesNotMatch(html, /PDN|BG/, 'un bonus à zéro ne prend pas de place');
-        assert.match(html, /<b>1<\/b>V.*<b>55<\/b>ARR.*<b>4<\/b>BC/s);
+        assert.match(html, /14<small> FPts<\/small><\/span><span class="fa-stat" title="Matchs joués"><b>3<\/b> PJ<\/span>.*<b>2<\/b> B.*<b>1<\/b> A/s);
+        assert.doesNotMatch(html, /> T<|PAN|\+\/−/, 'seulement l’essentiel : FPts, PJ, B, A');
+        assert.match(html, /<b>2<\/b> PJ.*<b>1<\/b> V/s);
+        assert.doesNotMatch(html, /ARR/);
         assert.doesNotMatch(html, /Résultat final/, 'le détail relu remplace les 3 meilleurs');
     });
 

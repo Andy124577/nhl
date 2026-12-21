@@ -3044,34 +3044,26 @@ function photoJoueurHTML(nom, playerId, teamAbbrev, classe = '') {
 }
 
 /**
- * La fiche de la période d'un joueur, sous ses points : matchs joués, puis
- * chaque catégorie qui compte au barème (lib/scoring.js). Les catégories
- * bonus (avantage, désavantage, but gagnant) n'apparaissent que si elles
- * ont rapporté. Rien sans match, ni si la réponse ne porte pas le détail.
+ * L'essentiel de la période d'un joueur, à côté de ses FPts : matchs
+ * joués, buts et aides (victoires pour un gardien). Rien sans match, ni si
+ * la réponse ne porte pas le détail : ses 0 FPts le disent déjà.
  */
 function h2hLigneStatsHTML(j) {
     if (!j || j.matchs == null) return '';
     const matchs = Number(j.matchs) || 0;
-    // Sans match, ses 0 FPts le disent déjà : la rangée reste compacte.
     if (matchs === 0) return '';
     const n = v => Number(v) || 0;
     const gardien = j.position === 'G' || j.categorie === 'goalie';
-    const signe = v => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0');
     const cases = gardien
-        ? [[matchs, 'PJ', 'Matchs joués'], [n(j.wins), 'V', 'Victoires'], [n(j.saves), 'ARR', 'Arrêts'],
-           [n(j.goalsAgainst), 'BC', 'Buts contre'], n(j.shutouts) && [n(j.shutouts), 'BL', 'Blanchissages']]
-        : [[matchs, 'PJ', 'Matchs joués'], [n(j.goals), 'B', 'Buts'], [n(j.assists), 'A', 'Aides'],
-           [n(j.shots), 'T', 'Tirs au but'], [signe(n(j.plusMinus)), '+/−', 'Différentiel'],
-           n(j.powerPlayPoints) && [n(j.powerPlayPoints), 'PAN', 'Points en avantage numérique'],
-           n(j.shorthandedPoints) && [n(j.shorthandedPoints), 'PDN', 'Points en désavantage numérique'],
-           n(j.gameWinningGoals) && [n(j.gameWinningGoals), 'BG', 'Buts gagnants']];
-    const texte = cases.filter(Boolean).map(([v, c, t]) => `<span title="${t}"><b>${v}</b>${c}</span>`).join('');
-    return `<span class="fa-stats">${texte}</span>`;
+        ? [[matchs, 'PJ', 'Matchs joués'], [n(j.wins), 'V', 'Victoires']]
+        : [[matchs, 'PJ', 'Matchs joués'], [n(j.goals), 'B', 'Buts'], [n(j.assists), 'A', 'Aides']];
+    return cases.map(([v, c, t]) => `<span class="fa-stat" title="${t}"><b>${v}</b> ${c}</span>`).join('');
 }
 
 /**
- * Une moitié de rangée du face-à-face : photo, nom et club, et ses points
- * de la période sous le nom, puis sa fiche de la période. Le côté droit est en miroir (photo au bord).
+ * Une moitié de rangée du face-à-face : photo, nom et club ; dessous, sur
+ * toute la largeur de la moitié, ses FPts de la période puis PJ, B et A.
+ * Le côté droit est en miroir (photo au bord).
  */
 function h2hCelluleJoueur(j, cote, gagne) {
     if (!j) return `<div class="fa-j fa-${cote} is-vide"><span class="fa-photo-vide" aria-hidden="true"></span><div class="fa-qui"><span class="fa-pts">–</span></div></div>`;
@@ -3087,9 +3079,9 @@ function h2hCelluleJoueur(j, cote, gagne) {
             ${photoJoueurHTML(j.name, j.playerId, abrev, 'fa-photo')}
             <div class="fa-qui">
                 <span class="fa-nomj">${cote === 'd' ? club : ''}<b title="${escapeAttr(j.name)}">${escapeHtmlText(nomCourtJoueur(j.name))}</b>${cote === 'g' ? club : ''}</span>
-                <span class="fa-ptsl"><span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>${direct}</span>
+                ${direct}
             </div>
-            ${h2hLigneStatsHTML(j)}
+            <span class="fa-ptsl"><span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>${h2hLigneStatsHTML(j)}</span>
         </div>`;
 }
 

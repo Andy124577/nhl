@@ -374,8 +374,8 @@ body.fz-classement .fa-qui b {
 body.fz-classement .fa-club { flex: none; width: 16px; height: 16px; object-fit: contain; margin: 0 4px; }
 body.fz-classement .fa-ptsl { display: flex; align-items: baseline; gap: 8px; }
 body.fz-classement .fa-d .fa-ptsl { flex-direction: row-reverse; }
-body.fz-classement .fa-qui small.fa-direct { font-size: 12px; font-weight: 600; color: var(--s-ink2); white-space: nowrap; }
-body.fz-classement .fa-qui small.fa-direct::before {
+body.fz-classement .fa-j small.fa-direct { font-size: 12px; font-weight: 600; color: var(--s-ink2); white-space: nowrap; }
+body.fz-classement .fa-j small.fa-direct::before {
     content: "";
     display: inline-block;
     width: 6px;
@@ -397,22 +397,15 @@ body.fz-classement .fa-pts small { font-size: 11px; font-weight: 500; color: var
 body.fz-classement .fa-pts.is-devant { font-weight: 700; color: var(--s-ink); }
 body.fz-classement .fa-j.is-vide .fa-pts { color: var(--s-dim); }
 /* La fiche de la période (PJ, B, A, T, +/−…) : le chiffre fort, le sigle discret. */
-/* Sous la photo et le nom, sur toute la largeur de la moitié : un
-   téléphone n'a que ~170 px par côté. */
-body.fz-classement .fa-j:has(.fa-stats) { flex-wrap: wrap; row-gap: 3px; }
-body.fz-classement .fa-stats {
-    flex: 1 0 100%;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 6px;
-    font-size: 11px;
-    line-height: 1.35;
-    color: var(--s-mute);
-    font-variant-numeric: tabular-nums;
-}
-body.fz-classement .fa-d .fa-stats { justify-content: flex-end; }
-body.fz-classement .fa-stats span { white-space: nowrap; }
-body.fz-classement .fa-stats b { font-weight: 600; color: var(--s-ink2); margin-right: 1px; }
+/* Sous la photo et le nom, sur toute la largeur de la moitié : les FPts
+   puis PJ, B et A, sur une ligne. */
+body.fz-classement .fa-j { flex-wrap: wrap; row-gap: 2px; }
+body.fz-classement .fa-j > .fa-ptsl { flex: 1 0 100%; gap: 10px; flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+body.fz-classement .fa-stat { font-size: 12px; color: var(--s-mute); font-variant-numeric: tabular-nums; }
+body.fz-classement .fa-stat b { font-weight: 600; color: var(--s-ink2); }
+/* À droite, même ordre de lecture ; les FPts au bord, près de la photo. */
+body.fz-classement .fa-d > .fa-ptsl { flex-direction: row; justify-content: flex-end; }
+body.fz-classement .fa-d > .fa-ptsl .fa-pts { order: 2; }
 
 
 /* Les autres duels de la semaine : une ligne de pointage, repliée. */
@@ -458,6 +451,14 @@ body.fz-classement .fa-autre .fa-duel { margin: 0 0 6px; }
     body.fz-classement .fa-j { padding-left: var(--st-gouttiere); }
     body.fz-classement .fa-j.fa-d { padding-right: var(--st-gouttiere); padding-left: 12px; }
     body.fz-classement .fa-score { font-size: 44px; }
+    /* Assez de place : nom au bord, FPts · PJ · B · A vers le centre, sur une rangée. */
+    body.fz-classement .fa-j { flex-wrap: nowrap; }
+    body.fz-classement .fa-j > .fa-ptsl { flex: none; margin-left: auto; gap: 14px; }
+    body.fz-classement .fa-d > .fa-ptsl { margin-left: 0; margin-right: auto; flex-direction: row-reverse; }
+    body.fz-classement .fa-d > .fa-ptsl .fa-pts { order: 0; }
+    body.fz-classement .fa-d > .fa-ptsl .fa-stat:nth-of-type(1) { order: 3; }
+    body.fz-classement .fa-d > .fa-ptsl .fa-stat:nth-of-type(2) { order: 2; }
+    body.fz-classement .fa-d > .fa-ptsl .fa-stat:nth-of-type(3) { order: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
