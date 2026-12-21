@@ -24,7 +24,7 @@ function charger() {
     return chargerFonctions('classement.js', [
         'getDisplayName', 'escapeHtmlText', 'escapeAttr', 'fmtH2HPts',
         'h2hBornesSemaines', 'buildMatchupCardHTML',
-        'H2H_POSTES', 'nomCourtJoueur', 'photoJoueurHTML', 'h2hLigneStatsHTML', 'h2hCelluleJoueur', 'h2hRangeesFaceAFace', 'h2hDuelRepliHTML'
+        'H2H_POSTES', 'nomCourtJoueur', 'photoJoueurHTML', 'h2hCelluleJoueur', 'h2hRangeesFaceAFace', 'h2hDuelRepliHTML'
     ], {
         allPoolsData,
         getTeamLogoHTML: () => '',
@@ -41,22 +41,18 @@ function charger() {
 describe('carte de duel', () => {
     const duel = (extra) => ({ team1: 'Équipe 2', team2: '<b>Rouge</b>', team1Points: 55.1, team2Points: 54.8, ...extra });
 
-    test('chaque joueur montre sa fiche de la période sous ses points', () => {
+    test('chaque joueur : ses FPts seulement, et sa fiche au toucher', () => {
         const { buildMatchupCardHTML } = charger();
         const html = buildMatchupCardHTML(duel({
-            fige: true,
-            team1Players: [{ name: 'A', position: 'S', categorie: 'offensive', matchs: 3, goals: 2, assists: 1,
-                shots: 9, plusMinus: -1, powerPlayPoints: 1, shorthandedPoints: 0, gameWinningGoals: 0, fantasyPoints: 14 }],
-            team2Players: [{ name: 'G', position: 'G', categorie: 'goalie', matchs: 2, wins: 1, saves: 55,
-                goalsAgainst: 4, shutouts: 0, fantasyPoints: 12 }],
-            team1Top: [{ name: 'A', fantasyPoints: 14, matchs: 3 }]
+            team1Players: [{ name: 'Alex A', position: 'S', categorie: 'offensive', playerId: 8478402, matchs: 3, goals: 2, assists: 1, fantasyPoints: 14 }],
+            team2Players: [{ name: 'Gus G', position: 'G', categorie: 'goalie', matchs: 2, wins: 1, fantasyPoints: 12 }]
         }), 'Ligue', false);
 
-        assert.match(html, /14<small> FPts<\/small><\/span>\s*<span class="fa-statsl"><span class="fa-stat" title="Matchs joués"><b>3<\/b> PJ<\/span>.*<b>2<\/b> B.*<b>1<\/b> A/s);
-        assert.doesNotMatch(html, /> T<|PAN|\+\/−/, 'seulement l’essentiel : FPts, PJ, B, A');
-        assert.match(html, /<b>2<\/b> PJ.*<b>1<\/b> V/s);
-        assert.doesNotMatch(html, /ARR/);
-        assert.doesNotMatch(html, /Résultat final/, 'le détail relu remplace les 3 meilleurs');
+        assert.match(html, /14<small> FPts<\/small><\/span>\s*<\/div>/, 'rien sous les FPts');
+        assert.doesNotMatch(html, /fa-statsl|> PJ</, 'andy : plus de PJ, B, A');
+        assert.match(html, /data-fiche-nom="Alex A" data-fiche-id="8478402"/);
+        assert.match(html, /data-fiche-nom="Gus G" data-fiche-id=""\s*data-fiche-gardien/);
+        assert.match(html, /role="button" tabindex="0"/);
     });
 
     test('une semaine figée montre ses meilleurs pointeurs et le dit', () => {

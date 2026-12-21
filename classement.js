@@ -3097,41 +3097,26 @@ function photoJoueurHTML(nom, playerId, teamAbbrev, classe = '') {
 }
 
 /**
- * L'essentiel de la période d'un joueur, à côté de ses FPts : matchs
- * joués, buts et aides (victoires pour un gardien). Rien sans match, ni si
- * la réponse ne porte pas le détail : ses 0 FPts le disent déjà.
- */
-function h2hLigneStatsHTML(j) {
-    if (!j || j.matchs == null) return '';
-    const matchs = Number(j.matchs) || 0;
-    if (matchs === 0) return '';
-    const n = v => Number(v) || 0;
-    const gardien = j.position === 'G' || j.categorie === 'goalie';
-    const cases = gardien
-        ? [[matchs, 'PJ', 'Matchs joués'], [n(j.wins), 'V', 'Victoires']]
-        : [[matchs, 'PJ', 'Matchs joués'], [n(j.goals), 'B', 'Buts'], [n(j.assists), 'A', 'Aides']];
-    return cases.map(([v, c, t]) => `<span class="fa-stat" title="${t}"><b>${v}</b> ${c}</span>`).join('');
-}
-
-/**
  * Une moitié de rangée du face-à-face : la photo (sur la couleur du club,
- * son logo dans le coin bas, côté extérieur),
- * et empilés à côté le nom, les FPts de la période, puis PJ, B et A. Le côté droit
- * est en miroir (photo au bord).
+ * son logo dans le coin bas, côté extérieur), et empilés à côté le nom et
+ * les FPts de la période. Le côté droit est en miroir (photo au bord). Un
+ * toucher ouvre la fiche du joueur (h2hOuvrirFicheDuel).
  */
-function h2hCelluleJoueur(j, cote, gagne, sansStats = false) {
+function h2hCelluleJoueur(j, cote, gagne) {
     if (!j) return `<div class="fa-j fa-${cote} is-vide"><span class="fa-photo-vide" aria-hidden="true"></span><div class="fa-qui"><span class="fa-pts">–</span></div></div>`;
     let abrev = j.teamAbbrev || null;
     if (!abrev) { try { abrev = clubDuJoueur(j); } catch (_) { abrev = null; } }
     abrev = abrev ? String(abrev).split(',').pop().trim() : null;
     if (!/^[A-Z]{2,3}$/.test(abrev || '')) abrev = null;
+    const gardien = j.position === 'G' || j.categorie === 'goalie';
     return `
-        <div class="fa-j fa-${cote}">
+        <div class="fa-j fa-${cote} is-cliquable" role="button" tabindex="0"
+            data-fiche-nom="${escapeAttr(j.name)}" data-fiche-id="${escapeAttr(j.playerId || '')}"${gardien ? ' data-fiche-gardien' : ''}
+            aria-label="Voir la fiche de ${escapeAttr(j.name)}">
             <span class="fa-photo-w">${photoJoueurHTML(j.name, j.playerId, abrev, 'fa-photo')}${abrev ? `<img class="fa-badge" src="teams/${abrev}.png" alt="" onerror="this.remove()">` : ''}</span>
             <div class="fa-qui">
                 <span class="fa-nomj"><b title="${escapeAttr(j.name)}">${escapeHtmlText(nomCourtJoueur(j.name))}</b></span>
                 <span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>
-                ${(l => (l ? `<span class="fa-statsl">${l}</span>` : ''))(sansStats ? '' : h2hLigneStatsHTML(j))}
             </div>
         </div>`;
 }
@@ -3142,7 +3127,7 @@ function h2hCelluleJoueur(j, cote, gagne, sansStats = false) {
  * le poste au centre. Une semaine figée n'a gardé que les trois meilleurs
  * pointeurs, sans leur poste : ils s'apparient par rang.
  */
-function h2hRangeesFaceAFace(gauche, droite, fige, sansStats = false) {
+function h2hRangeesFaceAFace(gauche, droite, fige) {
     const parPoints = liste => [...(liste || [])].sort((a, b) => (b.fantasyPoints || 0) - (a.fantasyPoints || 0));
     const groupes = fige
         ? [{ court: 'TOP', classe: 'eq', titre: 'Meilleurs pointeurs', g: parPoints(gauche), d: parPoints(droite) }]
@@ -3164,13 +3149,36 @@ function h2hRangeesFaceAFace(gauche, droite, fige, sansStats = false) {
             const pl = l ? l.fantasyPoints || 0 : -1, pr = r ? r.fantasyPoints || 0 : -1;
             html += `
             <div class="fa-rangee">
-                ${h2hCelluleJoueur(l, 'g', pl > pr, sansStats)}
-                ${h2hCelluleJoueur(r, 'd', pr > pl, sansStats)}
+                ${h2hCelluleJoueur(l, 'g', pl > pr)}
+                ${h2hCelluleJoueur(r, 'd', pr > pl)}
             </div>`;
         }
     });
     return html;
 }
+
+/**
+ * Toucher un joueur des Duels ouvre sa fiche (la carte de carrière). Un
+ * seul écouteur, sur la liste, pour tous les duels qu'elle affichera.
+ */
+function h2hOuvrirFicheDuel(e) {
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    const cellule = e.target.closest('.fa-j[data-fiche-nom]');
+    if (!cellule || cellule.closest('.is-attente')) return;
+    if (e.type === 'keydown') e.preventDefault();
+    const nom = cellule.dataset.ficheNom;
+    let id = cellule.dataset.ficheId || null;
+    if (!id) {
+        try { const st = getCurrentPlayerStats(nom, null); id = st && st.playerId; } catch (_) { /* relevé absent */ }
+    }
+    showCareerStats(id || null, nom, 'ficheGardien' in cellule.dataset);
+}
+document.addEventListener('DOMContentLoaded', () => {
+    const liste = document.getElementById('h2hMatchupsList');
+    if (!liste) return;
+    liste.addEventListener('click', h2hOuvrirFicheDuel);
+    liste.addEventListener('keydown', h2hOuvrirFicheDuel);
+});
 
 /**
  * Un duel, face à face (maquette « Duels », style Matchup d'ESPN) : les deux
@@ -3221,8 +3229,7 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
     // fois l'horaire de la semaine lu ; d'ici là, la phrase de l'avance.
     const cotes = !fige && h2hCotesSemaine
         ? { g: g.cle, d: d.cle, gp: g.points, dp: d.points, mien: estMienne(g.cle) } : null;
-    // Mode « Jour » : les FPts seulement (andy).
-    const rangees = h2hRangeesFaceAFace(g.joueurs, d.joueurs, fige, !!m.parJour);
+    const rangees = h2hRangeesFaceAFace(g.joueurs, d.joueurs, fige);
     return `
         <section class="fa-duel${estMienne(g.cle) ? ' is-mien' : ''}">
             <div class="fa-tete">
@@ -3502,7 +3509,6 @@ async function renderH2HMatchupsForPeriod(poolName) {
             if (!res.ok) throw new Error('Failed');
             data = await res.json();
             if (perime()) return;
-            (data.matchups || []).forEach(m => { m.parJour = true; });
             weekHeader.innerHTML = h2hEnteteSemaineHTML(poolName, data.weekNumber || data.currentWeek, data);
             if (bande) bande.innerHTML = h2hBandeJoursHTML(data);
         } else if (h2hSemaineVue) {
