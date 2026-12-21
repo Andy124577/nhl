@@ -221,8 +221,8 @@ function fzEquipeDuJoueur(poolData, noms) {
                             <div class="cmh-career-read" id="careerRead" aria-live="polite"></div>
                         </section>
                         <div class="cmh-career-more" id="careerMore" hidden>
-                            <button type="button" class="cmh-more" id="careerAllToggle" aria-expanded="false" aria-controls="careerAll"><span>Toutes les saisons</span><i aria-hidden="true"></i></button>
-                            <div class="cmh-career-all" id="careerAll" hidden>
+                            <h3 class="cmh-section-title cmh-all-title" id="careerAllTitle">Toutes les saisons</h3>
+                            <div class="cmh-career-all" id="careerAll" aria-labelledby="careerAllTitle">
                                 <div class="career-filters" id="careerFilters"><div class="cm-pills" id="careerPills">
                                     <div class="filter-group-career"><label class="cmh-sr" for="leagueFilter">Ligue</label><select id="leagueFilter"><option value="nhl">NHL seulement</option><option value="all">Toutes les ligues</option><option value="other">Autres ligues</option></select></div>
                                     <div class="filter-group-career"><label class="cmh-sr" for="gameTypeFilter">Type de saison</label><select id="gameTypeFilter"><option value="regular">Saison régulière</option><option value="playoffs">Séries éliminatoires</option><option value="all">Tous</option></select></div>
@@ -258,7 +258,6 @@ function fzEquipeDuJoueur(poolData, noms) {
         el('leagueFilter').addEventListener('change', () => window.filterCareerStats());
         el('gameTypeFilter').addEventListener('change', () => window.filterCareerStats());
         for (const id of ['careerKindRegular', 'careerKindPlayoffs']) el(id).addEventListener('click', event => choisirType(event.currentTarget.dataset.kind));
-        el('careerAllToggle').addEventListener('click', () => ouvrirTableau(el('careerAll').hidden));
         // Les barres du graphique : une seule dans l'ordre de tabulation, les
         // flèches passent d'une saison à l'autre.
         el('careerChart').addEventListener('click', event => {
@@ -766,7 +765,7 @@ function fzEquipeDuJoueur(poolData, noms) {
      */
     let tableauEnRetard = false, tableauPrevu = false;
     function dessinerTableau(meme) {
-        if (el('careerAll').hidden && !meme) {
+        if (!meme) {
             tableauEnRetard = true;
             if (!tableauPrevu) {
                 tableauPrevu = true;
@@ -818,7 +817,9 @@ function fzEquipeDuJoueur(poolData, noms) {
             return;
         }
         const valeur = r => (gardien ? r.wins : r.points);
-        const max = Math.max(1, ...rows.map(valeur));
+        const courante0 = carriere.type === 'regular' ? rows.findIndex(r => r.season === saisonCourante) : -1;
+        const rythme = courante0 >= 0 ? rythmeSaison(rows[courante0], valeur(rows[courante0]), data) : null;
+        const max = Math.max(1, ...rows.map(valeur), rythme || 0);
         let record = 0;
         rows.forEach((r, i) => { if (valeur(r) >= valeur(rows[record])) record = i; });
         const courante = carriere.type === 'regular' ? rows.findIndex(r => r.season === saisonCourante) : -1;
@@ -828,7 +829,11 @@ function fzEquipeDuJoueur(poolData, noms) {
         const unite = gardien ? 'victoires' : 'points';
         el('careerChart').innerHTML = rows.map((r, i) => {
             const classes = ['cmh-bar', i === record ? 'is-best' : '', i === courante ? 'is-current' : ''].filter(Boolean).join(' ');
-            return `<button type="button" class="${classes}" data-i="${i}" data-v="${valeur(r)}" style="--h:${Math.max(4, Math.round(valeur(r) / max * 100))}%" aria-pressed="${i === choix}" tabindex="${i === choix ? 0 : -1}" aria-label="${esc(r.season)} : ${valeur(r)} ${unite}"></button>`;
+            // Saison en cours : la part qui reste à faire à ce rythme, en pointillé au-dessus.
+            const fantome = i === courante && rythme && valeur(r) > 0
+                ? `<span class="cmh-pace" style="height:${Math.round((rythme - valeur(r)) / valeur(r) * 100)}%"><b>~${rythme}</b></span>` : '';
+            const libelle = `${esc(r.season)} : ${valeur(r)} ${unite}${fantome ? `, rythme de ${rythme} ${unite}` : ''}`;
+            return `<button type="button" class="${classes}${fantome ? ' has-pace' : ''}" data-i="${i}" data-v="${valeur(r)}" style="--h:${Math.max(4, Math.round(valeur(r) / max * 100))}%" aria-pressed="${i === choix}" tabindex="${i === choix ? 0 : -1}" aria-label="${libelle}">${fantome}</button>`;
         }).join('');
         el('careerAxis').innerHTML = rows.map(r => `<span>${esc(String(r.season).slice(2, 4))}</span>`).join('');
 
@@ -838,7 +843,36 @@ function fzEquipeDuJoueur(poolData, noms) {
         const detail = gardien
             ? `${r.gp} PJ · ${r.wins}-${r.losses}-${r.otLosses} · ${pctArrets(r)}${r.gp && r.moyPj ? ` · ${(r.moyPj / r.gp).toFixed(2)} moy.` : ''}`
             : `${r.gp} PJ · ${r.goals} B · ${r.assists} A · ${signe(r.plusMinus)}`;
-        el('careerRead').innerHTML = `<span class="cmh-read-logos">${logos}</span><span class="cmh-read-s"><strong>${esc(r.season)}</strong>${etiquette ? `<em>${etiquette}</em>` : ''}<small>${detail}</small></span><span class="cmh-read-v"><strong>${valeur(r)}</strong><small>${gardien ? 'V' : 'PTS'}</small></span>`;
+        // À ce rythme : le total d'une saison de 82 matchs, et le record à battre.
+        let pace = '';
+        if (choix === courante && rythme) {
+            const autres = rows.filter((_, i) => i !== courante).map(valeur);
+            const recordAvant = autres.length ? Math.max(...autres) : 0;
+            const verdict = !recordAvant ? '' : rythme > recordAvant ? ` · battrait son record (${recordAvant})`
+                : rythme === recordAvant ? ` · égalerait son record (${recordAvant})` : ` · record : ${recordAvant}`;
+            pace = `<span class="cmh-read-pace">À ce rythme : <b>~${rythme} ${gardien ? 'victoires' : 'points'}</b>${verdict}</span>`;
+        }
+        el('careerRead').innerHTML = `<span class="cmh-read-logos">${logos}</span><span class="cmh-read-s"><strong>${esc(r.season)}</strong>${etiquette ? `<em>${etiquette}</em>` : ''}<small>${detail}</small></span><span class="cmh-read-v"><strong>${valeur(r)}</strong><small>${gardien ? 'V' : 'PTS'}</small></span>${pace}`;
+    }
+
+    /**
+     * Le total de la saison en cours s'il garde son rythme : ses points (ou
+     * victoires) par match de son club × 82. Le club et ses matchs joués
+     * viennent du relevé de la page (le plus de matchs joués d'un joueur du
+     * club) ; à défaut, ses propres matchs. Rien avant 5 matchs ni après le
+     * 82e.
+     */
+    function rythmeSaison(r, v, data) {
+        if (!r || !(r.gp >= 5)) return null;
+        const joueurs = (releveDeLaPage() || {}).players || [];
+        const lui = joueurs.find(p => String(p.playerId) === String(activeId));
+        const club = String((lui && lui.teamAbbrev) || teamCode(data.currentTeam) || '').split(',').pop().trim();
+        const duClub = club ? joueurs.filter(p => String(p.teamAbbrev || '').split(',').pop().trim() === club)
+            .reduce((m, p) => Math.max(m, Number(p.gamesPlayed) || 0), 0) : 0;
+        const matchsClub = Math.max(duClub, r.gp);
+        if (matchsClub >= 82) return null;
+        const total = Math.round(v / matchsClub * 82);
+        return total > v ? total : null;
     }
 
     function choisirSaison(i, focus) {
@@ -857,11 +891,10 @@ function fzEquipeDuJoueur(poolData, noms) {
         dessinerCarriere();
     }
 
-    function ouvrirTableau(ouvert) {
-        el('careerAll').hidden = !ouvert;
-        el('careerAllToggle').setAttribute('aria-expanded', String(ouvert));
-        el('careerAllToggle').querySelector('span').textContent = ouvert ? 'Masquer le tableau' : 'Toutes les saisons';
-        if (ouvert && tableauEnRetard && active) dessinerTableau();
+    // Le tableau de toutes les saisons est toujours ouvert (andy, 2026-12-21) ;
+    // il se dessine quand le navigateur souffle (dessinerTableau).
+    function ouvrirTableau() {
+        if (tableauEnRetard && active) dessinerTableau(true);
     }
 
     /*
@@ -972,7 +1005,7 @@ function fzEquipeDuJoueur(poolData, noms) {
      * valeur, au même endroit : rien ne bouge à l'arrivée. Os et reflet :
      * fzSquelette.css ; mesures : career-modal.css (.is-loading).
      */
-    const CONTROLES = ['careerFavorite', 'careerPick', 'careerKindRegular', 'careerKindPlayoffs', 'careerAllToggle', 'leagueFilter', 'gameTypeFilter'];
+    const CONTROLES = ['careerFavorite', 'careerPick', 'careerKindRegular', 'careerKindPlayoffs', 'leagueFilter', 'gameTypeFilter'];
     const os = (cls, largeur) => `<span class="fz-bone ${cls}"${largeur ? ` style="--w:${largeur}"` : ''}></span>`;
 
     function tableauSquelette() {
@@ -1051,7 +1084,6 @@ function fzEquipeDuJoueur(poolData, noms) {
         active = null; activeId = null; saisonCourante = ''; serieActive = 0; tableauEnRetard = false; tableauPrevu = false;
         oublierMatchs();
         carriere.type = 'regular'; carriere.choix = null;
-        ouvrirTableau(false);
         modal.style.display = 'block'; document.body.style.overflow = 'hidden';
         el('careerScroll').scrollTop = 0;
         el('careerTabs').hidden = false;
@@ -1078,7 +1110,7 @@ function fzEquipeDuJoueur(poolData, noms) {
             dessinerCarriere();
             // Un espoir sans match dans la LNH : le tableau s'ouvre sur ses
             // autres ligues.
-            if (!saisonsLNH(data, 'regular').length) { el('leagueFilter').value = 'all'; ouvrirTableau(true); }
+            if (!saisonsLNH(data, 'regular').length) { el('leagueFilter').value = 'all'; ouvrirTableau(); }
             suivreDirect();
             dessinerTableau();
             if (!el('careerPanelGames').hidden) chargerMatchs();
