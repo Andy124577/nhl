@@ -880,7 +880,7 @@ describe('stats — tri sur une seule saison', () => {
                 liste.find(p => (id && p.playerId === id) || p.playerName === nom) || null
         };
         return chargerFonctions('index.js',
-            ['statsCourantesPretes', 'modeProjection', 'nombreStat', 'valeurDeTri', 'comparerParStat'], ctx);
+            ['statsCourantesPretes', 'modeProjection', 'nombreStat', 'TRIS_POOL', 'valeurDeTri', 'comparerParStat'], ctx);
     }
 
     const LISTE_REPECHAGE = [
@@ -994,7 +994,8 @@ describe('stats — la recherche fouille toutes les positions', () => {
     // avec « Agents libres seulement » coché.
     function charger({ club = '', pris = null } = {}) {
         return chargerFonctions('index.js', [
-            'statsCourantesPretes', 'modeProjection', 'nombreStat', 'valeurDeTri', 'comparerParStat',
+            'statsCourantesPretes', 'modeProjection', 'nombreStat', 'TRIS_POOL', 'valeurDeTri', 'comparerParStat',
+            'triPoolPossible', 'avecTriPool', 'colonnesGardiens',
             'normaliserRecherche', 'correspondRecherche', 'proprioJoueur', 'estLibre', 'clubJoueur',
             'clubActuel', 'estDuClub', 'cleDeTri', 'getTeamAbbreviation', 'sigleClub',
             'clubsCourantsPrets', 'gardiensTrouves', 'clubsTrouves', 'autresResultats'

@@ -87,6 +87,17 @@ describe('rangAuPoste, recrues', () => {
     });
 });
 
+describe('pourcentagesDetenus', () => {
+    test('le même % que la fiche, pour chaque joueur, d’un coup', () => {
+        const joueurs = releve();
+        const resume = { pools: 3, formats: [{ equipes: 10, F: 6, D: 4, G: 1, R: 1, banc: 0 }], detenus: { 3: 3, 41: 1 } };
+        const tous = D.pourcentagesDetenus(joueurs, resume);
+        assert.equal(tous.size, joueurs.length);
+        for (const id of [1, 3, 30, 41, 61]) assert.equal(tous.get(String(id)), D.pourcentageDetenu(joueurs, id, resume).pct);
+        assert.equal(D.pourcentagesDetenus(joueurs.map(({ fpts: _f, fptsMatchs: _m, ...p }) => p), resume).size, 0);
+    });
+});
+
 describe('pourcentageDetenu', () => {
     const format = { equipes: 10, F: 2, D: 1, G: 1, R: 0, banc: 0 };
 

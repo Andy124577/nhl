@@ -559,13 +559,49 @@ function fzEquipeDuJoueur(poolData, noms) {
         return detentionLue.lecture;
     }
     const virgule = n => (Math.round(n * 10) / 10).toFixed(1).replace('.', ',');
-    function casePool(valeur, libelle) {
-        return `<div><strong>${valeur}</strong><span>${libelle}</span></div>`;
+    function casePool(valeur, libelle, lien) {
+        return `<div${lien ? ` class="is-lien"${lien}` : ''}><strong>${valeur}</strong><span>${libelle}</span></div>`;
     }
     let tuilesPool = null;
     function poolTeteATete() {
         const data = window.FZPool && typeof FZPool.data === 'function' ? FZPool.data() : null;
         return Boolean(data && data.poolMode === 'head-to-head');
+    }
+    /*
+     * Toucher une tuile du pool ouvre la liste complète (andy, 2026-12-21) :
+     * la page Joueurs, filtrée sur son poste (ou les recrues pour son rang de
+     * recrue), triée par FPts par match ou par % détenu, les meilleurs en haut.
+     */
+    const FILTRE_DU_GROUPE = { F: 'offensive', D: 'defensive', G: 'goalies' };
+    const GROUPES_FICHE = { F: 'attaquants', D: 'défenseurs', G: 'gardiens' };
+    function lienListe(filtre, tri, titre) {
+        return ` data-liste="${filtre}|${tri}" role="link" tabindex="0" aria-label="${esc(titre)}"`;
+    }
+    function ouvrirListe(cible) {
+        const [filtre, tri] = String(cible.dataset.liste || '').split('|');
+        if (!filtre) return;
+        if (typeof window.fzStatsAppliquer === 'function' && document.getElementById('playerTable')) {
+            window.closeCareerModal();
+            window.fzStatsAppliquer(filtre, tri);
+            window.scrollTo({ top: 0 });
+            return;
+        }
+        window.location.href = `stats.html?filtre=${encodeURIComponent(filtre)}&tri=${encodeURIComponent(tri)}`;
+    }
+    function brancherListes(boite) {
+        if (!boite || boite.dataset.listes) return;
+        boite.dataset.listes = '1';
+        boite.addEventListener('click', e => {
+            const cible = e.target.closest('[data-liste]');
+            if (cible) ouvrirListe(cible);
+        });
+        boite.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const cible = e.target.closest('[data-liste]');
+            if (!cible) return;
+            e.preventDefault();
+            ouvrirListe(cible);
+        });
     }
     async function renderPool(playerId) {
         const boite = el('careerPool');
@@ -579,29 +615,35 @@ function fzEquipeDuJoueur(poolData, noms) {
         if (!rang || rang.moyenne == null) return;
         const rangTexte = rang.rang ? `${rang.rang}<small>${rang.rang === 1 ? 'er' : 'e'}</small>` : '—';
         const rangLibelle = rang.rang ? `chez les ${rang.libelle}` : `min. ${rang.seuil} matchs`;
+        const filtrePoste = FILTRE_DU_GROUPE[rang.groupe] || 'all';
+        const filtreRang = rang.recrue && rang.groupe !== 'G' ? 'rookies' : filtrePoste;
+        const lienRang = lienListe(filtreRang, 'fptsMoy', `Voir le classement des ${rang.libelle} aux FPts par match`);
+        const lienFpts = lienListe(filtrePoste, 'fptsMoy', `Voir les ${GROUPES_FICHE[rang.groupe]} aux FPts par match`);
+        const lienPct = lienListe(filtrePoste, 'detenu', `Voir les ${GROUPES_FICHE[rang.groupe]} par % détenu`);
         const titreRang = rang.rang ? `${rang.rang}${rang.rang === 1 ? 'er' : 'e'} sur ${rang.sur} ${rang.libelle}${rang.egalite ? ', à égalité' : ''} pour les FPts par match (au moins ${rang.seuil} matchs)` : '';
         // Pool tête-à-tête (andy, 2026-12-21) : ces chiffres remplacent les
         // tuiles Buts / Aides / Points de la saison : rang au poste, % détenu,
         // FPts par match (mis en avant). Pas de bande à part.
         if (poolTeteATete()) {
             const gp = Number((joueurs.find(p => String(p.playerId) === String(playerId)) || {}).fptsMatchs) || 0;
-            const tuile = (valeur, libelle, pastille, principale, titre) =>
-                `<div class="cmh-season-tile${principale ? ' is-main' : ''}"${titre ? ` title="${esc(titre)}"` : ''}><strong class="cmh-season-val">${valeur}</strong><span class="cmh-mini-lbl">${libelle}</span>${pastille ? `<span class="cmh-season-rank">${pastille}</span>` : ''}</div>`;
+            const tuile = (valeur, libelle, pastille, principale, titre, lien) =>
+                `<div class="cmh-season-tile${principale ? ' is-main' : ''}${lien ? ' is-lien' : ''}"${titre ? ` title="${esc(titre)}"` : ''}${lien || ''}><strong class="cmh-season-val">${valeur}</strong><span class="cmh-mini-lbl">${libelle}</span>${pastille ? `<span class="cmh-season-rank">${pastille}</span>` : ''}</div>`;
             const dessinerTuiles = pourcent => {
                 const grille = el('careerSeasonHighlight').querySelector('.cmh-season-tiles');
                 if (!grille) return;
                 const pct = pourcent
                     ? tuile(`${pourcent.pct}<small>%</small>`, 'Détenu', pourcent.pools ? `${pourcent.pris}/${pourcent.pools} pools` : 'estimé', false,
-                        pourcent.pools ? `Pris dans ${pourcent.pris} pool${pourcent.pris > 1 ? 's' : ''} sur ${pourcent.pools} · % ajusté selon son rang` : 'Estimé selon son rang')
+                        pourcent.pools ? `Pris dans ${pourcent.pris} pool${pourcent.pris > 1 ? 's' : ''} sur ${pourcent.pools} · % ajusté selon son rang` : 'Estimé selon son rang', lienPct)
                     : `<div class="cmh-season-tile">${os('cm-sk-big')}<span class="cmh-mini-lbl">Détenu</span></div>`;
                 const html = tuile(rang.rang ? `${rang.rang}<small>${rang.rang === 1 ? 'er' : 'e'}</small>` : '—',
                         rang.libelle.charAt(0).toUpperCase() + rang.libelle.slice(1),
-                        rang.rang ? `sur ${rang.sur}` : `min. ${rang.seuil} matchs`, false, titreRang)
+                        rang.rang ? `sur ${rang.sur}` : `min. ${rang.seuil} matchs`, false, titreRang, lienRang)
                     + pct
-                    + tuile(virgule(rang.moyenne), 'FPts par match', gp ? `${gp} PJ` : '', true);
+                    + tuile(virgule(rang.moyenne), 'FPts par match', gp ? `${gp} PJ` : '', true, '', lienFpts);
                 grille.innerHTML = html;
                 grille.classList.add('is-pool');
                 tuilesPool = { id: String(playerId), html };
+                brancherListes(el('careerSeasonHighlight'));
             };
             dessinerTuiles(null);
             const resume = await lireDetention();
@@ -614,12 +656,13 @@ function fzEquipeDuJoueur(poolData, noms) {
                 ? `${pourcent.pris ? `Pris dans ${pourcent.pris} pool${pourcent.pris > 1 ? 's' : ''} sur ${pourcent.pools}` : `Dans aucun des ${pourcent.pools} pools`} · % ajusté selon son rang`
                 : 'Estimé selon son rang';
             boite.innerHTML = `<div class="cmh-career-sum is-three">`
-                + casePool(virgule(rang.moyenne), 'FPts par match')
-                + `<div${titreRang ? ` title="${esc(titreRang)}"` : ''}><strong>${rangTexte}</strong><span>${rangLibelle}</span></div>`
-                + (pourcent ? casePool(`${pourcent.pct}<small> %</small>`, 'détenu') : `<div>${os('cm-sk-num')}<span>détenu</span></div>`)
+                + casePool(virgule(rang.moyenne), 'FPts par match', lienFpts)
+                + `<div class="is-lien"${titreRang ? ` title="${esc(titreRang)}"` : ''}${lienRang}><strong>${rangTexte}</strong><span>${rangLibelle}</span></div>`
+                + (pourcent ? casePool(`${pourcent.pct}<small> %</small>`, 'détenu', lienPct) : `<div>${os('cm-sk-num')}<span>détenu</span></div>`)
                 + '</div>'
                 + (note ? `<p class="cmh-pool-note">${note}</p>` : '');
             boite.hidden = false;
+            brancherListes(boite);
         };
         dessiner(null);
         const resume = await lireDetention();
