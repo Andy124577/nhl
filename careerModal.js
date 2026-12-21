@@ -522,6 +522,12 @@ function fzEquipeDuJoueur(poolData, noms) {
                 return `<div class="cmh-season-tile${key === principale ? ' is-main' : ''}"><strong class="cmh-season-val">${value}</strong><span class="cmh-mini-lbl">${label}</span>${rankHtml}</div>`;
             }).join('') + '</div>';
         container.querySelector('.cmh-season-head h3 span').textContent = season || '—';
+        // Pool tête-à-tête : les tuiles du pool restent après un redessin en direct.
+        if (tuilesPool && tuilesPool.id === String(playerId)) {
+            const grille = container.querySelector('.cmh-season-tiles');
+            grille.innerHTML = tuilesPool.html;
+            grille.classList.add('is-pool');
+        }
         el('careerStatsTable').dataset.season = season;
         saisonCourante = season;
     }
@@ -556,8 +562,14 @@ function fzEquipeDuJoueur(poolData, noms) {
     function casePool(valeur, libelle) {
         return `<div><strong>${valeur}</strong><span>${libelle}</span></div>`;
     }
+    let tuilesPool = null;
+    function poolTeteATete() {
+        const data = window.FZPool && typeof FZPool.data === 'function' ? FZPool.data() : null;
+        return Boolean(data && data.poolMode === 'head-to-head');
+    }
     async function renderPool(playerId) {
         const boite = el('careerPool');
+        tuilesPool = null;
         const D = window.FZDetention;
         boite.hidden = true;
         if (!D) return;
@@ -568,6 +580,35 @@ function fzEquipeDuJoueur(poolData, noms) {
         const rangTexte = rang.rang ? `${rang.rang}<small>${rang.rang === 1 ? 'er' : 'e'}</small>` : '—';
         const rangLibelle = rang.rang ? `chez les ${rang.libelle}` : `min. ${rang.seuil} matchs`;
         const titreRang = rang.rang ? `${rang.rang}${rang.rang === 1 ? 'er' : 'e'} sur ${rang.sur} ${rang.libelle}${rang.egalite ? ', à égalité' : ''} pour les FPts par match (au moins ${rang.seuil} matchs)` : '';
+        // Pool tête-à-tête (andy, 2026-12-21) : ces chiffres remplacent les
+        // tuiles Buts / Aides / Points de la saison : rang au poste, % détenu,
+        // FPts par match (mis en avant). Pas de bande à part.
+        if (poolTeteATete()) {
+            const gp = Number((joueurs.find(p => String(p.playerId) === String(playerId)) || {}).fptsMatchs) || 0;
+            const tuile = (valeur, libelle, pastille, principale, titre) =>
+                `<div class="cmh-season-tile${principale ? ' is-main' : ''}"${titre ? ` title="${esc(titre)}"` : ''}><strong class="cmh-season-val">${valeur}</strong><span class="cmh-mini-lbl">${libelle}</span>${pastille ? `<span class="cmh-season-rank">${pastille}</span>` : ''}</div>`;
+            const dessinerTuiles = pourcent => {
+                const grille = el('careerSeasonHighlight').querySelector('.cmh-season-tiles');
+                if (!grille) return;
+                const pct = pourcent
+                    ? tuile(`${pourcent.pct}<small>%</small>`, 'Détenu', pourcent.pools ? `${pourcent.pris}/${pourcent.pools} pools` : 'estimé', false,
+                        pourcent.pools ? `Pris dans ${pourcent.pris} pool${pourcent.pris > 1 ? 's' : ''} sur ${pourcent.pools} · % ajusté selon son rang` : 'Estimé selon son rang')
+                    : `<div class="cmh-season-tile">${os('cm-sk-big')}<span class="cmh-mini-lbl">Détenu</span></div>`;
+                const html = tuile(rang.rang ? `${rang.rang}<small>${rang.rang === 1 ? 'er' : 'e'}</small>` : '—',
+                        rang.libelle.charAt(0).toUpperCase() + rang.libelle.slice(1),
+                        rang.rang ? `sur ${rang.sur}` : `min. ${rang.seuil} matchs`, false, titreRang)
+                    + pct
+                    + tuile(virgule(rang.moyenne), 'FPts par match', gp ? `${gp} PJ` : '', true);
+                grille.innerHTML = html;
+                grille.classList.add('is-pool');
+                tuilesPool = { id: String(playerId), html };
+            };
+            dessinerTuiles(null);
+            const resume = await lireDetention();
+            if (String(activeId) !== String(playerId)) return;
+            dessinerTuiles(D.pourcentageDetenu(joueurs, playerId, resume));
+            return;
+        }
         const dessiner = pourcent => {
             const note = !pourcent ? '' : pourcent.pools
                 ? `${pourcent.pris ? `Pris dans ${pourcent.pris} pool${pourcent.pris > 1 ? 's' : ''} sur ${pourcent.pools}` : `Dans aucun des ${pourcent.pools} pools`} · % ajusté selon son rang`
