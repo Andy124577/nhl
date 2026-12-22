@@ -40,7 +40,7 @@ html.fz-home-pending .fz-home-sk { display: block; }
    bureau ; la carte de position, des rails de cartes et des listes. */
 .ask-s { display: flex; flex-direction: column; gap: 14px; padding: 8px 10px calc(96px + env(safe-area-inset-bottom)); }
 .ask-s-col { display: contents; }
-.ask-s-hero { order: 1; display: flex; flex-direction: column; gap: 16px; min-height: 184px; box-sizing: border-box; padding: 18px; border-radius: 24px; }
+.ask-s-hero { order: 1; display: flex; flex-direction: column; gap: 16px; min-height: 180px; box-sizing: border-box; padding: 18px; border-radius: 24px; }
 .ask-s-rang { display: flex; align-items: center; gap: 16px; }
 .ask-s-tuiles { order: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ask-s-tuiles .ask-panel { display: flex; flex-direction: column; justify-content: center; gap: 9px; min-height: 71px; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; }

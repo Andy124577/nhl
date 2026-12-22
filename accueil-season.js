@@ -99,6 +99,7 @@ function fzsHeroHTML(activeName, movement) {
     const rang = rank + 1;
     const equipe = (mine && mine.teamName) || FZPool.team().name || '';
     const fond = fzsFondRang(fzsClubEquipe(equipe));
+    const total = mine ? Number(mine.score).toLocaleString('fr-CA') : '';
     const meta = [
         soirMoi ? `<span class="fzs-hero-live${neuf}"><i></i>+${fzsPts(soirMoi)} ce soir</span>` : '',
         delta ? `<span class="fzs-hero-move ${delta > 0 ? 'is-up' : 'is-down'}" title="Depuis ce matin">${delta > 0 ? '▲' : '▼'} ${fzsPluriel(ecart, 'place')}</span>` : ''
@@ -110,13 +111,10 @@ function fzsHeroHTML(activeName, movement) {
     return `<a class="fzs-hero fzs-rang" style="--hero-t0:${fond.t0};--hero-em2:${fond.em2};--hero-em:${fond.em}" href="classement.html?pool=${encodeURIComponent(activeName)}" aria-label="${escapeHTML(lu)}">
             <span class="fzs-rang-art" aria-hidden="true">${fond.logo ? `<svg width="0" height="0">${filtreLogoGrave('fzsGrave')}</svg><img class="fzs-rang-grave" src="${escapeHTML(fond.grave)}" alt="" onerror="this.remove()">` : ''}<i></i>${fond.logo ? `<img class="fzs-rang-logo" src="${escapeHTML(fond.logo)}" alt="" onerror="this.remove()">` : ''}</span>
             <span class="fzs-hero-pool">${escapeHTML(equipe || activeName)}</span>
-            <span class="fzs-rang-ligne">
-                <span class="fzs-hero-rank${rank >= 0 && rang <= 3 ? ` is-${['or', 'argent', 'bronze'][rang - 1]}` : ''}"><b>${rank >= 0 ? `${rang}<sup>${rang === 1 ? 'er' : 'e'}</sup>` : '—'}</b></span>
-                <span class="fzs-hero-main">
-                    <strong class="fzs-hero-pts${mine ? '' : ' is-vide'}">${mine ? `${Number(mine.score).toLocaleString('fr-CA')} <small>pts</small>` : 'Classement à venir'}</strong>
-                    ${rank >= 0 ? `<small class="fzs-hero-sur">sur ${fzsPluriel(ranking.length, 'équipe')}</small>` : ''}
-                </span>
-            </span>
+            ${mine ? `<span class="fzs-rang-ligne${total.length > 5 ? ' is-tres-long' : total.length > 4 ? ' is-long' : ''}">
+                <span class="fzs-hero-rank${rang <= 3 ? ` is-${['or', 'argent', 'bronze'][rang - 1]}` : ''}"><b>${rang}<sup>${rang === 1 ? 'er' : 'e'}</sup></b><small>sur ${ranking.length}</small></span>
+                <span class="fzs-hero-pts"><b>${total}</b><small>${Number(mine.score) >= 2 ? 'points' : 'point'}</small></span>
+            </span>` : '<strong class="fzs-hero-vide">Classement à venir</strong>'}
             <span class="fzs-rang-pied">
                 <span class="fzs-hero-meta">${meta}</span>
                 <span class="fzs-rang-go">Classement${fzsIcone('chevron', 16)}</span>

@@ -98,10 +98,20 @@ html[data-theme="light"] .fzs-hero { box-shadow: 0 10px 28px rgba(20, 20, 30, .1
 /* content: normal, comme .cmh-hero-grave : le creux garde le PNG d'origine. */
 .fzs-rang-grave { content: normal; top: 38%; right: 16%; width: 250px; height: 250px; margin: -125px -125px 0 0; object-fit: contain; filter: url(#fzsGrave); }
 .fzs-rang-logo { top: 38%; right: 16%; width: 84px; height: 84px; margin: -42px -42px 0 0; object-fit: contain; filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .5)) drop-shadow(0 8px 12px rgba(0, 0, 0, .6)); }
-.fzs-rang-ligne { display: flex; align-items: center; gap: 16px; min-width: 0; padding-right: 84px; }
-.fzs-hero-rank { flex: none; display: flex; }
-.fzs-hero-rank b { padding-right: 8px; font: italic 800 96px/.78 'Saira Condensed', 'Arial Narrow', sans-serif; -webkit-background-clip: text; background-clip: text; color: transparent; }
-.fzs-hero-rank sup { position: relative; top: 2px; margin-left: 5px; font-size: .42em; line-height: 1; vertical-align: top; }
+/* Le rang et le total, à égalité : même chiffre droit que le nom de la fiche
+   joueur, même ligne de base, leur légende dessous, un filet entre les deux.
+   Un long total réduit les deux ensemble, sans toucher au logo. */
+.fzs-rang-ligne { --rang-corps: 64px; display: flex; gap: 20px; min-width: 0; }
+.fzs-rang-ligne.is-long { --rang-corps: 58px; }
+.fzs-rang-ligne.is-tres-long { --rang-corps: 52px; }
+.fzs-hero-rank, .fzs-hero-pts { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.fzs-hero-pts { padding-left: 20px; border-left: 1px solid rgba(255, 255, 255, .14); }
+.fzs-hero-rank b, .fzs-hero-pts b { font: 800 var(--rang-corps)/.78 'Saira Condensed', 'Arial Narrow', sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fzs-hero-pts b { text-shadow: 0 2px 1px rgba(0, 0, 0, .4), 0 6px 12px rgba(0, 0, 0, .4); }
+.fzs-hero-rank b { -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fzs-hero-rank sup { position: relative; top: 1px; margin-left: 2px; font-size: .44em; line-height: 1; vertical-align: top; }
+.fzs-hero-rank small, .fzs-hero-pts small { font: 600 11px/1 'Saira', sans-serif; letter-spacing: .8px; text-transform: uppercase; color: rgba(243, 241, 238, .76); }
+.fzs-hero-vide { font: 800 24px/1.1 'Saira Condensed', 'Arial Narrow', sans-serif; }
 /* Le rang : neutre (blanc mat, sans métal) hors podium, puis bronze, argent
    et or. Le chiffre des médailles imite le métal poli : un dégradé à
    ligne d'horizon (clair en haut, cassure sombre au milieu, reprise claire)
@@ -114,7 +124,7 @@ html[data-theme="light"] .fzs-hero { box-shadow: 0 10px 28px rgba(20, 20, 30, .1
         var(--fzs-medaille);
     background-size: 300% 100%, 100% 100%; background-repeat: no-repeat;
     background-position: 100% 0, 0 0;
-    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)) var(--fzs-lueur, drop-shadow(0 0 0 transparent));
+    filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .4)) drop-shadow(0 5px 6px rgba(0, 0, 0, .4)) var(--fzs-lueur, drop-shadow(0 0 0 transparent));
     animation: fzsRefletTexte var(--fzs-cycle, 6s) ease-in-out infinite;
 }
 .fzs-hero-rank.is-bronze b { --fzs-cycle: 6.5s; --fzs-medaille: linear-gradient(180deg, #FFE3C4 0%, #F2B57C 20%, #D08A4C 42%, #7A4318 50%, #B87038 56%, #F2B983 76%, #8E5326 100%); --fzs-reflet-texte: .5; }
@@ -124,13 +134,7 @@ html[data-theme="light"] .fzs-hero { box-shadow: 0 10px 28px rgba(20, 20, 30, .1
     0%, 55% { background-position: 100% 0, 0 0; }
     85%, 100% { background-position: 0% 0, 0 0; }
 }
-/* L'ombre reste hors du chiffre du rang : sous un texte transparent, elle ternit le métal. */
-.fzs-hero-main { flex: 1; min-width: 0; text-shadow: 0 2px 14px rgba(0, 0, 0, .6); display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
-.fzs-hero-pool { font: 700 16px/1.2 'Saira', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fzs-hero-pts { font: 800 48px/.86 'Saira Condensed', 'Arial Narrow', sans-serif; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.fzs-hero-pts.is-vide { font-size: 24px; line-height: 1.1; white-space: normal; }
-.fzs-hero-pts small { font: 600 16px 'Saira', sans-serif; color: rgba(243, 241, 238, .72); }
-.fzs-hero-sur { font: 500 13px/1.2 'Saira', sans-serif; color: rgba(243, 241, 238, .78); }
+.fzs-hero-pool { font: 500 16px/1.2 'Saira', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fzs-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .fzs-hero-meta > span { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(0, 0, 0, .34); white-space: nowrap; }
 .fzs-hero-move { font: 600 13px/1 'Saira', sans-serif; }
@@ -567,10 +571,10 @@ html[data-theme="light"] .fzs-vs { box-shadow: 0 8px 22px rgba(20, 20, 30, .2), 
 /* Très petit téléphone : les tuiles des clubs gardent leur sigle lisible. */
 @media (max-width: 359px) {
     .fzs-lines-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .fzs-hero-rank b { font-size: 76px; }
-    .fzs-hero-pts { font-size: 38px; }
-    .fzs-hero-pts small { font-size: 13px; }
-    .fzs-rang-ligne { padding-right: 66px; }
+    .fzs-rang-ligne { --rang-corps: 54px; gap: 14px; }
+    .fzs-rang-ligne.is-long { --rang-corps: 46px; }
+    .fzs-rang-ligne.is-tres-long { --rang-corps: 34px; }
+    .fzs-hero-pts { padding-left: 14px; }
     .fzs-rang-logo { width: 66px; height: 66px; margin: -33px -33px 0 0; }
     .fzs-tuile { padding: 12px; }
     .fzs-tuile .fzs-visages { display: none; }
