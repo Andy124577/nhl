@@ -422,8 +422,16 @@ body.fz-classement .fa-pts.is-proj { font-style: italic; }
 body.fz-classement .fa-pts.is-repos { color: var(--s-dim); font-style: normal; }
 /* Aujourd'hui, avant la mise au jeu : l'heure du match à la place du 0. */
 body.fz-classement .fa-pts.is-heure { font-size: 13px; font-weight: 600; color: var(--s-mute); }
-/* En jeu en ce moment : un point rouge devant des FPts qui bougent. */
-body.fz-classement .fa-pts.is-live::before {
+/* En jeu en ce moment : la période et le temps, un point rouge devant. */
+body.fz-classement .fa-pts small.fa-chrono {
+    margin-left: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--s-ink2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+body.fz-classement .fa-pts small.fa-chrono::before {
     content: "";
     display: inline-block;
     width: 6px;
