@@ -108,10 +108,10 @@ function fzsHeroHTML(activeName, movement) {
         `${activeName} : ${rang}${rang === 1 ? 'er' : 'e'} sur ${ranking.length}, ${fzsPts(mine.score)} points`,
         soirMoi ? `+${fzsPts(soirMoi)} ce soir` : '', 'Voir le classement'
     ].filter(Boolean).join('. ');
-    return `<a class="fzs-hero fzs-rang" style="--hero-t0:${fond.t0};--hero-em2:${fond.em2};--hero-em:${fond.em}" href="classement.html?pool=${encodeURIComponent(activeName)}" aria-label="${escapeHTML(lu)}">
+    return `<a class="fzs-hero fzs-rang${total.length > 5 ? ' is-tres-long' : total.length > 4 ? ' is-long' : ''}" style="--hero-t0:${fond.t0};--hero-em2:${fond.em2};--hero-em:${fond.em}" href="classement.html?pool=${encodeURIComponent(activeName)}" aria-label="${escapeHTML(lu)}">
             <span class="fzs-rang-art" aria-hidden="true">${fond.logo ? `<svg width="0" height="0">${filtreLogoGrave('fzsGrave')}</svg><img class="fzs-rang-grave" src="${escapeHTML(fond.grave)}" alt="" onerror="this.remove()">` : ''}<i></i>${fond.logo ? `<img class="fzs-rang-logo" src="${escapeHTML(fond.logo)}" alt="" onerror="this.remove()">` : ''}</span>
             <span class="fzs-hero-pool">${escapeHTML(equipe || activeName)}</span>
-            ${mine ? `<span class="fzs-rang-ligne${total.length > 5 ? ' is-tres-long' : total.length > 4 ? ' is-long' : ''}">
+            ${mine ? `<span class="fzs-rang-ligne">
                 <span class="fzs-hero-rank${rang <= 3 ? ` is-${['or', 'argent', 'bronze'][rang - 1]}` : ''}"><b>${rang}<sup>${rang === 1 ? 'er' : 'e'}</sup></b><small>sur ${ranking.length}</small></span>
                 <span class="fzs-hero-pts"><b>${total}</b><small>${Number(mine.score) >= 2 ? 'points' : 'point'}</small></span>
             </span>` : '<strong class="fzs-hero-vide">Classement à venir</strong>'}
