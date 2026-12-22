@@ -197,6 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (window.FZPointsDirect && seasonStarted) {
         let premierDirect = true;
         FZPointsDirect.surNouveauReleve(relireRelevesDeMinuit);
+        FZPointsDirect.surDuels(h2hDirectRecu);
         FZPointsDirect.surChangement(() => {
             appliquerPointsDirect();
             rafraichirClassementEnDirect();
@@ -531,6 +532,7 @@ function showPoolStandings(poolName) {
         }
         switchH2HTab(onglet);
     } else {
+        suivreDuelsEnDirect(false);
         // Hide H2H elements for cumulative pools
         h2hTabs.style.display = 'none';
         h2hMatchupsView.style.display = 'none';
@@ -3163,15 +3165,39 @@ function h2hMoyenneTexte(n) {
     return (Math.round((Number(n) || 0) * 10) / 10).toFixed(1).replace('.', ',');
 }
 
+/** L'heure d'une mise au jeu, à l'heure de l'appareil : « 19 h 00 ». */
+function h2hHeureMatch(iso) {
+    const d = iso ? new Date(iso) : null;
+    return d && !isNaN(d) ? d.toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) : '';
+}
+
+/**
+ * Les FPts d'une moitié de rangée. `data-val` porte le chiffre comparé à
+ * celui d'en face (qui mène la rangée), aussi quand le direct le change.
+ *
+ * Aujourd'hui (h2hAvecDirect, `soir`) : avant la mise au jeu, l'heure du
+ * match à la place du 0 ; pendant le match, ses FPts bougent, un point
+ * rouge devant ; en mode « Jour », « aucun match » si son club ne joue pas.
+ */
 function h2hPtsCelluleHTML(j, gagne) {
     if (j.proj == null) {
-        return `<span class="fa-pts${gagne ? ' is-devant' : ''}">${fmtH2HPts(j.fantasyPoints).replace('.', ',')}<small> FPts</small></span>`;
+        const val = Math.round((Number(j.fantasyPoints) || 0) * 10) / 10;
+        const soir = j.soir || null;
+        if (soir && soir.etat === 'FUT' && val === 0) {
+            const heure = h2hHeureMatch(soir.debut);
+            if (heure) return `<span class="fa-pts is-heure" data-val="0" title="Son match commence à ${escapeAttr(heure)}">${escapeHtmlText(heure)}</span>`;
+        }
+        if (soir && soir.etat === 'AUCUN' && val === 0) {
+            return '<span class="fa-pts is-repos" data-val="0">–<small> aucun match</small></span>';
+        }
+        const enJeu = soir && soir.etat === 'LIVE';
+        return `<span class="fa-pts${gagne ? ' is-devant' : ''}${enJeu ? ' is-live' : ''}" data-val="${val}"${enJeu ? ' title="En jeu en ce moment"' : ''}>${fmtH2HPts(val).replace('.', ',')}<small> FPts</small></span>`;
     }
-    if (j.horsLNH) return '<span class="fa-pts is-proj is-repos" title="Pas sur un effectif de la LNH en ce moment">–<small> hors LNH</small></span>';
-    if (!j.matchsPrevus) return '<span class="fa-pts is-proj is-repos">–<small> aucun match</small></span>';
+    if (j.horsLNH) return '<span class="fa-pts is-proj is-repos" data-val="0" title="Pas sur un effectif de la LNH en ce moment">–<small> hors LNH</small></span>';
+    if (!j.matchsPrevus) return '<span class="fa-pts is-proj is-repos" data-val="0">–<small> aucun match</small></span>';
     const moy = j.parMatch != null ? h2hMoyenneTexte(j.parMatch) : null;
     const titre = `Estimation : ${j.matchsPrevus} match${j.matchsPrevus > 1 ? 's' : ''}${moy ? `, ${moy} FPts par match en moyenne` : ''}`;
-    return `<span class="fa-pts is-proj${gagne ? ' is-devant' : ''}" title="${titre}">${fmtH2HPts(j.proj).replace('.', ',')}<small> proj.</small>${moy ? `<small class="fa-moy">${moy} / match</small>` : ''}</span>`;
+    return `<span class="fa-pts is-proj${gagne ? ' is-devant' : ''}" data-val="${Number(j.proj) || 0}" title="${titre}">${fmtH2HPts(j.proj).replace('.', ',')}<small> proj.</small>${moy ? `<small class="fa-moy">${moy} / match</small>` : ''}</span>`;
 }
 
 /**
@@ -3182,7 +3208,12 @@ function h2hPtsCelluleHTML(j, gagne) {
  */
 function h2hRangeesFaceAFace(gauche, droite, fige) {
     const valeur = j => (j.proj != null ? j.proj : j.fantasyPoints) || 0;
-    const parPoints = liste => [...(liste || [])].sort((a, b) => valeur(b) - valeur(a));
+    // À points égaux : en jeu, puis à venir (par heure), puis joué, puis sans match.
+    const RANG_SOIR = { LIVE: 0, FUT: 2, AUCUN: 3 };
+    const rangSoir = j => (j.soir ? RANG_SOIR[j.soir.etat] ?? 1 : 1);
+    const heure = j => (j.soir && j.soir.debut ? Date.parse(j.soir.debut) || 0 : 0);
+    const parPoints = liste => [...(liste || [])].sort((a, b) => valeur(b) - valeur(a)
+        || rangSoir(a) - rangSoir(b) || heure(a) - heure(b));
     const groupes = fige
         ? [{ court: 'TOP', classe: 'eq', titre: 'Meilleurs pointeurs', g: parPoints(gauche), d: parPoints(droite) }]
         : H2H_POSTES.map(p => ({ ...p,
@@ -3292,7 +3323,7 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
         ? { g: g.cle, d: d.cle, gp: g.points, dp: d.points, mien: estMienne(g.cle) } : null;
     const rangees = h2hRangeesFaceAFace(g.joueurs, d.joueurs, fige);
     return `
-        <section class="fa-duel${estMienne(g.cle) ? ' is-mien' : ''}">
+        <section class="fa-duel${estMienne(g.cle) ? ' is-mien' : ''}" data-t1="${escapeAttr(m.team1)}" data-t2="${escapeAttr(m.team2)}">
             <div class="fa-tete">
                 ${entete(g, 'g')}
                 <span class="fa-vs">VS</span>
@@ -3503,7 +3534,9 @@ function chancesDuel(poolName, cotes) {
     // chances se jouent sur le total de la semaine.
     let gp = cotes.gp, dp = cotes.dp;
     if (h2hPeriod === 'today') {
-        const semaine = h2hWeekCache && h2hWeekCache.poolName === poolName ? h2hWeekCache.data : null;
+        // Les points du soir aussi (h2hAvecDirect) : la semaine en cache
+        // n'a que ce que la base comptait à son chargement.
+        const semaine = h2hWeekCache && h2hWeekCache.poolName === poolName ? h2hAvecDirect(h2hWeekCache.data, jourEstISO(), 'week') : null;
         const duel = semaine && (semaine.matchups || []).find(m => [m.team1, m.team2].includes(cotes.g) && [m.team1, m.team2].includes(cotes.d));
         if (!duel) return null;
         const pts = cle => Number(duel.team1 === cle ? duel.team1Points : duel.team2Points) || 0;
@@ -3563,7 +3596,7 @@ function h2hDuelRepliHTML(m, poolName) {
     };
     const a = ligne(1), b = ligne(2);
     return `
-        <details class="fa-autre">
+        <details class="fa-autre" data-t1="${escapeAttr(m.team1)}" data-t2="${escapeAttr(m.team2)}">
             <summary>
                 <span class="fa-autre-eq">${a.logo}<span>${escapeHtmlText(a.nom)}</span></span>
                 <span class="fa-autre-sc"><b class="${a.pts > b.pts ? 'is-devant' : ''}">${fmtH2HPts(a.pts).replace('.', ',')}</b><em>–</em><b class="${b.pts > a.pts ? 'is-devant' : ''}">${fmtH2HPts(b.pts).replace('.', ',')}</b></span>
@@ -3571,6 +3604,259 @@ function h2hDuelRepliHTML(m, poolName) {
             </summary>
             ${buildMatchupCardHTML(m, poolName, true)}
         </details>`;
+}
+
+
+// ==================== DUELS EN DIRECT ====================
+// Pendant les matchs, les FPts des Duels bougent comme le classement
+// cumulatif (andy, 2026-12-21). Le serveur pousse ceux de chaque joueur en
+// uniforme, match par match (`points:duels`, pointsDirect.js), tirés des
+// feuilles qu'il relit déjà pour le cumulatif : aucune lecture de la base,
+// aucun appel de plus à la LNH par visiteur. La page les ajoute aux FPts de
+// la base pour un match qu'elle n'a pas encore (`matchsEnBase` : une feuille
+// n'y entre qu'au final), un jour où le joueur est partant (`directJours`).
+// Avant la mise au jeu, l'heure du match remplace son 0.
+
+let duelsSuivis = false;
+/** Le dernier rendu des Duels, sans le direct : `{ poolName, data, auj }`. */
+let h2hDuelsVus = null;
+
+/** Les Duels suivent le direct tant qu'un pool tête-à-tête est affiché. */
+function suivreDuelsEnDirect(oui) {
+    if (!window.FZPointsDirect || !seasonStarted || oui === duelsSuivis) return;
+    duelsSuivis = oui;
+    if (oui) FZPointsDirect.suivre({ duels: true });
+    else FZPointsDirect.arreter({ duels: true });
+}
+
+const H2H_ETATS_COMMENCES = ['LIVE', 'CRIT', 'FINAL', 'OFF'];
+
+/**
+ * Les matchs des journées suivies : ceux du direct, ou en attendant son
+ * premier envoi, l'horaire du jour s'il est lu (l'heure seulement).
+ * `null` : on ne sait pas encore qui joue aujourd'hui.
+ */
+function h2hMatchsDuDirect(auj) {
+    const charge = window.FZPointsDirect && FZPointsDirect.duels();
+    if (charge && Array.isArray(charge.matchs)) return charge.matchs;
+    const jour = ((h2hHoraireCotes && h2hHoraireCotes.jours) || []).find(d => d.date === auj);
+    if (!jour) return null;
+    return jour.games.map(g => ({
+        id: Number(g.id), jour: auj, etat: g.state || null, debut: g.startTimeUTC || null,
+        clubs: [g.away, g.home].filter(Boolean).map(c => String(c).toUpperCase())
+    }));
+}
+
+/** Le club actuel d'un joueur des Duels : le relevé d'abord (un échange LNH), sa dernière feuille sinon. */
+function h2hClubActuel(j) {
+    let club = null;
+    try { const st = getCurrentPlayerStats(j.name, j.playerId); club = st && st.teamAbbrev; } catch (_) { club = null; }
+    club = club || j.teamAbbrev || null;
+    club = club ? String(club).split(',').pop().trim().toUpperCase() : null;
+    return /^[A-Z]{2,3}$/.test(club || '') ? club : null;
+}
+
+/** L'identifiant LNH d'un joueur des Duels : sa feuille, le relevé, puis la trousse. */
+function h2hIdJoueur(j) {
+    if (j.playerId) return Number(j.playerId);
+    try { const st = getCurrentPlayerStats(j.name, null); if (st && st.playerId) return Number(st.playerId); } catch (_) { /* relevé absent */ }
+    try { const f = ficheJoueur(j.name, j.categorie); if (f && f.playerId) return Number(f.playerId); } catch (_) { /* trousse absente */ }
+    return null;
+}
+
+/**
+ * Les duels avec le soir : chaque joueur reçoit les FPts des matchs que la
+ * base n'a pas encore, et `soir`, l'état de son match du jour quand il
+ * compte pour la période affichée — 'FUT' (à venir, `debut`), 'LIVE' (en
+ * uniforme, en jeu) ou, en mode « Jour », 'AUCUN' (son club ne joue pas).
+ * Les équipes, leur total. Une semaine figée ou une estimation : telles quelles.
+ * `mode` : 'today' ou 'week', la vue de `data` (h2hPeriod par défaut).
+ */
+function h2hAvecDirect(data, auj = jourEstISO(), mode = h2hPeriod) {
+    if (!data || data.fige || !Array.isArray(data.matchups)) return data;
+    const matchs = h2hMatchsDuDirect(auj);
+    if (!matchs) return data;
+    const jourVu = mode === 'today' && data.date ? String(data.date).slice(0, 10) : null;
+    const debut = jourVu || String(data.weekStart || '').slice(0, 10);
+    const fin = jourVu ? h2hJourPlus(jourVu, 1) : String(data.weekEnd || '').slice(0, 10);
+    const aujDansPeriode = !!(debut && fin && auj >= debut && auj < fin);
+    const duJour = new Map();
+    matchs.forEach(g => { if (g.jour === auj) (g.clubs || []).forEach(c => duJour.set(c, g)); });
+
+    const avecSoir = j => {
+        if (!j || j.proj != null) return { j, plus: 0 };
+        const jours = Array.isArray(j.directJours) ? j.directJours : null;
+        const id = h2hIdJoueur(j);
+        const enBase = new Set((j.matchsEnBase || []).map(Number));
+        let plus = 0;
+        if (jours && id) {
+            matchs.forEach(g => {
+                if (!g.joueurs || !jours.includes(g.jour) || enBase.has(Number(g.id))) return;
+                const f = Number(g.joueurs[id]);
+                if (Number.isFinite(f)) plus += f;
+            });
+        }
+        let soir = null;
+        if (aujDansPeriode && (!jours || jours.includes(auj))) {
+            const club = h2hClubActuel(j);
+            const g = club ? duJour.get(club) : null;
+            if (g) {
+                // Une feuille lue dit qui est en uniforme (pas le réserviste,
+                // pas un joueur laissé de côté) ; sans elle, son club joue.
+                const feuille = g.joueurs && Object.keys(g.joueurs).length > 0;
+                const enUniforme = !feuille || !id || Object.prototype.hasOwnProperty.call(g.joueurs, id);
+                if (g.etat === 'FUT' || g.etat === 'PRE') soir = { etat: 'FUT', debut: g.debut };
+                else if ((g.etat === 'LIVE' || g.etat === 'CRIT') && enUniforme) soir = { etat: 'LIVE' };
+            } else if (club && jourVu === auj) {
+                soir = { etat: 'AUCUN' };
+            }
+        }
+        if (!plus && !soir) return { j, plus: 0 };
+        const total = Math.round(((Number(j.fantasyPoints) || 0) + plus) * 10) / 10;
+        return { j: { ...j, fantasyPoints: total, soir }, plus };
+    };
+
+    const matchups = data.matchups.map(m => {
+        const copie = { ...m };
+        [1, 2].forEach(n => {
+            const joueurs = m[`team${n}Players`];
+            if (!Array.isArray(joueurs)) return;
+            let ajout = 0;
+            copie[`team${n}Players`] = joueurs.map(j => {
+                const r = avecSoir(j);
+                ajout += r.plus;
+                return r.j;
+            });
+            if (ajout) copie[`team${n}Points`] = Math.round(((Number(m[`team${n}Points`]) || 0) + ajout) * 10) / 10;
+        });
+        return copie;
+    });
+    return { ...data, matchups };
+}
+
+/**
+ * Dessine les Duels de `vu` (h2hDuelsVus), avec le direct s'il est arrivé :
+ * mon duel d'abord, ouvert ; les autres en lignes de pointage qui s'ouvrent
+ * sur leur face-à-face (ceux qui étaient ouverts le restent).
+ */
+function h2hDessinerDuels(vu) {
+    const liste = document.getElementById('h2hMatchupsList');
+    const { poolName, data } = vu;
+    if (!liste || !data || !Array.isArray(data.matchups)) return;
+    const moi = localStorage.getItem('username');
+    const equipes = (allPoolsData[poolName] && allPoolsData[poolName].teams) || {};
+    const mien = m => [m.team1, m.team2].some(c => ((equipes[c] && equipes[c].members) || []).includes(moi));
+    const ouverts = new Set([...liste.querySelectorAll('details.fa-autre[open]')].map(d => `${d.dataset.t1}|${d.dataset.t2}`));
+    vu.direct = !!(window.FZPointsDirect && FZPointsDirect.duels());
+    const affiche = h2hAvecDirect(data);
+    const de = m => (affiche.matchups || [])[data.matchups.indexOf(m)] || m;
+    const premier = data.matchups.find(mien) || data.matchups[0];
+    const autres = data.matchups.filter(m => m !== premier);
+    liste.innerHTML = buildMatchupCardHTML(de(premier), poolName, true)
+        + (autres.length ? `<h3 class="fa-autres-titre">Autres duels</h3>${autres.map(m => h2hDuelRepliHTML(de(m), poolName)).join('')}` : '');
+    if (ouverts.size) {
+        liste.querySelectorAll('details.fa-autre').forEach(d => { if (ouverts.has(`${d.dataset.t1}|${d.dataset.t2}`)) d.open = true; });
+    }
+}
+
+/**
+ * Un envoi du direct : les Duels affichés se mettent à jour sur place, sans
+ * rien relire ni redessiner — les rangées gardent leur ordre, un duel ouvert
+ * reste ouvert, et un chiffre qui monte s'allume un instant.
+ */
+function h2hDirectRecu() {
+    const vu = h2hDuelsVus;
+    if (!vu || vu.poolName !== currentPoolName) return;
+    const liste = document.getElementById('h2hMatchupsList');
+    if (!liste || liste.classList.contains('is-attente')) return;
+    // Minuit passé : la veille et le jour ont changé, on relit les Duels.
+    if (jourEstISO() !== vu.auj) {
+        h2hDuelsVus = null;
+        h2hWeekCache = null;
+        const vue = document.getElementById('h2hMatchupsView');
+        if (vue && vue.style.display !== 'none') renderH2HMatchupsForPeriod(vu.poolName);
+        else h2hDuelsCharges = null;
+        return;
+    }
+    // Premier envoi après un rendu qui ne l'avait pas : on redessine une
+    // fois, pour que les rangées se rangent d'après les vrais chiffres.
+    if (!vu.direct) {
+        h2hDessinerDuels(vu);
+    } else {
+        const data = h2hAvecDirect(vu.data);
+        (data.matchups || []).forEach(m => h2hPatcherDuel(liste, m, vu.poolName));
+    }
+    if (h2hCotesSemaine) remplirChancesDuels(vu.poolName);
+}
+
+/** Pose sur place, dans les Duels affichés, les chiffres du duel `m` (avec le direct). */
+function h2hPatcherDuel(liste, m, poolName) {
+    const deCeDuel = el => el.dataset.t1 === m.team1 && el.dataset.t2 === m.team2;
+    const sections = [...liste.querySelectorAll('section.fa-duel')].filter(deCeDuel);
+    if (sections.length) {
+        const modele = document.createElement('template');
+        modele.innerHTML = buildMatchupCardHTML(m, poolName, true).trim();
+        const neuf = modele.content.querySelector('section.fa-duel');
+        if (neuf) sections.forEach(ancien => h2hPatcherSection(ancien, neuf));
+    }
+    const replis = [...liste.querySelectorAll('details.fa-autre')].filter(deCeDuel);
+    if (replis.length) {
+        const modele = document.createElement('template');
+        modele.innerHTML = h2hDuelRepliHTML(m, poolName).trim();
+        const score = modele.content.querySelector('summary .fa-autre-sc');
+        replis.forEach(d => {
+            const ancien = d.querySelector(':scope > summary .fa-autre-sc');
+            if (ancien && score && ancien.innerHTML !== score.innerHTML) ancien.innerHTML = score.innerHTML;
+        });
+    }
+}
+
+function h2hPatcherSection(ancien, neuf) {
+    const cleDe = c => `${c.classList.contains('fa-g') ? 'g' : 'd'}|${c.dataset.ficheNom}`;
+    const nouvelles = new Map([...neuf.querySelectorAll('.fa-j[data-fiche-nom]')].map(c => [cleDe(c), c]));
+    const sansEclat = el => {
+        const copie = el.cloneNode(true);
+        copie.classList.remove('is-devant', 'is-monte');
+        return copie.outerHTML;
+    };
+    ancien.querySelectorAll('.fa-j[data-fiche-nom]').forEach(c => {
+        const n = nouvelles.get(cleDe(c));
+        const avant = c.querySelector('.fa-pts');
+        const apres = n && n.querySelector('.fa-pts');
+        if (!avant || !apres || sansEclat(avant) === sansEclat(apres)) return;
+        apres.classList.remove('is-devant');
+        if (Number(apres.dataset.val) > Number(avant.dataset.val)) apres.classList.add('is-monte');
+        avant.replaceWith(apres);
+    });
+    // Qui mène chaque rangée, d'après ses deux chiffres.
+    ancien.querySelectorAll('.fa-rangee').forEach(r => {
+        const pg = r.querySelector('.fa-g .fa-pts'), pd = r.querySelector('.fa-d .fa-pts');
+        const val = p => (p && p.dataset.val !== undefined ? Number(p.dataset.val) : -1);
+        if (pg) pg.classList.toggle('is-devant', val(pg) > val(pd));
+        if (pd) pd.classList.toggle('is-devant', val(pd) > val(pg));
+    });
+    // Le pointage des deux équipes.
+    const scores = ancien.querySelectorAll('.fa-tete .fa-score');
+    const neufs = neuf.querySelectorAll('.fa-tete .fa-score');
+    scores.forEach((el, i) => {
+        const n = neufs[i];
+        if (!n) return;
+        const monte = parseFloat(n.textContent.replace(',', '.')) > parseFloat(el.textContent.replace(',', '.'));
+        if (el.textContent !== n.textContent) el.textContent = n.textContent;
+        el.className = n.className + (monte ? ' is-monte' : '');
+    });
+    // La barre et sa phrase ; les chances, elles, se reposent à part
+    // (remplirChancesDuels) d'après les nouveaux points.
+    const ja = ancien.querySelector('.fa-jauge'), jn = neuf.querySelector('.fa-jauge');
+    if (!ja || !jn) return;
+    if (jn.dataset.cotes) ja.dataset.cotes = jn.dataset.cotes;
+    if (ja.classList.contains('is-cotes')) return;
+    const ba = ja.querySelector('.fa-barre-g'), bn = jn.querySelector('.fa-barre-g');
+    if (ba && bn) ba.style.width = bn.style.width;
+    const ra = ja.querySelector('.fa-barre'), rn = jn.querySelector('.fa-barre');
+    if (ra && rn) ra.setAttribute('aria-label', rn.getAttribute('aria-label') || '');
+    const pa = ancien.querySelector('.fa-phrase'), pn = neuf.querySelector('.fa-phrase');
+    if (pa && pn && pa.innerHTML !== pn.innerHTML) pa.innerHTML = pn.innerHTML;
 }
 
 
@@ -3654,6 +3940,7 @@ function switchH2HTab(tab) {
 }
 
 async function loadH2HCurrentWeek(poolName, semaine = null) {
+    suivreDuelsEnDirect(true);
     // Arrivée sur l'onglet : « Aujourd'hui », sauf si un lien vise une
     // semaine précise (notification « nouvelle semaine », accueil).
     const { enCours } = h2hBornesSemaines(poolName);
@@ -3730,13 +4017,6 @@ async function renderH2HMatchupsForPeriod(poolName) {
             return;
         }
 
-        // Mon duel d'abord, ouvert ; les autres en lignes de pointage qui
-        // s'ouvrent sur leur face-à-face.
-        const moi = localStorage.getItem('username');
-        const equipes = (allPoolsData[poolName] && allPoolsData[poolName].teams) || {};
-        const mien = m => [m.team1, m.team2].some(c => ((equipes[c] && equipes[c].members) || []).includes(moi));
-        const premier = data.matchups.find(mien) || data.matchups[0];
-        const autres = data.matchups.filter(m => m !== premier);
         // Les chances de gagner : seulement pour la semaine en cours (ou
         // celle qui s'ouvre), jamais pour un résultat figé.
         const ws = data.weekStatus || 'ongoing';
@@ -3746,11 +4026,12 @@ async function renderH2HMatchupsForPeriod(poolName) {
         // place de ses zéros (andy, 2026-12-21).
         const estime = await h2hAjouterProjections(data, poolName);
         if (perime()) return;
-        const estimeDe = m => (estime.matchups || [])[data.matchups.indexOf(m)] || m;
+        // Les matchs du soir : leurs FPts en direct, l'heure des matchs à
+        // venir (h2hAvecDirect) ; le direct les met ensuite à jour sur place.
+        h2hDuelsVus = { poolName, data: estime, auj: jourEstISO(), direct: false };
         // Pas de « Faits saillants » au-dessus du duel (andy, 2026-12-21).
         fini();
-        matchupsList.innerHTML = buildMatchupCardHTML(estimeDe(premier), poolName, true)
-            + (autres.length ? `<h3 class="fa-autres-titre">Autres duels</h3>${autres.map(m => h2hDuelRepliHTML(estimeDe(m), poolName)).join('')}` : '');
+        h2hDessinerDuels(h2hDuelsVus);
         if (h2hCotesSemaine) remplirChancesDuels(poolName);
 
     } catch (err) {

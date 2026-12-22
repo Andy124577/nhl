@@ -171,3 +171,47 @@ test('un match ne compte que si le joueur était partant ce jour-là', async () 
     const buts = Object.fromEntries(detail.map(j => [j.name, j.goals]));
     assert.deepEqual(buts, { 'Attaquant B': 1, 'Attaquant Banc': 1 });
 });
+
+test('Duels en direct : les matchs déjà comptés, et les jours de partant parmi la veille et aujourd’hui', async () => {
+    // Le changement du mardi 14 compte à partir du lendemain (lib/lineup.js) :
+    // le 14, c'est encore B qui joue ; le 15, c'est le joueur du banc.
+    const lignes = [{
+        player_name: 'Attaquant B', player_id: 1, team_abbrev: 'MTL', position: 'C', season: '20262027',
+        game_id: 2026020100, game_date: '2026-10-13', goals: 1, assists: 0, points: 1, shots: 0,
+        plus_minus: 0, power_play_goals: 0, power_play_points: 0, shorthanded_goals: 0,
+        shorthanded_points: 0, game_winning_goals: 0, decision: null, saves: 0, goals_against: 0, shutouts: 0
+    }];
+    const db = {
+        async query(sql, params) {
+            if (sql.includes('COUNT(DISTINCT game_id)')) return { rows: [] };
+            const [, debut, fin, noms] = params;
+            return { rows: lignes.filter(l => l.game_date >= debut && l.game_date < fin && noms.includes(l.player_name)) };
+        }
+    };
+    const pointage = creerServicePointage({ db, logger: { log() {}, warn() {}, error() {} } });
+    const e = equipe();
+    e.offensive = ['Attaquant B'];
+    e.defensive = []; e.goalie = [];
+    e.bench = [{ nom: 'Attaquant Banc', categorie: 'offensive' }];
+    lineup.echangerBanc(e, { entre: 'Attaquant Banc', sort: 'Attaquant B', maintenant: MARDI });
+
+    const detail = await pointage.detailEquipe(e, {
+        debut: '2026-10-12', fin: '2026-10-19', saison: '20262027', aujourdhui: '2026-10-15'
+    });
+    const parNom = Object.fromEntries(detail.map(j => [j.name, j]));
+    assert.deepEqual(parNom['Attaquant B'].matchsEnBase, [2026020100]);
+    assert.deepEqual(parNom['Attaquant B'].directJours, ['2026-10-14'], 'partant hier, sorti aujourd’hui');
+    assert.deepEqual(parNom['Attaquant Banc'].directJours, ['2026-10-15'], 'entré aujourd’hui');
+
+    // Le mode « Jour » : le jour affiché seulement, pas la veille.
+    const jour = await pointage.detailEquipe(e, {
+        debut: '2026-10-15', fin: '2026-10-16', saison: '20262027', aujourdhui: '2026-10-15'
+    });
+    assert.deepEqual(jour.map(j => [j.name, j.directJours]), [['Attaquant Banc', ['2026-10-15']]]);
+
+    // Le cumulatif n'en a pas besoin.
+    const cumul = await pointage.detailEquipe(e, {
+        debut: '2026-10-12', fin: '2026-10-19', saison: '20262027', mode: 'cumulative', aujourdhui: '2026-10-15'
+    });
+    assert.equal('directJours' in cumul[0], false);
+});

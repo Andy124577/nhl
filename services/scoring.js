@@ -222,7 +222,7 @@ function creerServicePointage({
      * point » et « aucune donnée » est portée par `matchs`, pas devinée par
      * l'affichage.
      */
-    async function detailEquipe(teamData, { debut, fin, saison, mode = scoring.MODES.H2H, direct = null }) {
+    async function detailEquipe(teamData, { debut, fin, saison, mode = scoring.MODES.H2H, direct = null, aujourdhui = null }) {
         const alignement = alignementDe(teamData);
         const cumulatif = mode === scoring.MODES.CUMULATIF;
 
@@ -318,10 +318,26 @@ function creerServicePointage({
             }
         }
 
+        // Les Duels en direct (classement.js) ajoutent aux FPts de la base
+        // ceux des matchs qu'elle n'a pas encore : une feuille n'y entre
+        // qu'au final. Ils ont besoin des matchs déjà comptés de chacun, et
+        // des journées où il est partant parmi la veille et aujourd'hui —
+        // les seules qu'un match en cours ou tout juste fini peut toucher.
+        const enDirectH2H = mode === scoring.MODES.H2H;
+        const auj = enDirectH2H ? (aujourdhui || dates.journeeLocale()) : null;
+        const joursDirect = enDirectH2H
+            ? [dates.ajouterJours(auj, -1), auj].filter(j => j && j >= String(debut) && j < String(fin))
+            : [];
+
         return joueursPeriode.map(joueur => {
             const total = cumul.get(joueur.nom);
             const infos = meta.get(joueur.nom) || {};
+            const suivi = enDirectH2H ? {
+                matchsEnBase: [...(enBase.get(joueur.nom) || [])],
+                directJours: joursDirect.filter(j => !estPartant || estPartant(joueur.nom, j))
+            } : {};
             return {
+                ...suivi,
                 name: joueur.nom,
                 categorie: joueur.categorie,
                 position: joueur.gardien ? 'G' : 'S',
