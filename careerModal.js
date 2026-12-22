@@ -194,6 +194,7 @@ function fzEquipeDuJoueur(poolData, noms) {
                     <div class="cmh-meta" id="careerPlayerPosition"></div>
                 </div>
                 <div class="player-headshot-container" id="playerHeadshotContainer"></div>
+                <p class="cmh-owner" id="careerOwner" hidden></p>
             </header>
             <div class="cmh-sheet" id="careerSheet">
                 <p id="careerLoading" class="cmh-sr" role="status"></p>
@@ -208,7 +209,6 @@ function fzEquipeDuJoueur(poolData, noms) {
                             <div class="cmh-injury" id="careerInjuryBanner" hidden></div>
                             <section class="cmh-season-highlight" id="careerSeasonHighlight" aria-label="Saison en cours"></section>
                             <section class="cmh-pool" id="careerPool" aria-label="Au pool" hidden></section>
-                            <p class="cmh-owner" id="careerOwner" hidden></p>
                             <div class="cmh-actions" id="careerActions"><button type="button" class="cmh-action" id="careerFavorite" aria-pressed="false">${icon('star')}<span>Favoris</span></button><button type="button" class="cmh-action cmh-action-pick" id="careerPick">${icon('plus')}<span>Choisir ce joueur</span></button></div>
                         </div>
                         <section class="cmh-career" id="careerCareer" aria-labelledby="careerCareerTitle" hidden>
@@ -413,7 +413,8 @@ function fzEquipeDuJoueur(poolData, noms) {
      * À qui le joueur appartient dans le pool actif : « Dans l'équipe de
      * Marie », et le nom de son équipe quand elle en a choisi un. Un échange
      * déplace le joueur : c'est l'équipe qui l'a aujourd'hui, pas forcément
-     * celle qui l'a repêché.
+     * celle qui l'a repêché. Petite étiquette au bas du bandeau, à droite
+     * de la photo (andy, 2026-12-22).
      */
     function renderOwner(noms) {
         const owner = el('careerOwner');
@@ -433,12 +434,16 @@ function fzEquipeDuJoueur(poolData, noms) {
         libelle.textContent = mienne ? 'Dans le pool' : 'Dans l’équipe de';
         const qui = document.createElement('strong');
         qui.textContent = mienne ? 'Ton équipe' : (personnes || equipe.nom);
-        texte.append(libelle, qui);
+        owner.title = mienne ? 'Dans ton équipe' : `Dans l’équipe de ${personnes || equipe.nom}${nomChoisi && nomChoisi !== personnes ? ` (${nomChoisi})` : ''}`;
+        const ligne = document.createElement('span');
+        ligne.className = 'cmh-owner-line';
+        ligne.append(qui);
+        texte.append(libelle, ligne);
         if (nomChoisi && qui.textContent !== nomChoisi) {
             const nomEquipe = document.createElement('span');
             nomEquipe.className = 'cmh-owner-team';
             nomEquipe.textContent = nomChoisi;
-            texte.append(nomEquipe);
+            ligne.append(nomEquipe);
         }
         owner.innerHTML = icon('person');
         owner.append(texte);
