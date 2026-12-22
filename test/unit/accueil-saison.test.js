@@ -168,27 +168,6 @@ describe('les sections de la maquette', () => {
         assert.deepEqual(noms(fzsVedettes(soir).autres), ['F4', 'Direct0', 'Plus tard']);
     });
 
-    test('la course : chaque équipe à sa place entre le dernier et le premier, et moi en grand', () => {
-        const { fzsCourseHTML } = chargerFonctions('accueil-season.js', ['fzsCourseHTML']);
-        const t = (teamName, score) => ({ teamName, score });
-        const rangs = [t('A', 200), t('B', 195), t('C', 180)];
-        assert.match(fzsCourseHTML(rangs, 1), /class="is-moi" style="left:75%"/);
-        assert.match(fzsCourseHTML(rangs, 0), /class="is-moi" style="left:100%"/, 'le premier garde sa ligne');
-        assert.match(fzsCourseHTML(rangs, 2), /class="is-moi" style="left:0%"/, 'le dernier aussi');
-        assert.equal(fzsCourseHTML([t('A', 0), t('B', 0)], 1), '', 'toutes à égalité : pas de division par zéro');
-        assert.equal(fzsCourseHTML([t('A', 5)], 0), '');
-    });
-
-    test('sous la cible : mon avance, l’équipe qui suit le premier, celle devant le dernier', () => {
-        const { fzsVoisineHTML } = chargerFonctions('accueil-season.js', ['fzsPts', 'fzsVoisineHTML'], { escapeHTML: String });
-        const t = (teamName, score) => ({ teamName, score });
-        const rangs = [t('A', 200), t('B', 195), t('C', 194), t('D', 194)];
-        assert.equal(fzsVoisineHTML(rangs, 0), '<small>B te suit</small>');
-        assert.equal(fzsVoisineHTML(rangs, 1), '<small>1 pt devant C</small>');
-        assert.equal(fzsVoisineHTML(rangs, 2), '<small>À égalité avec D</small>');
-        assert.equal(fzsVoisineHTML(rangs, 3), '<small>Derrière C</small>');
-    });
-
     describe('quelle soirée raconter', () => {
         const HIER = 1, AUJOURDHUI = 2;
         const charger = ({ matin = true, calendrier = [{ id: AUJOURDHUI, state: 'FUT', startTimeUTC: '2026-10-22T00:00:00Z', away: { abbrev: 'MTL' }, home: { abbrev: 'TOR' } }], blessures = {} } = {}) =>

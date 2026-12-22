@@ -103,24 +103,23 @@ function fzsHeroHTML(activeName, movement) {
         soirMoi ? `<span class="fzs-hero-live${neuf}"><i></i>+${fzsPts(soirMoi)} ce soir</span>` : '',
         delta ? `<span class="fzs-hero-move ${delta > 0 ? 'is-up' : 'is-down'}" title="Depuis ce matin">${delta > 0 ? '▲' : '▼'} ${fzsPluriel(ecart, 'place')}</span>` : ''
     ].join('');
-    const cible = fzsCibleHTML(ranking, rank);
     const lu = rank < 0 ? 'Voir le classement' : [
         `${activeName} : ${rang}${rang === 1 ? 'er' : 'e'} sur ${ranking.length}, ${fzsPts(mine.score)} points`,
-        cible.replace(/<[^>]+>/g, ''), soirMoi ? `+${fzsPts(soirMoi)} ce soir` : '', 'Voir le classement'
+        soirMoi ? `+${fzsPts(soirMoi)} ce soir` : '', 'Voir le classement'
     ].filter(Boolean).join('. ');
     return `<a class="fzs-hero fzs-rang" style="--hero-t0:${fond.t0};--hero-em2:${fond.em2};--hero-em:${fond.em}" href="classement.html?pool=${encodeURIComponent(activeName)}" aria-label="${escapeHTML(lu)}">
             <span class="fzs-rang-art" aria-hidden="true">${fond.logo ? `<svg width="0" height="0">${filtreLogoGrave('fzsGrave')}</svg><img class="fzs-rang-grave" src="${escapeHTML(fond.grave)}" alt="" onerror="this.remove()">` : ''}<i></i>${fond.logo ? `<img class="fzs-rang-logo" src="${escapeHTML(fond.logo)}" alt="" onerror="this.remove()">` : ''}</span>
             <span class="fzs-hero-pool">${escapeHTML(equipe || activeName)}</span>
             <span class="fzs-rang-ligne">
-                <span class="fzs-hero-rank${rank >= 0 && rang <= 3 ? ` is-${['or', 'argent', 'bronze'][rang - 1]}` : ''}">${rank >= 0 ? `<b>${rang}<sup>${rang === 1 ? 'er' : 'e'}</sup></b><small>sur ${ranking.length}</small>` : '<b>—</b>'}</span>
+                <span class="fzs-hero-rank${rank >= 0 && rang <= 3 ? ` is-${['or', 'argent', 'bronze'][rang - 1]}` : ''}"><b>${rank >= 0 ? `${rang}<sup>${rang === 1 ? 'er' : 'e'}</sup>` : '—'}</b></span>
                 <span class="fzs-hero-main">
                     <strong class="fzs-hero-pts${mine ? '' : ' is-vide'}">${mine ? `${Number(mine.score).toLocaleString('fr-CA')} <small>pts</small>` : 'Classement à venir'}</strong>
-                    ${meta ? `<span class="fzs-hero-meta">${meta}</span>` : ''}
+                    ${rank >= 0 ? `<small class="fzs-hero-sur">sur ${fzsPluriel(ranking.length, 'équipe')}</small>` : ''}
                 </span>
             </span>
-            <span class="fzs-rang-course">
-                <span class="fzs-rang-cible"><span class="fzs-rang-texte">${cible}${fzsVoisineHTML(ranking, rank)}</span><span class="fzs-rang-go">Classement${fzsIcone('chevron', 16)}</span></span>
-                ${fzsCourseHTML(ranking, rank)}
+            <span class="fzs-rang-pied">
+                <span class="fzs-hero-meta">${meta}</span>
+                <span class="fzs-rang-go">Classement${fzsIcone('chevron', 16)}</span>
             </span>
         </a>`;
 }
@@ -135,58 +134,6 @@ function fzsFondRang(club) {
     if (!club) return { ...tonsLogoGrave('#B3261E', '#FFFFFF'), grave: null, logo: null };
     const logo = teamBannerTokens(club).crest;
     return { ...tonsLogoGrave(...getTeamColors(club)), grave: logo && `teams/${club}.png`, logo };
-}
-
-/* La prochaine marche : combien de points me séparent de l'équipe juste
-   au-dessus (« À 3 pts du 2e »), ou, en tête, mon avance sur le 2e. Un
-   petit écart donne envie de revenir ce soir ; il s'écrit en or quand il
-   tient en dix points. Les points du soir y sont déjà comptés. */
-function fzsCibleHTML(ranking, rank) {
-    if (rank < 0 || ranking.length < 2) return '';
-    const pts = n => `${fzsPts(n)} pt${n >= 2 ? 's' : ''}`;
-    const moi = Number(ranking[rank].score) || 0;
-    if (rank === 0) {
-        const avance = moi - (Number(ranking[1].score) || 0);
-        if (avance <= 0) return '<span class="fzs-hero-cible">À égalité au 1<sup>er</sup> rang</span>';
-        return `<span class="fzs-hero-cible${avance <= 10 ? ' is-proche' : ''}" title="Ton avance sur le 2e">En tête par ${pts(avance)}</span>`;
-    }
-    const devant = ranking[rank - 1];
-    const manque = (Number(devant.score) || 0) - moi;
-    const place = rank === 1 ? '1<sup>er</sup>' : `${rank}<sup>e</sup>`;
-    if (manque <= 0) return `<span class="fzs-hero-cible is-proche">À égalité avec le ${place}</span>`;
-    return `<span class="fzs-hero-cible${manque <= 10 ? ' is-proche' : ''}" title="${escapeHTML(devant.teamName)}">À ${pts(manque)} du ${place}</span>`;
-}
-
-/* La menace, sous la cible : mon avance sur l'équipe juste derrière. En tête,
-   la cible dit déjà l'écart et il reste à nommer l'équipe qui suit ; au
-   dernier rang, celle à rattraper. */
-function fzsVoisineHTML(ranking, rank) {
-    if (rank < 0 || ranking.length < 2) return '';
-    const nom = t => escapeHTML(t.teamName);
-    const derriere = ranking[rank + 1];
-    let texte;
-    if (rank === 0) texte = `${nom(derriere)} te suit`;
-    else if (!derriere) texte = `Derrière ${nom(ranking[rank - 1])}`;
-    else {
-        const avance = (Number(ranking[rank].score) || 0) - (Number(derriere.score) || 0);
-        texte = avance > 0 ? `${fzsPts(avance)} pt${avance >= 2 ? 's' : ''} devant ${nom(derriere)}` : `À égalité avec ${nom(derriere)}`;
-    }
-    return `<small>${texte}</small>`;
-}
-
-/* La course : tout le pool sur une ligne, du dernier au premier, chaque
-   équipe à sa place selon ses points, et moi en gros. L'échelle est celle du
-   pool : dépasser quelqu'un avance toujours mon point vers la droite. Rien
-   quand tout le monde est à égalité. */
-function fzsCourseHTML(ranking, rank) {
-    if (rank < 0 || ranking.length < 2) return '';
-    const score = t => Number(t.score) || 0;
-    const haut = score(ranking[0]);
-    const bas = score(ranking[ranking.length - 1]);
-    if (haut <= bas) return '';
-    const place = t => Math.round((score(t) - bas) / (haut - bas) * 1000) / 10;
-    const autres = ranking.filter((t, i) => i !== rank).map(t => `<i style="left:${place(t)}%"></i>`).join('');
-    return `<span class="fzs-rang-piste" aria-hidden="true"><small>${ranking.length}<sup>e</sup></small><span>${autres}<i class="is-moi" style="left:${place(ranking[rank])}%"></i></span><small>1<sup>er</sup></small></span>`;
 }
 
 /* ---- Mon équipe et Échanges ----
