@@ -44,7 +44,7 @@ html.fz-home-pending .fz-home-sk { display: block; }
 .ask-s-rang { display: flex; align-items: center; gap: 16px; }
 .ask-s-tuiles { order: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 2px; }
 .ask-s-tuiles .ask-panel { display: flex; flex-direction: column; justify-content: space-between; min-height: 84px; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; }
-.ask-s-mine { order: 3; min-height: 459px; }
+.ask-s-mine { order: 3; min-height: 457px; }
 .ask-s-games { order: 4; }
 .ask-s-top { order: 5; min-height: 360px; }
 .ask-s-act { order: 6; min-height: 323px; }
