@@ -215,9 +215,11 @@ describe('les sections de la maquette', () => {
         const { fzsStatutEquipe } = chargerFonctions('accueil-season.js', ['fzsPluriel', 'fzsStatutEquipe']);
         const l = (rang, absent = null) => ({ rang, absent });
         assert.equal(fzsStatutEquipe([l(1), l(1), l(3, 'Absent')], 12, 0).texte, '2 sur 12 ce soir');
+        assert.equal(fzsStatutEquipe([l(1), l(1), l(3, 'Absent')], 12, 0).court, '2 ce soir');
         assert.equal(fzsStatutEquipe([l(2), l(2)], 12, 0).texte, '2 sur 12 ont joué');
+        assert.equal(fzsStatutEquipe([l(2)], 12, 0).court, '1 a joué');
         assert.equal(fzsStatutEquipe([l(3, 'Absent')], 12, 0).texte, 'Personne ce soir');
-        assert.deepEqual({ ...fzsStatutEquipe([l(1)], 12, 2) }, { texte: '2 blessés à remplacer', alerte: true });
+        assert.deepEqual({ ...fzsStatutEquipe([l(1)], 12, 2) }, { texte: '2 blessés à remplacer', court: '2 blessés', alerte: true });
     });
 
     test('blessés à remplacer : seulement en tête-à-tête, et si un remplaçant du même poste joue ce soir', () => {

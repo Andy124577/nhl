@@ -43,6 +43,7 @@ const FZS_ICONES = {
     trios: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M9.5 4v16M14.5 10v10"/>',
     duel: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 13 3h3v3l-3.5 3.5"/>',
     etoile: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/>',
+    chandail: '<path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3c-1 1.6-2.4 2.3-4 2.3S9 5.6 8 4Z"/>',
     echange: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
     chevron: '<path d="m9 6 6 6-6 6"/>'
 };
@@ -136,38 +137,37 @@ function fzsFondRang(club) {
 
 /* ---- Mon équipe et Échanges ----
    Les deux gestes les plus courants, sous la carte du rang (ou du duel) :
-   mon alignement, avec qui joue ce soir, et les offres qui m'attendent. */
+   mon alignement, avec qui joue ce soir, et les offres qui m'attendent.
+   Discrètes : une icône et l'info courte en haut, le nom en bas. La phrase
+   complète (qui attend une réponse) est dite aux lecteurs d'écran. */
 function fzsTuilesHTML(tonight, activeName) {
-    const esc = escapeHTML;
-    const effectif = activeRosterNames();
-    const { lignes, ceSoir } = fzsLignesJoueurs(tonight);
-    const statut = fzsStatutEquipe(ceSoir, effectif.length, fzsBlessesARemplacer(ceSoir));
-    // Les vedettes ont leur photo juste dessous : ici, les visages des autres.
-    const vues = new Set(fzsVedettes(lignes).vedettes.map(l => l.nom));
-    const visages = [...effectif].sort((a, b) => vues.has(a) - vues.has(b)).slice(0, 3);
+    const { ceSoir } = fzsLignesJoueurs(tonight);
+    const statut = fzsStatutEquipe(ceSoir, activeRosterNames().length, fzsBlessesARemplacer(ceSoir));
     const offres = (userData.pendingTrades || []).filter(t => t.draftName === activeName);
     const equipes = [...new Set(offres.map(t => t.fromTeam).filter(Boolean))];
     const attend = !offres.length ? 'Aucune offre'
         : equipes.length > 1 ? `${equipes.length} équipes attendent` : `${equipes[0] || 'Une équipe'} attend`;
     const hrefOffre = offres.length ? `trade.html?trade=${encodeURIComponent(offres[0].id)}` : 'trade.html';
     return `<nav class="fzs-tuiles" aria-label="Mon équipe et échanges">
-            <a class="fzs-tuile" href="${esc(fzdMonEffectifHref(activeName, FZPool.team().name))}">
-                <span class="fzs-tuile-haut"><strong>Mon équipe</strong><span class="fzs-visages" aria-hidden="true">${visages.map(n => offPlayerFaceHTML(n, getPlayerStats(n)?.teamAbbrev || '')).join('')}</span></span>
-                <span class="fzs-tuile-sous${statut.alerte ? ' is-alerte' : ''}">${statut.texte}</span>
-            </a>
-            <a class="fzs-tuile" href="${esc(hrefOffre)}">
-                <span class="fzs-tuile-haut"><strong>Échanges</strong>${offres.length ? `<span class="fzs-tuile-offre">${fzsPluriel(offres.length, 'offre')}</span>` : fzsIcone('echange', 20)}</span>
-                <span class="fzs-tuile-sous">${esc(attend)}</span>
-            </a>
+            ${fzsTuileHTML('chandail', 'Mon équipe', statut, fzdMonEffectifHref(activeName, FZPool.team().name))}
+            ${fzsTuileHTML('echange', 'Échanges', { texte: attend, court: offres.length ? fzsPluriel(offres.length, 'offre') : '' }, hrefOffre)}
         </nav>`;
 }
 
-/** La ligne de la tuile : ce qui demande un geste d'abord, sinon qui joue ce soir. */
+function fzsTuileHTML(icone, nom, { texte, court, alerte }, href) {
+    return `<a class="fzs-tuile" href="${escapeHTML(href)}" aria-label="${escapeHTML(`${nom} : ${texte}`)}">
+                <span class="fzs-tuile-haut">${fzsIcone(icone, 20)}<span class="fzs-tuile-info${alerte ? ' is-alerte' : ''}">${court}</span></span>
+                <strong>${nom}</strong>
+            </a>`;
+}
+
+/** Ce qui demande un geste d'abord, sinon qui joue ce soir : la phrase, et sa forme courte pour la tuile. */
 function fzsStatutEquipe(ceSoir, effectif, blesses) {
-    if (blesses) return { texte: `${fzsPluriel(blesses, 'blessé')} à remplacer`, alerte: true };
+    if (blesses) return { texte: `${fzsPluriel(blesses, 'blessé')} à remplacer`, court: fzsPluriel(blesses, 'blessé'), alerte: true };
     const jouent = ceSoir.filter(l => !l.absent);
-    if (!jouent.length) return { texte: 'Personne ce soir' };
-    return { texte: `${jouent.length} sur ${effectif} ${jouent.every(l => l.rang === 2) ? 'ont joué' : 'ce soir'}` };
+    if (!jouent.length) return { texte: 'Personne ce soir', court: 'Aucun ce soir' };
+    const quand = !jouent.every(l => l.rang === 2) ? 'ce soir' : jouent.length > 1 ? 'ont joué' : 'a joué';
+    return { texte: `${jouent.length} sur ${effectif} ${quand}`, court: `${jouent.length} ${quand}` };
 }
 
 /**
