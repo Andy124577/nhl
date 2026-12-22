@@ -838,9 +838,10 @@ function fzsNomFamille(nom) {
 }
 
 /**
- * Une vedette : la photo sur le fond des « Meilleurs joueurs » (la couleur du
- * club qui se fond dans la carte), puis une bande foncée du club avec le nom,
- * la ligne du match et les points.
+ * Une vedette : un bloc du club, dans son ton foncé, d'où la tête du joueur
+ * dépasse par le haut ; à gauche les points en gros, dessous le nom et la ligne
+ * du match. Un point rouge dit que le match joue ; le moment exact reste dit aux
+ * lecteurs d'écran. Sans photo, le logo du club, creusé, prend sa place.
  */
 function fzsVedetteHTML(l) {
     const esc = escapeHTML;
@@ -849,15 +850,15 @@ function fzsVedetteHTML(l) {
     const photo = offPlayerPhoto(l.nom, l.club);
     const nom = fzsNomFamille(l.nom);
     const taille = nom.length > 12 ? ' class="is-tres-long"' : nom.length > 9 ? ' class="is-long"' : '';
+    // « +12,4 » d'un pool tête-à-tête ne doit pas monter sur le visage.
+    const pts = ['fzs-vedette-pts', l.marque && 'is-up', l.pts.length > 4 ? 'is-tres-long' : l.pts.length > 2 && 'is-long'].filter(Boolean).join(' ');
     return `<li class="fzs-vedette" style="--club:${ton};--bande:${shadeHex(ton, -0.4)}"${fzsAttrsJoueur(l.nom)}>
-                <span class="fzs-vedette-img">
-                    ${logo ? `<img class="fzs-vedette-logo" src="teams/${esc(l.club)}.png" alt="" onerror="this.remove()">` : ''}
-                    ${photo ? `<img class="fzs-vedette-photo" src="${esc(photo)}" alt="" data-no-lazy onerror="this.remove()">` : ''}
-                    <span class="fzs-vedette-quand">${l.live ? '<i class="fzs-dot"></i>' : ''}${esc(l.moment)}</span>
-                </span>
-                <span class="fzs-vedette-bande">
+                ${logo ? `<img class="fzs-vedette-logo" src="teams/${esc(l.club)}.png" alt="" onerror="this.remove()">` : ''}
+                ${photo ? `<img class="fzs-vedette-photo" src="${esc(photo)}" alt="" data-no-lazy onerror="this.remove()">` : ''}
+                ${l.avenir ? '' : `<b class="${pts}">${esc(l.pts)}</b>`}
+                <span class="fzs-vedette-bas">
                     <strong${taille} title="${esc(l.nom)}">${esc(nom)}</strong>
-                    <span><small>${esc(l.avenir ? l.contre : l.stat)}</small>${l.avenir ? '' : `<b class="${l.marque ? 'is-up' : ''}">${esc(l.pts)}</b>`}</span>
+                    <small>${l.live ? '<i class="fzs-dot"></i>' : ''}${esc(l.avenir ? `${l.moment} · ${l.contre}` : l.stat)}${l.avenir ? '' : `<span class="nav-sr-only">, ${esc(l.moment)}</span>`}</small>
                 </span>
             </li>`;
 }
