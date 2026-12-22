@@ -154,9 +154,13 @@ html[data-theme="light"] .fzs-hero { box-shadow: 0 2px 5px rgba(20, 20, 30, .16)
 .fzs-rang-go .fzs-ico { color: inherit; }
 .fzs-hero:hover .fzs-rang-go { background: rgba(0, 0, 0, .5); }
 
-/* ---- Mon équipe et Échanges ---- */
+/* ---- Mon équipe et Échanges ----
+   Sans contour, comme la liste sous les vedettes : une ombre plus légère que
+   celle de la carte du rang les détache de la page. */
+.fzs { --ombre-bloc: 0 2px 4px rgba(0, 0, 0, .3), 0 8px 14px -2px rgba(0, 0, 0, .55); }
+html[data-theme="light"] .fzs { --ombre-bloc: 0 1px 3px rgba(20, 20, 30, .08), 0 7px 14px -2px rgba(20, 20, 30, .16); }
 .fzs-tuiles { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 10px 0; }
-.fzs-tuile { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; height: 84px; box-sizing: border-box; padding: 13px 15px; border-radius: 16px; background: var(--s-card); transition: transform .15s ease, background-color .15s; }
+.fzs-tuile { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; height: 84px; box-sizing: border-box; padding: 13px 15px; border-radius: 16px; background: var(--s-card); box-shadow: var(--ombre-bloc); transition: transform .15s ease, background-color .15s; }
 .fzs .fzs-tuile:hover { background: var(--s-raise); }
 .fzs .fzs-tuile:active { transform: scale(.98); }
 .fzs-tuile-haut { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -191,7 +195,7 @@ html[data-theme="light"] .fzs-hero { box-shadow: 0 2px 5px rgba(20, 20, 30, .16)
 .fzs-vedette-bas strong.is-tres-long { font-size: 13px; line-height: 18px; letter-spacing: 0; }
 .fzs-vedette-bas small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px/13px 'Saira', sans-serif; font-variant-numeric: tabular-nums; color: rgba(243, 241, 238, .8); }
 .fzs-vedette-bas .fzs-dot { display: inline-block; margin-right: 5px; vertical-align: 1px; }
-.fzs-autres { margin: 10px 10px 0; border-radius: 16px; background: var(--s-card); overflow: hidden; }
+.fzs-autres { margin: 10px 10px 0; border-radius: 16px; background: var(--s-card); box-shadow: var(--ombre-bloc); overflow: hidden; }
 .fzs-autres .fzs-row { padding-left: 15px; padding-right: 15px; }
 
 /* ---- Matchs ce soir ----
@@ -535,7 +539,7 @@ html[data-theme="light"] .fzs-vs { box-shadow: 0 8px 22px rgba(20, 20, 30, .2), 
     .fzs .fzs-vedette-logo { right: 14px; width: 64px; height: 64px; }
     .fzs-vedette-pts, .fzs-vedette-bas { left: 14px; }
     .fzs-vedette-bas { right: 14px; bottom: 9px; }
-    .fzs-autres { margin: 0; border-top: 1px solid var(--s-line2); border-radius: 0; }
+    .fzs-autres { margin: 0; border-top: 1px solid var(--s-line2); border-radius: 0; box-shadow: none; }
     .fzs-autres > .fzs-foot { display: none; }
     .fzs .fzs-vs { padding: 0; min-height: 0; }
     .fzs-vs-body { gap: 14px; padding: 20px 20px 16px; }
@@ -567,7 +571,7 @@ html[data-theme="light"] .fzs-vs { box-shadow: 0 8px 22px rgba(20, 20, 30, .2), 
 @media (max-width: 768px) {
     /* Mes vedettes : à même la page, comme les matchs ; seule la liste des
        autres joueurs tient dans un bloc. */
-    .fzs .fzs-mine { --s-tile: var(--s-raise); margin-top: 14px; border-top: 0; }
+    .fzs .fzs-mine { --s-tile: var(--s-raise); margin-top: 14px; border-top: 0; overflow: visible; }
     .fzs-mine .fzs-sh { padding-top: 6px; }
     .fzs-autres.is-replie .is-plus { display: none; }
     html:not([data-theme="light"]) .fzs .fzs-sec:not(.fzs-games, .fzs-mine, .fzs-read) {
