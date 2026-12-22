@@ -844,13 +844,14 @@ function fzsNomFamille(nom) {
  */
 function fzsVedetteHTML(l) {
     const esc = escapeHTML;
-    const jetons = teamBannerTokens(l.club);
+    const logo = teamBannerTokens(l.club).crest;
+    const ton = tonsLogoGrave(...getTeamColors(l.club)).em2;
     const photo = offPlayerPhoto(l.nom, l.club);
     const nom = fzsNomFamille(l.nom);
     const taille = nom.length > 12 ? ' class="is-tres-long"' : nom.length > 9 ? ' class="is-long"' : '';
-    return `<li class="fzs-vedette" style="--club:${esc(fzsCouleurClub(l.club))};--bande:${esc(shadeHex(jetons.surface, -0.45))}"${fzsAttrsJoueur(l.nom)}>
+    return `<li class="fzs-vedette" style="--club:${ton};--bande:${shadeHex(ton, -0.4)}"${fzsAttrsJoueur(l.nom)}>
                 <span class="fzs-vedette-img">
-                    ${jetons.crest ? `<img class="fzs-vedette-logo" src="${esc(jetons.crest)}" alt="" onerror="this.remove()">` : ''}
+                    ${logo ? `<img class="fzs-vedette-logo" src="teams/${esc(l.club)}.png" alt="" onerror="this.remove()">` : ''}
                     ${photo ? `<img class="fzs-vedette-photo" src="${esc(photo)}" alt="" data-no-lazy onerror="this.remove()">` : ''}
                     <span class="fzs-vedette-quand">${l.live ? '<i class="fzs-dot"></i>' : ''}${esc(l.moment)}</span>
                 </span>
