@@ -23,6 +23,11 @@
 /* suivre() / arreter() se comptent : la fiche d'un joueur peut */
 /* suivre le temps d'être ouverte sans couper la page.          */
 /*                                                              */
+/* Les Duels du tête-à-tête : suivre({ duels: true }) reçoit en */
+/* plus `points:duels` (duels(), surDuels) — les FPts de chaque */
+/* joueur en uniforme, match par match, et l'heure des matchs à */
+/* venir.                                                        */
+/*                                                              */
 /* Dépend de lib/pointsEnDirect.js (window.FZLive) et de         */
 /* lib/scoring.js, chargés avant.                               */
 /* ============================================================ */
@@ -42,6 +47,10 @@
     let actif = false;          // abonné en ce moment (onglet visible)
     let socketBranche = false;
     let minuteur = null;
+    let duels = null;           // { matchs, generatedAt } des Duels
+    let signatureDuels = '';
+    const abonnesDuels = [];
+    let demandesDuels = 0;      // suivre({ duels }) moins arreter({ duels })
 
     /** Une relecture par nouvelle version, partagée par les envois qui l'attendent. */
     function rechargerReleves(cible) {
@@ -76,6 +85,27 @@
         });
     }
 
+    /** `partiel` : seulement les matchs qui ont bougé, remplacés par identifiant. */
+    function recevoirDuels(charge) {
+        if (!charge || !Array.isArray(charge.matchs)) return;
+        let matchs = charge.matchs;
+        if (charge.partiel) {
+            if (!duels) return;     // l'état complet suivra (abonnement, reconnexion)
+            const neufs = new Map(charge.matchs.map(m => [m.id, m]));
+            matchs = duels.matchs.map(m => neufs.get(m.id) || m);
+            charge.matchs.forEach(m => { if (!duels.matchs.some(d => d.id === m.id)) matchs.push(m); });
+        }
+        const sig = JSON.stringify(matchs);
+        if (sig === signatureDuels) return;
+        signatureDuels = sig;
+        duels = { matchs, generatedAt: charge.generatedAt };
+        abonnesDuels.forEach(rappel => {
+            try { rappel(duels); } catch (erreur) { console.warn('Duels en direct :', erreur); }
+        });
+    }
+
+    const options = () => ({ duels: demandesDuels > 0 });
+
     function socket() {
         return typeof window.fzSocketPartage === 'function' ? window.fzSocketPartage() : null;
     }
@@ -83,8 +113,11 @@
     async function sonder() {
         if (document.hidden) return;
         try {
-            const reponse = await fetch(`${BASE}/live-points`, { cache: 'no-store' });
-            if (reponse.ok) recevoir(await reponse.json());
+            const reponse = await fetch(`${BASE}/live-points${demandesDuels > 0 ? '?duels=1' : ''}`, { cache: 'no-store' });
+            if (!reponse.ok) return;
+            const charge = await reponse.json();
+            if (charge && charge.duels) recevoirDuels(charge.duels);
+            recevoir(charge);
         } catch { /* le prochain passage réessaiera */ }
     }
 
@@ -102,12 +135,13 @@
         if (socketBranche) return;
         socketBranche = true;
         s.on('points:direct', charge => { if (actif) recevoir(charge); });
+        s.on('points:duels', charge => { if (actif && demandesDuels > 0) recevoirDuels(charge); });
         // La salle ne survit pas à une reconnexion : on s'y réabonne, et le
         // sondage, qui couvrait la coupure, s'arrête.
         s.on('connect', () => {
             if (!actif) return;
             arreterSondage();
-            s.emit('points:suivre');
+            s.emit('points:suivre', options());
         });
         s.on('disconnect', () => { if (actif) demarrerSondage(); });
     }
@@ -118,7 +152,7 @@
         const s = socket();
         if (!s) { demarrerSondage(); return; }
         brancher(s);
-        if (s.connected) s.emit('points:suivre');
+        if (s.connected) s.emit('points:suivre', options());
         else demarrerSondage();
     }
 
@@ -135,13 +169,39 @@
         else desabonner();
     });
 
+    /** Les Duels ajoutés ou retirés en cours de route : on le redit au serveur. */
+    function redireDuels() {
+        if (!actif) return;
+        const s = socket();
+        if (s && s.connected) s.emit('points:suivre', options());
+        else sonder();
+    }
+
     window.FZPointsDirect = {
-        /** À appeler par une page qui affiche des totaux de pool. Un arreter() par suivre(). */
-        suivre() { demandes += 1; abonner(); },
-        arreter() {
+        /**
+         * À appeler par une page qui affiche des totaux de pool. Un arreter()
+         * par suivre(), avec les mêmes options. `{ duels: true }` : elle
+         * affiche aussi des Duels (duels(), surDuels).
+         */
+        suivre(opts) {
+            demandes += 1;
+            const avecDuels = !!(opts && opts.duels);
+            if (avecDuels) demandesDuels += 1;
+            if (actif && avecDuels && demandesDuels === 1) redireDuels();
+            abonner();
+        },
+        arreter(opts) {
+            if (opts && opts.duels && demandesDuels > 0) {
+                demandesDuels -= 1;
+                if (demandesDuels === 0) { duels = null; signatureDuels = ''; }
+            }
             demandes = Math.max(0, demandes - 1);
             if (demandes === 0) desabonner();
+            else if (opts && opts.duels && demandesDuels === 0) redireDuels();
         },
+        /** Le dernier relevé des Duels { matchs, generatedAt }, ou null. */
+        duels() { return duels; },
+        surDuels(rappel) { if (typeof rappel === 'function') abonnesDuels.push(rappel); },
         /** Les lignes de /current-stats, avec les points du soir. */
         joueurs(lignes) {
             return direct && window.FZLive ? FZLive.appliquerAuxJoueurs(lignes, direct) : (lignes || []);

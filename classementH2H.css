@@ -420,6 +420,27 @@ body.fz-classement .fa-j.is-vide .fa-pts { color: var(--s-dim); }
 /* Avant le début de la période : l'estimation, en plus discret qu'un vrai point. */
 body.fz-classement .fa-pts.is-proj { font-style: italic; }
 body.fz-classement .fa-pts.is-repos { color: var(--s-dim); font-style: normal; }
+/* Aujourd'hui, avant la mise au jeu : l'heure du match à la place du 0. */
+body.fz-classement .fa-pts.is-heure { font-size: 13px; font-weight: 600; color: var(--s-mute); }
+/* En jeu en ce moment : un point rouge devant des FPts qui bougent. */
+body.fz-classement .fa-pts.is-live::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: var(--s-red);
+    vertical-align: 2px;
+}
+/* Un chiffre qui vient de monter s'allume un instant (direct). */
+body.fz-classement .fa-pts.is-monte,
+body.fz-classement .fa-score.is-monte { animation: faMonte 1.6s ease-out; }
+@keyframes faMonte { 0%, 35% { color: var(--s-green); } 100% { color: inherit; } }
+@media (prefers-reduced-motion: reduce) {
+    body.fz-classement .fa-pts.is-monte,
+    body.fz-classement .fa-score.is-monte { animation: none; }
+}
 /* Sa vraie moyenne de FPts par match, sous l'estimation : d'où vient le chiffre. */
 body.fz-classement .fa-pts small.fa-moy {
     display: block;

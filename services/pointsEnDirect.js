@@ -26,10 +26,22 @@
 'use strict';
 
 const {
-    calculerPointsEnDirect, apportsDuMatch, matchsASuivre, joursASuivre, signature, soireesDuJour, etatDeLaJournee
+    calculerPointsEnDirect, apportsDuMatch, matchsASuivre, joursASuivre, signature, soireesDuJour, etatDeLaJournee,
+    duelsEnDirect, signatureDuels
 } = require('../lib/pointsEnDirect.js');
 
 const SALLE = 'points';
+/**
+ * Les Duels du tête-à-tête : `points:suivre` avec `{ duels: true }` entre
+ * aussi dans cette salle, qui reçoit `points:duels` { matchs, generatedAt,
+ * partiel? } (lib/pointsEnDirect.js, duelsEnDirect) : l'état complet à
+ * l'arrivée, puis seulement les matchs qui ont bougé (`partiel: true`, la
+ * page les remplace par identifiant) — les FPts de chaque joueur en
+ * uniforme, match par match, et l'heure des matchs à venir. Tirés des mêmes
+ * feuilles que le cumulatif : aucun appel de plus à la LNH par visiteur, et
+ * aucune lecture de la base.
+ */
+const SALLE_DUELS = 'points-duels';
 const FEUILLE_MAX_MS = 2 * 60 * 1000;
 /**
  * Une feuille officielle (OFF) ne bouge presque plus — mais la LNH corrige
@@ -37,6 +49,13 @@ const FEUILLE_MAX_MS = 2 * 60 * 1000;
  * qu'elle sert, plutôt que figée pour la nuit.
  */
 const FEUILLE_OFF_MS = 30 * 60 * 1000;
+/**
+ * Au tête-à-tête, un tir vaut 0,5 et un arrêt 0,2 : la feuille d'un match en
+ * jeu bouge sans que le pointage bouge. Tant qu'une page suit les Duels, elle
+ * est relue toutes les 30 secondes plutôt que toutes les deux minutes — une
+ * lecture par match en jeu, partagée par tous les visiteurs.
+ */
+const FEUILLE_DUELS_MS = 30 * 1000;
 
 /** Rang d'un état : à venir, en cours, fini, officiel. Un état ne recule pas. */
 const RANG = { FUT: 0, PRE: 0, LIVE: 1, CRIT: 1, FINAL: 2, OFF: 3 };
@@ -78,10 +97,14 @@ function creerPointsEnDirect({
     let envoyee = null;                 // signature du dernier envoi à la salle
     let minuteur = null;
 
-    function abonnes() {
-        const salle = io && io.sockets && io.sockets.adapter && io.sockets.adapter.rooms.get(SALLE);
+    let envoyeeDuels = null;            // Map(id du match → signature) du dernier envoi aux Duels
+
+    function taille(nom) {
+        const salle = io && io.sockets && io.sockets.adapter && io.sockets.adapter.rooms.get(nom);
         return salle ? salle.size : 0;
     }
+    const abonnes = () => taille(SALLE);
+    const abonnesDuels = () => taille(SALLE_DUELS);
 
     /**
      * La feuille d'un match, relue seulement si son pointage ou son état a
@@ -95,7 +118,9 @@ function creerPointsEnDirect({
         const cle = [m.gameState, a.score, h.score].join('|');
         const connue = feuilles.get(id);
         const officielle = m.gameState === 'OFF';
-        const garde = officielle ? FEUILLE_OFF_MS : FEUILLE_MAX_MS;
+        const enJeu = m.gameState === 'LIVE' || m.gameState === 'CRIT';
+        const garde = officielle ? FEUILLE_OFF_MS
+            : (enJeu && abonnesDuels() > 0 ? FEUILLE_DUELS_MS : FEUILLE_MAX_MS);
         if (connue && connue.cle === cle && horloge() - connue.lu < garde) return connue.box;
         try {
             const box = await lireFeuille(id);
@@ -173,11 +198,15 @@ function creerPointsEnDirect({
         // La journée entamée ou non (tendance du classement) : les matchs
         // seuls en décident, relevés lus ou pas.
         const journee = jour ? etatDeLaJournee(matchs, jour, stats && stats.season) : null;
+        // Les Duels : les FPts du tête-à-tête de chacun, match par match, et
+        // l'heure des matchs à venir.
+        const duels = duelsEnDirect({ matchs, feuilles: lues, saison: stats && stats.season });
         return {
             charge: { ...points, releve: versionDesReleves(stats, clubs), generatedAt: new Date(horloge()).toISOString() },
             parMatch,
             soirees,
-            journee
+            journee,
+            duels
         };
     }
 
@@ -230,10 +259,24 @@ function creerPointsEnDirect({
         return (dernier && dernier.journee) || null;
     }
 
+    /** Ce que reçoivent les Duels : `{ matchs, generatedAt }`, ou null sans calcul abouti. */
+    function chargeDuels() {
+        return dernier && dernier.duels
+            ? { matchs: dernier.duels, generatedAt: dernier.charge && dernier.charge.generatedAt }
+            : null;
+    }
+
+    /** Les Duels (duelsEnDirect). Même fraîcheur que lire() ; sert /live-points?duels=1. */
+    async function lireDuels() {
+        await lire();
+        return chargeDuels();
+    }
+
     function arreter() {
         if (minuteur) minuterie.arreter(minuteur);
         minuteur = null;
         envoyee = null;
+        envoyeeDuels = null;
     }
 
     async function tic() {
@@ -241,9 +284,30 @@ function creerPointsEnDirect({
         const charge = await lire();
         if (!charge) return;
         const sig = signature(charge);
-        if (sig === envoyee) return;
-        envoyee = sig;
-        io.to(SALLE).emit('points:direct', charge);
+        if (sig !== envoyee) {
+            envoyee = sig;
+            io.to(SALLE).emit('points:direct', charge);
+        }
+        if (abonnesDuels() === 0) { envoyeeDuels = null; return; }
+        const duels = chargeDuels();
+        if (!duels) return;
+        // Seulement les matchs qui ont bougé (`partiel`) : un soir chargé, un
+        // tir quelque part change un chiffre presque à chaque passage, et
+        // l'état complet pèse une dizaine de Ko. La liste des matchs change
+        // (un nouveau jour) : l'état complet.
+        const signatures = signaturesParMatch(duels.matchs);
+        const memesMatchs = envoyeeDuels && envoyeeDuels.size === signatures.size
+            && [...signatures.keys()].every(id => envoyeeDuels.has(id));
+        const changes = memesMatchs
+            ? duels.matchs.filter(m => envoyeeDuels.get(m.id) !== signatures.get(m.id))
+            : duels.matchs;
+        if (memesMatchs && changes.length === 0) return;
+        envoyeeDuels = signatures;
+        io.to(SALLE_DUELS).emit('points:duels', memesMatchs ? { ...duels, matchs: changes, partiel: true } : duels);
+    }
+
+    function signaturesParMatch(matchs) {
+        return new Map((matchs || []).map(m => [m.id, signatureDuels([m])]));
     }
 
     function demarrer() {
@@ -254,8 +318,12 @@ function creerPointsEnDirect({
 
     /** Branche les demandes d'une connexion. */
     function brancher(socket) {
-        socket.on('points:suivre', async () => {
+        // `{ duels: true }` : la page affiche des Duels et veut aussi leurs
+        // FPts (salle SALLE_DUELS). Redemandé sans, elle en sort.
+        socket.on('points:suivre', async (options) => {
+            const duels = !!(options && typeof options === 'object' && options.duels);
             socket.join(SALLE);
+            if (duels) socket.join(SALLE_DUELS); else socket.leave(SALLE_DUELS);
             demarrer();
             // L'état complet tout de suite : la page n'attend pas le
             // prochain passage pour afficher ses totaux.
@@ -263,13 +331,21 @@ function creerPointsEnDirect({
             if (!charge) return;
             socket.emit('points:direct', charge);
             if (envoyee === null) envoyee = signature(charge);
+            if (!duels) return;
+            const etatDuels = chargeDuels();
+            if (!etatDuels) return;
+            socket.emit('points:duels', etatDuels);
+            if (envoyeeDuels === null) envoyeeDuels = signaturesParMatch(etatDuels.matchs);
         });
         socket.on('points:arreter', () => {
             socket.leave(SALLE);
+            socket.leave(SALLE_DUELS);
         });
     }
 
-    return { brancher, lire, lireParMatch, lireSoirees, lireJournee, tic, arreter, abonnes, SALLE };
+    return { brancher, lire, lireParMatch, lireSoirees, lireJournee, lireDuels, tic, arreter, abonnes, abonnesDuels, SALLE, SALLE_DUELS };
 }
 
-module.exports = { creerPointsEnDirect, versionDesReleves, SALLE, FEUILLE_MAX_MS, FEUILLE_OFF_MS };
+module.exports = {
+    creerPointsEnDirect, versionDesReleves, SALLE, SALLE_DUELS, FEUILLE_MAX_MS, FEUILLE_OFF_MS, FEUILLE_DUELS_MS
+};

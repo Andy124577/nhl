@@ -2819,7 +2819,10 @@ app.get('/live-points', async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const vide = () => ({ joueurs: {}, clubs: {}, generatedAt: new Date().toISOString() });
     try {
-        res.json((await pointsEnDirect.lire()) || vide());
+        const charge = (await pointsEnDirect.lire()) || vide();
+        // Une page de Duels sans socket : les FPts du tête-à-tête aussi.
+        if (req.query.duels) return res.json({ ...charge, duels: await pointsEnDirect.lireDuels() });
+        res.json(charge);
     } catch (error) {
         console.error('❌ Error computing live points:', error.message);
         res.json(vide());

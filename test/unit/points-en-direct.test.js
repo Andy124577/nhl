@@ -14,7 +14,9 @@ const {
     calculerPointsEnDirect, appliquerAuxJoueurs, appliquerAuxClubs,
     dernierMatchDeFiche, signature, matchAdmissible
 } = require('../../lib/pointsEnDirect.js');
-const { creerPointsEnDirect, versionDesReleves, SALLE, FEUILLE_MAX_MS } = require('../../services/pointsEnDirect.js');
+const {
+    creerPointsEnDirect, versionDesReleves, SALLE, SALLE_DUELS, FEUILLE_MAX_MS, FEUILLE_DUELS_MS
+} = require('../../services/pointsEnDirect.js');
 
 const SAISON = 20262027;
 const MCDAVID = 8478402, DRAISAITL = 8477934, SKINNER = 8479973, DEMKO = 8477967, BOESER = 8478444;
@@ -271,10 +273,12 @@ describe('la version des relevés', () => {
 describe('le service', () => {
     function fauxIo() {
         const salle = new Set();
+        const salleDuels = new Set();
+        const salles = { [SALLE]: salle, [SALLE_DUELS]: salleDuels };
         const envois = [];
         return {
-            salle, envois,
-            sockets: { adapter: { rooms: { get: (nom) => (nom === SALLE && salle.size ? salle : undefined) } } },
+            salle, salleDuels, salles, envois,
+            sockets: { adapter: { rooms: { get: (nom) => (salles[nom] && salles[nom].size ? salles[nom] : undefined) } } },
             to: (nom) => ({ emit: (evt, charge) => envois.push({ nom, evt, charge }) })
         };
     }
@@ -285,9 +289,9 @@ describe('le service', () => {
             recus,
             on: (evt, fn) => ecoutes.set(evt, fn),
             emit: (evt, charge) => recus.push({ evt, charge }),
-            join: () => io.salle.add(id),
-            leave: () => io.salle.delete(id),
-            declencher: (evt) => ecoutes.get(evt)()
+            join: (nom) => io.salles[nom].add(id),
+            leave: (nom) => io.salles[nom].delete(id),
+            declencher: (evt, ...args) => ecoutes.get(evt)(...args)
         };
     }
     function fausseMinuterie() {
@@ -664,5 +668,223 @@ describe('la soirée de chacun (fiche d’équipe du classement)', () => {
         const s = await service.lireSoirees();
         assert.deepEqual(s.joueurs[MCDAVID], { etat: 'LIVE', debut: DEBUT, mj: 1, ppa: 1 });
         assert.deepEqual(await service.lireJournee(), { entamee: true, bascule: null });
+    });
+});
+
+/* ── Les Duels du tête-à-tête en direct ─────────────────────────────── */
+
+describe('les Duels en direct : les FPts du tête-à-tête, match par match', () => {
+    const { fptsDuMatch, duelsEnDirect, signatureDuels, bonusDesButs } = require('../../lib/pointsEnDirect.js');
+    const scoring = require('../../lib/scoring.js');
+    const vrai = require('../fixtures/vanEdm20260929.js');
+
+    /** La ligne que la base écrira (fetchAndSavePlayerLog), pointée comme le pointage. */
+    const pointsDuJournal = (journal, position) => scoring.pointsFeuilleDeMatch({
+        position,
+        goals: journal.goals || 0, assists: journal.assists || 0, shots: journal.shots || 0,
+        plus_minus: journal.plusMinus || 0,
+        power_play_goals: journal.powerPlayGoals || 0, power_play_points: journal.powerPlayPoints || 0,
+        shorthanded_goals: journal.shorthandedGoals || 0, shorthanded_points: journal.shorthandedPoints || 0,
+        game_winning_goals: journal.gameWinningGoals || 0,
+        decision: journal.decision || null,
+        saves: (journal.shotsAgainst || 0) - (journal.goalsAgainst || 0),
+        goals_against: journal.goalsAgainst || 0, shutouts: journal.shutouts || 0
+    });
+
+    // Le but en avantage numérique d'Edmonton (Podkolzin), avec une aide de
+    // Bouchard : son « 1 point en avantage » du journal de la LNH.
+    const butsDuMatch = [
+        { playerId: 8481617, teamAbbrev: 'EDM', strength: 'pp', awayScore: 1, homeScore: 2,
+          assists: [{ playerId: vrai.BOUCHARD }], periodDescriptor: { periodType: 'REG' } }
+    ];
+
+    test('sur le vrai match : le même chiffre que la base comptera au final', () => {
+        const fpts = fptsDuMatch({ ...vrai.match, goals: butsDuMatch }, vrai.boxscore);
+        assert.equal(fpts[vrai.BOUCHARD], pointsDuJournal(vrai.journaux[vrai.BOUCHARD][0], 'D'));
+        assert.equal(fpts[vrai.BOUCHARD], 17.5, '3 B, 2 A, 6 tirs, +2, 1 point en avantage');
+        assert.equal(fpts[vrai.LANKINEN], pointsDuJournal(vrai.journaux[vrai.LANKINEN][0], 'G'));
+        assert.equal(fpts[vrai.JARRY], pointsDuJournal(vrai.journaux[vrai.JARRY][0], 'G'));
+        assert.equal(fpts[vrai.MCDAVID], 4.5);
+    });
+
+    test('sans liste de buts : la feuille seule (buts en avantage compris)', () => {
+        const fpts = fptsDuMatch(vrai.match, vrai.boxscore);
+        assert.equal(fpts[vrai.BOUCHARD], 17);
+        assert.equal(fpts[8481617], scoring.pointsFeuillePatineur({ goals: 2, shots: 7, plusMinus: -2, powerPlayGoals: 1 }));
+    });
+
+    test('le réserviste n’y est pas ; un patineur en uniforme à 0, si', () => {
+        const fpts = fptsDuMatch(vrai.match, vrai.boxscore);
+        assert.equal(8482447 in fpts, false, 'Meriläinen, 00:00');
+        assert.equal(fpts[8475848], 0.5, 'Gallagher : un tir');
+        assert.ok(Object.values(fpts).every(Number.isFinite));
+    });
+
+    test('un gardien en jeu : ses arrêts et ses buts accordés, la victoire au final seulement', () => {
+        const box = feuille({ home: 2, gardiensEdm: [{ playerId: SKINNER, goalsAgainst: 0, saveShotsAgainst: '20/20', toi: '40:00' }] });
+        assert.equal(fptsDuMatch(match(1, { etat: 'LIVE', home: 2 }), box)[SKINNER], 4);
+        const fini = feuille({ home: 2, gardiensEdm: [{ playerId: SKINNER, decision: 'W', goalsAgainst: 0, saves: 30, toi: '60:00' }] });
+        assert.equal(fptsDuMatch(match(1, { etat: 'FINAL', home: 2 }), fini)[SKINNER], 5 + 3 + 6, 'victoire, blanchissage, 30 arrêts');
+    });
+
+    test('but gagnant au final, aucun après une fusillade ; infériorité : but et point', () => {
+        const buts = [
+            { playerId: MCDAVID, teamAbbrev: 'EDM', strength: 'ev', awayScore: 0, homeScore: 1, assists: [] },
+            { playerId: BOESER, teamAbbrev: 'VAN', strength: 'sh', awayScore: 1, homeScore: 1, assists: [{ playerId: 1 }] },
+            { playerId: DRAISAITL, teamAbbrev: 'EDM', strength: 'ev', awayScore: 1, homeScore: 2, assists: [{ playerId: MCDAVID }] },
+            { playerId: MCDAVID, teamAbbrev: 'EDM', strength: 'ev', awayScore: 1, homeScore: 3, assists: [] }
+        ];
+        const enJeu = bonusDesButs({ ...match(1, { etat: 'LIVE', away: 1, home: 3 }), goals: buts });
+        assert.equal(enJeu.get(DRAISAITL), undefined, 'pas de but gagnant avant la fin');
+        assert.deepEqual(enJeu.get(BOESER), { ppg: 0, ppp: 0, shg: 1, shp: 1, gwg: 0 });
+        assert.equal(enJeu.get(1).shp, 1, 'une aide en infériorité');
+
+        const fini = bonusDesButs({ ...match(1, { etat: 'FINAL', away: 1, home: 3 }), goals: buts });
+        assert.equal(fini.get(DRAISAITL).gwg, 1, 'le 2e but d’Edmonton : un de plus que le total de Vancouver');
+
+        const fusillade = bonusDesButs({ ...match(1, { etat: 'FINAL', away: 1, home: 2, fin: 'SO' }), goals: buts.slice(0, 2) });
+        assert.equal([...fusillade.values()].some(b => b.gwg), false);
+    });
+
+    test('les matchs des journées : l’heure des matchs à venir, les FPts des commencés', () => {
+        const feuilles = new Map([[2, feuille({ home: 1, edm: [{ playerId: MCDAVID, goals: 1, sog: 2 }] })]]);
+        const matchs = [
+            { ...match(3, { etat: 'FUT', debut: '2026-10-16T00:00:00Z' }), gameDate: '2026-10-15' },
+            { ...match(2, { etat: 'LIVE', home: 1 }), gameDate: '2026-10-15' },
+            { ...match(9, { etat: 'LIVE', type: 1 }), gameDate: '2026-10-15' }
+        ];
+        const duels = duelsEnDirect({ matchs, feuilles, saison: SAISON });
+        assert.deepEqual(duels.map(d => d.id), [2, 3], 'présaison exclue, triés');
+        assert.deepEqual(duels[0], { id: 2, jour: '2026-10-15', etat: 'LIVE', debut: '2026-10-15T23:00:00Z', clubs: ['VAN', 'EDM'], joueurs: { [MCDAVID]: 4 } });
+        assert.equal('joueurs' in duels[1], false);
+        assert.equal(duels[1].debut, '2026-10-16T00:00:00Z');
+        assert.notEqual(signatureDuels(duels), signatureDuels([{ ...duels[0], joueurs: { [MCDAVID]: 4.5 } }, duels[1]]));
+    });
+});
+
+describe('le service : la salle des Duels', () => {
+    function fauxIo() {
+        const salles = { [SALLE]: new Set(), [SALLE_DUELS]: new Set() };
+        const envois = [];
+        return {
+            salles, envois,
+            sockets: { adapter: { rooms: { get: (nom) => (salles[nom] && salles[nom].size ? salles[nom] : undefined) } } },
+            to: (nom) => ({ emit: (evt, charge) => envois.push({ nom, evt, charge }) })
+        };
+    }
+    function fauxSocket(io, id) {
+        const ecoutes = new Map();
+        const recus = [];
+        return {
+            recus,
+            on: (evt, fn) => ecoutes.set(evt, fn),
+            emit: (evt, charge) => recus.push({ evt, charge }),
+            join: (nom) => io.salles[nom].add(id),
+            leave: (nom) => io.salles[nom].delete(id),
+            declencher: (evt, ...args) => ecoutes.get(evt)(...args)
+        };
+    }
+    function monter(jeu) {
+        let t = 1_000_000;
+        const io = fauxIo();
+        const lectures = [];
+        const service = creerPointsEnDirect({
+            io, intervalleMs: 10000, horloge: () => t, logger: { warn() {}, error() {} },
+            minuterie: { repeter: () => ({}), arreter() {} },
+            lireMatchs: async () => [match(2026020050, { home: jeu.home })],
+            lireFeuille: async (id) => { lectures.push(id); return feuille({ home: jeu.home, edm: jeu.edm }); },
+            lireReleves: () => ({ stats: releve(DERNIERS), clubs: CLUBS })
+        });
+        return { io, service, lectures, avancer: ms => { t += ms; } };
+    }
+
+    test('sans { duels } : rien des Duels ; avec : l’état tout de suite', async () => {
+        const jeu = { home: 0, edm: [{ playerId: MCDAVID, sog: 1 }] };
+        const { io, service } = monter(jeu);
+        const a = fauxSocket(io, 'a');
+        service.brancher(a);
+        await a.declencher('points:suivre');
+        assert.deepEqual(a.recus.map(r => r.evt), ['points:direct']);
+        assert.equal(io.salles[SALLE_DUELS].size, 0);
+
+        const b = fauxSocket(io, 'b');
+        service.brancher(b);
+        await b.declencher('points:suivre', { duels: true });
+        assert.deepEqual(b.recus.map(r => r.evt), ['points:direct', 'points:duels']);
+        assert.deepEqual(b.recus[1].charge.matchs[0].joueurs, { [MCDAVID]: 0.5 });
+
+        // Redemandé sans les Duels : il en sort, mais suit toujours le reste.
+        await b.declencher('points:suivre', {});
+        assert.equal(io.salles[SALLE_DUELS].size, 0);
+        assert.ok(io.salles[SALLE].has('b'));
+    });
+
+    test('un tir change les FPts sans changer les points : seuls les Duels reçoivent', async () => {
+        const jeu = { home: 0, edm: [{ playerId: MCDAVID, sog: 1 }] };
+        const { io, service, avancer } = monter(jeu);
+        const s = fauxSocket(io, 'a');
+        service.brancher(s);
+        await s.declencher('points:suivre', { duels: true });
+
+        avancer(10000);
+        await service.tic();
+        assert.deepEqual(io.envois, [], 'rien n’a bougé');
+
+        jeu.edm = [{ playerId: MCDAVID, sog: 2 }];
+        avancer(FEUILLE_DUELS_MS);
+        await service.tic();
+        assert.deepEqual(io.envois.map(e => [e.nom, e.evt]), [[SALLE_DUELS, 'points:duels']]);
+        assert.deepEqual(io.envois[0].charge.matchs[0].joueurs, { [MCDAVID]: 1 });
+    });
+
+    test('seulement les matchs qui ont bougé ; un nouveau match : l’état complet', async () => {
+        let t = 1_000_000;
+        const io = fauxIo();
+        const jeu = { tirs: 1, matchs: [2026020050, 2026020051] };
+        const service = creerPointsEnDirect({
+            io, intervalleMs: 10000, horloge: () => t, logger: { warn() {}, error() {} },
+            minuterie: { repeter: () => ({}), arreter() {} },
+            lireMatchs: async () => jeu.matchs.map(id => match(id)),
+            lireFeuille: async (id) => feuille({ edm: [id === 2026020050 ? { playerId: MCDAVID, sog: jeu.tirs } : { playerId: DRAISAITL, sog: 1 }] }),
+            lireReleves: () => ({ stats: releve(DERNIERS), clubs: CLUBS })
+        });
+        const s = fauxSocket(io, 'a');
+        service.brancher(s);
+        await s.declencher('points:suivre', { duels: true });
+        assert.equal(s.recus[1].charge.matchs.length, 2, 'à l’arrivée : tout');
+
+        jeu.tirs = 2;
+        t += FEUILLE_DUELS_MS;
+        await service.tic();
+        assert.equal(io.envois.length, 1);
+        assert.equal(io.envois[0].charge.partiel, true);
+        assert.deepEqual(io.envois[0].charge.matchs.map(m => m.id), [2026020050], 'l’autre match n’a pas bougé');
+
+        jeu.matchs = [2026020050, 2026020051, 2026020052];
+        t += 10000;
+        await service.tic();
+        assert.equal(io.envois[1].charge.partiel, undefined, 'un match de plus : l’état complet');
+        assert.equal(io.envois[1].charge.matchs.length, 3);
+    });
+
+    test('une page de Duels ouverte : la feuille d’un match en jeu se relit toutes les 30 s', async () => {
+        const jeu = { home: 0, edm: [] };
+        const { io, service, lectures, avancer } = monter(jeu);
+        io.salles[SALLE].add('a');
+        await service.tic();
+        avancer(FEUILLE_DUELS_MS); await service.tic();
+        assert.equal(lectures.length, 1, 'sans Duels : gardée jusqu’à FEUILLE_MAX_MS');
+
+        io.salles[SALLE_DUELS].add('a');
+        avancer(FEUILLE_DUELS_MS); await service.tic();
+        assert.equal(lectures.length, 2, 'avec Duels : relue');
+        assert.ok(FEUILLE_DUELS_MS < FEUILLE_MAX_MS);
+    });
+
+    test('lireDuels : la même chose, pour /live-points?duels=1', async () => {
+        const { service } = monter({ home: 1, edm: [{ playerId: MCDAVID, goals: 1 }] });
+        const duels = await service.lireDuels();
+        assert.deepEqual(duels.matchs[0].joueurs, { [MCDAVID]: 3 });
+        assert.ok(duels.generatedAt);
     });
 });
