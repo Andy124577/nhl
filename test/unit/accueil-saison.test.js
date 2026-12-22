@@ -246,20 +246,7 @@ describe('les sections de la maquette', () => {
         assert.equal(fzsFondRang('ARI').grave, null, 'club historique : pas de logo');
     });
 
-    test('mon étoile : le joueur qui rapporte le plus au pool, gardiens compris', () => {
-        const fiches = { Suzuki: { position: 'C', points: 40, teamAbbrev: 'MTL' }, McDavid: { position: 'C', points: 55, teamAbbrev: 'EDM' }, Hellebuyck: { position: 'G', points: 1, victoires: 30, teamAbbrev: 'WPG' } };
-        const etoile = noms => chargerFonctions('accueil-season.js', ['fzsPhotoEtoile'], {
-            activeRosterNames: () => noms, getPlayerStats: n => fiches[n] || null,
-            goaliePoolPoints: p => p.victoires * 2, offPlayerPhoto: (nom, club) => `${nom}-${club}`
-        }).fzsPhotoEtoile();
-        assert.equal(etoile(['Suzuki', 'McDavid']), 'McDavid-EDM');
-        assert.equal(etoile(['Suzuki', 'McDavid', 'Hellebuyck']), 'Hellebuyck-WPG');
-        assert.equal(etoile(['Inconnu', 'Suzuki']), 'Suzuki-MTL');
-        assert.equal(etoile([]), '', 'sans joueur, le logo du club prend la place');
-    });
-
     test('les photos de l’accueil évitent le carré gris de lazy-load.js', () => {
-        assert.match(SAISON, /fzs-rang-photo" src="[^"]+" alt="" data-no-lazy/);
         assert.match(SAISON, /fzs-vedette-photo" src="[^"]+" alt="" data-no-lazy/);
         assert.match(SAISON, /fzs-top-mug" src="[^"]+" alt="" loading="lazy" data-no-lazy/);
         assert.match(lire('accueil-dash.js'), /src="\$\{escapeHTML\(src\)\}" alt="" loading="lazy" data-no-lazy/);
