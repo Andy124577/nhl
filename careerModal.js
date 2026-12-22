@@ -710,10 +710,10 @@ function fzEquipeDuJoueur(poolData, noms) {
     }
 
     /**
-     * La ligne sous le nom : petit logo du club, numéro, position, âge,
-     * taille, poids, drapeau. Les points de séparation sont en CSS.
+     * La ligne sous le nom : numéro, position, âge, taille, poids, drapeau
+     * (plus de petit logo du club au début, andy 2026-12-22). Les points de séparation sont en CSS.
      */
-    function poserMeta(data, code, team) {
+    function poserMeta(data) {
         const meta = el('careerPlayerPosition');
         meta.replaceChildren();
         const ajouter = (texte, complet) => {
@@ -730,15 +730,6 @@ function fzEquipeDuJoueur(poolData, noms) {
             }
             meta.append(span);
         };
-        if (code && code !== 'ARI') {
-            const logo = new Image();
-            logo.className = 'cmh-meta-logo';
-            logo.alt = team;
-            logo.title = team;
-            logo.onerror = () => logo.remove();
-            logo.src = crest(code);
-            meta.append(logo);
-        } else ajouter(team);
         const number = data.sweaterNumber ?? data.jerseyNumber;
         if (number != null) ajouter(`#${number}`, `Numéro ${number}`);
         const [abrev, role] = positions[data.position] || [data.position || '—', ''];
@@ -817,7 +808,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         const code = teamCode(data.currentTeam), team = teams[code] || data.currentTeam || 'Sans équipe LNH';
         applyTeam(code);
         poserNom(data.playerName);
-        poserMeta(data, code, team);
+        poserMeta(data);
         if (!data.isGoalie) afficherSerie(playerId);
         const photo = el('playerHeadshotContainer');
         photo.classList.remove('has-photo');
