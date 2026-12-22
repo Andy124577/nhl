@@ -1314,9 +1314,9 @@ function monthNext() {
 // TONIGHT — real per-player live/final stat lines (GET /tonight-boxscores)
 // and real rank movement (GET /pool-rank-movement/:poolName).
 // ============================================================
-async function fetchTonightBoxscores() {
+async function fetchTonightBoxscores(hier = false) {
     try {
-        const res = await fetch(`${BASE_URL}/tonight-boxscores`, { cache: 'no-store' });
+        const res = await fetch(`${BASE_URL}/tonight-boxscores${hier ? '?jour=hier' : ''}`, { cache: 'no-store' });
         return res.ok ? await res.json() : { players: [], games: [] };
     } catch (err) {
         console.warn('Could not load tonight boxscores:', err);

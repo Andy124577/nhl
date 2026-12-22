@@ -64,9 +64,9 @@
             <div class="ask-s">
                 <div class="ask-s-col">
                     <div class="ask-panel ask-s-hero" style="--i:0">${mat('ask-row-l2', '48%')}<span class="ask-s-rang">${os('ask-s-rank')}${os('ask-s-big')}</span>${mat('ask-row-l2', '100%')}${mat('ask-row-l2', '62%')}</div>
-                    <div class="ask-s-tuiles" style="--i:1">${repete(2, () => `<div class="ask-panel">${mat('ask-row-av is-round')}${os('ask-row-l1', '62%')}${mat('ask-row-l2', '80%')}</div>`)}</div>
+                    <div class="ask-s-tuiles" style="--i:1">${repete(2, () => `<div class="ask-panel">${os('ask-row-l1', '62%')}${mat('ask-row-l2', '80%')}</div>`)}</div>
                     <section class="ask-panel ask-s-sec ask-s-mine" style="--i:2">
-                        <div class="ask-s-head"><h2>Mes vedettes ce soir</h2></div>
+                        <div class="ask-s-head"><h2>Mes vedettes</h2></div>
                         <div class="ask-s-vedettes">${repete(3, () => '<span class="fz-bone-flat"></span>')}</div>
                         ${repete(4, k => ligne(k, true))}
                     </section>

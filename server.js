@@ -3322,11 +3322,19 @@ app.get('/team-form', async (req, res) => {
 // qu'une feuille, un état, un pointage ou une horloge change — un but que le
 // direct des points vient de lire se voit donc ici à la requête suivante.
 // ============================================================
-let tonightBoxscoresCache = { data: null, cle: null };
+//
+// ?jour=hier : la soirée de la veille, dans la même forme. Le matin, une fois
+// que /v1/score/now est passé au jour nouveau, l'accueil y lit ce que les
+// joueurs ont fait hier. La base n'est pas touchée.
+const tonightBoxscoresCache = { soir: { data: null, cle: null }, hier: { data: null, cle: null } };
 
 app.get('/tonight-boxscores', async (req, res) => {
     try {
-        const bruts = await lireMatchsBruts().catch(() => null);
+        const hier = req.query.jour === 'hier';
+        const cache = hier ? tonightBoxscoresCache.hier : tonightBoxscoresCache.soir;
+        const bruts = await (hier
+            ? lireScoreDuJourBrut(datesPool.ajouterJours(datesPool.journeeLocale(), -1))
+            : lireMatchsBruts()).catch(() => null);
         if (!bruts) return res.json({ players: [], games: [], generatedAt: new Date().toISOString() });
         const startedGames = bruts.filter(g =>
             ['LIVE', 'CRIT', 'FINAL', 'OFF'].includes(g.gameState));
@@ -3338,9 +3346,7 @@ app.get('/tonight-boxscores', async (req, res) => {
             g.id, g.gameState, g.awayTeam?.score, g.homeTeam?.score, g.periodDescriptor?.number,
             g.clock?.timeRemaining, g.clock?.inIntermission, feuillesBrutes.luLe(g.id)
         ].join(':'))].join('|');
-        if (tonightBoxscoresCache.data && tonightBoxscoresCache.cle === cle) {
-            return res.json(tonightBoxscoresCache.data);
-        }
+        if (cache.data && cache.cle === cle) return res.json(cache.data);
 
         // Les effectifs de pool portent le nom complet (« Connor McDavid ») ;
         // la feuille de match, l'initiale (« C. McDavid »). Comparées telles
@@ -3368,7 +3374,8 @@ app.get('/tonight-boxscores', async (req, res) => {
         }));
 
         const payload = { players, games, generatedAt: new Date().toISOString() };
-        tonightBoxscoresCache = { data: payload, cle };
+        cache.data = payload;
+        cache.cle = cle;
         res.json(payload);
     } catch (error) {
         console.error('❌ Error fetching tonight boxscores:', error.message);

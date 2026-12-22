@@ -200,7 +200,7 @@ html[data-theme="light"] .fzh-pos.is-eq { --p: 19, 122, 116; }
 .fzh .fzh-derniers .fzh-pos { height: 20px; padding: 0 7px; line-height: 20px; }
 
 /* ---- Bureau : deux colonnes de cartes ---- */
-@media (min-width: 900px) {
+@media (min-width: 769px) {
     .fzh .fzs-sec, .fzh-hero { margin: 0; }
     .fzh .fzs-sec { border-radius: 18px; }
     .fzh .fzs-sh { margin: 0 18px; padding: 16px 0 10px; }
