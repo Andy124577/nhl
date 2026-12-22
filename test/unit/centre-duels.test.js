@@ -215,7 +215,8 @@ describe('estimation avant le début de la période', () => {
                 { name: 'Espoir Junior', categorie: 'rookie', fantasyPoints: 0, proj: 0, matchsPrevus: 0, horsLNH: true }]
         }, 'Ligue', false);
         assert.match(html, /8,4<small> proj\.<\/small><small class="fa-moy">2,8 \/ match<\/small>/);
-        assert.match(html, /–<small> aucun match<\/small>/);
+        assert.match(html, /<span class="fa-pts is-proj is-repos" data-val="0" title="Pas de match">–<\/span>/);
+        assert.doesNotMatch(html, /aucun match/);
         assert.match(html, /–<small> hors LNH<\/small>/);
         assert.match(html, /class="fa-score is-proj">58,4</);
         assert.match(html, /Estimation : /);

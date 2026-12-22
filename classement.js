@@ -3187,14 +3187,15 @@ function h2hPtsCelluleHTML(j, gagne) {
             const heure = h2hHeureMatch(soir.debut);
             if (heure) return `<span class="fa-pts is-heure" data-val="0" title="Son match commence à ${escapeAttr(heure)}">${escapeHtmlText(heure)}</span>`;
         }
+        // Pas de match : un simple trait (andy).
         if (soir && soir.etat === 'AUCUN' && val === 0) {
-            return '<span class="fa-pts is-repos" data-val="0">–<small> aucun match</small></span>';
+            return '<span class="fa-pts is-repos" data-val="0" title="Pas de match">–</span>';
         }
         const enJeu = soir && soir.etat === 'LIVE';
-        return `<span class="fa-pts${gagne ? ' is-devant' : ''}${enJeu ? ' is-live' : ''}" data-val="${val}"${enJeu ? ' title="En jeu en ce moment"' : ''}>${fmtH2HPts(val).replace('.', ',')}<small> FPts</small></span>`;
+        return `<span class="fa-pts${gagne ? ' is-devant' : ''}${enJeu ? ' is-live' : ''}" data-val="${val}">${fmtH2HPts(val).replace('.', ',')}<small> FPts</small>${enJeu ? h2hChronoHTML(soir.match) : ''}</span>`;
     }
     if (j.horsLNH) return '<span class="fa-pts is-proj is-repos" data-val="0" title="Pas sur un effectif de la LNH en ce moment">–<small> hors LNH</small></span>';
-    if (!j.matchsPrevus) return '<span class="fa-pts is-proj is-repos" data-val="0">–<small> aucun match</small></span>';
+    if (!j.matchsPrevus) return '<span class="fa-pts is-proj is-repos" data-val="0" title="Pas de match">–</span>';
     const moy = j.parMatch != null ? h2hMoyenneTexte(j.parMatch) : null;
     const titre = `Estimation : ${j.matchsPrevus} match${j.matchsPrevus > 1 ? 's' : ''}${moy ? `, ${moy} FPts par match en moyenne` : ''}`;
     return `<span class="fa-pts is-proj${gagne ? ' is-devant' : ''}" data-val="${Number(j.proj) || 0}" title="${titre}">${fmtH2HPts(j.proj).replace('.', ',')}<small> proj.</small>${moy ? `<small class="fa-moy">${moy} / match</small>` : ''}</span>`;
@@ -3627,6 +3628,7 @@ function suivreDuelsEnDirect(oui) {
     duelsSuivis = oui;
     if (oui) FZPointsDirect.suivre({ duels: true });
     else FZPointsDirect.arreter({ duels: true });
+    h2hReglerScores();
 }
 
 const H2H_ETATS_COMMENCES = ['LIVE', 'CRIT', 'FINAL', 'OFF'];
@@ -3645,6 +3647,104 @@ function h2hMatchsDuDirect(auj) {
         id: Number(g.id), jour: auj, etat: g.state || null, debut: g.startTimeUTC || null,
         clubs: [g.away, g.home].filter(Boolean).map(c => String(c).toUpperCase())
     }));
+}
+
+// ---- L'horloge des matchs en jeu ----
+// Un joueur en jeu montre la période et le temps qui reste, un point rouge
+// devant (andy). L'horloge vient de la salle `scores` du serveur, la même
+// que le calendrier : l'état complet à l'arrivée, puis seulement les arrêts
+// et les reprises. Entre deux, la page la fait avancer elle-même.
+
+const h2hScores = new Map();    // id du match → { period, periodType, clock, _recuLe }
+let h2hSuitScores = false;
+let h2hScoresBranche = false;
+let h2hHorloges = null;
+
+function h2hSocket() {
+    return typeof window.fzSocketPartage === 'function' ? window.fzSocketPartage() : null;
+}
+
+/** Suit les horloges tant qu'un match du jour est en jeu et que l'onglet est visible. */
+function h2hReglerScores() {
+    const charge = window.FZPointsDirect && FZPointsDirect.duels();
+    const enJeu = !!(charge && (charge.matchs || []).some(m => m.etat === 'LIVE' || m.etat === 'CRIT'));
+    const voulu = duelsSuivis && enJeu && !document.hidden;
+    const s = h2hSocket();
+    if (voulu && !h2hSuitScores && s) {
+        if (!h2hScoresBranche) {
+            h2hScoresBranche = true;
+            const recu = (g, ageMs) => ({ ...g, _recuLe: Date.now() - (Number(ageMs) || 0) });
+            s.on('scores:tout', c => {
+                if (!h2hSuitScores || !c || !Array.isArray(c.games)) return;
+                h2hScores.clear();
+                c.games.forEach(g => h2hScores.set(Number(g.id), recu(g, c.ageMs)));
+                h2hMajChronos();
+            });
+            s.on('scores:match', c => {
+                if (!h2hSuitScores || !c || !c.game) return;
+                h2hScores.set(Number(c.game.id), recu(c.game, c.ageMs));
+                h2hMajChronos();
+            });
+            s.on('scores:chronos', liste => {
+                if (!h2hSuitScores || !Array.isArray(liste)) return;
+                liste.forEach(c => {
+                    const connu = c && h2hScores.get(Number(c.id));
+                    if (connu && c.clock) h2hScores.set(Number(c.id), recu({ ...connu, clock: c.clock }, c.ageMs));
+                });
+                h2hMajChronos();
+            });
+            s.on('connect', () => { if (h2hSuitScores) s.emit('scores:suivre'); });
+        }
+        h2hSuitScores = true;
+        if (s.connected) s.emit('scores:suivre');
+    } else if (!voulu && h2hSuitScores) {
+        h2hSuitScores = false;
+        if (s && s.connected) s.emit('scores:arreter');
+    }
+}
+document.addEventListener('visibilitychange', () => { if (duelsSuivis) h2hReglerScores(); });
+
+/** « 1re », « 2e », « Prol. », « T.B. ». */
+function h2hPeriodeCourte(n, type) {
+    if (type === 'SO') return 'T.B.';
+    if (type === 'OT') return 'Prol.';
+    return Number(n) === 1 ? '1re' : n ? `${Number(n)}e` : '';
+}
+
+/** L'horloge d'un match en jeu maintenant : `{ texte, secondes, enMarche, at }`. */
+function h2hEtatChrono(id) {
+    const g = h2hScores.get(Number(id));
+    if (!g) return { texte: '', enMarche: false };
+    const periode = h2hPeriodeCourte(g.period, g.periodType);
+    const c = g.clock || {};
+    if (c.inIntermission) return { texte: periode ? `Fin ${periode}` : 'Entracte', enMarche: false };
+    if (g.periodType === 'SO') return { texte: periode, enMarche: false };
+    const enMarche = c.running === true && Number.isFinite(c.secondsRemaining);
+    let reste = c.timeRemaining || '';
+    if (enMarche) {
+        const s = Math.max(0, c.secondsRemaining - Math.floor((Date.now() - g._recuLe) / 1000));
+        reste = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+    return { texte: [periode, reste].filter(Boolean).join(' · '), enMarche, secondes: c.secondsRemaining, at: g._recuLe };
+}
+
+/** La période et le temps d'un joueur en jeu, un point rouge devant. */
+function h2hChronoHTML(id) {
+    const e = h2hEtatChrono(id);
+    return `<small class="fa-chrono" data-chrono-id="${escapeAttr(id || '')}">${escapeHtmlText(e.texte || 'En jeu')}</small>`;
+}
+
+/** Remet à l'heure toutes les horloges affichées ; un battement par seconde tant qu'une avance. */
+function h2hMajChronos() {
+    let avance = false;
+    document.querySelectorAll('#h2hMatchupsList .fa-chrono[data-chrono-id]').forEach(el => {
+        const e = h2hEtatChrono(el.dataset.chronoId);
+        const texte = e.texte || 'En jeu';
+        if (el.textContent !== texte) el.textContent = texte;
+        if (e.enMarche) avance = true;
+    });
+    if (avance && !h2hHorloges && !document.hidden) h2hHorloges = setInterval(h2hMajChronos, 1000);
+    else if ((!avance || document.hidden) && h2hHorloges) { clearInterval(h2hHorloges); h2hHorloges = null; }
 }
 
 /** Le club actuel d'un joueur des Duels : le relevé d'abord (un échange LNH), sa dernière feuille sinon. */
@@ -3706,7 +3806,7 @@ function h2hAvecDirect(data, auj = jourEstISO(), mode = h2hPeriod) {
                 const feuille = g.joueurs && Object.keys(g.joueurs).length > 0;
                 const enUniforme = !feuille || !id || Object.prototype.hasOwnProperty.call(g.joueurs, id);
                 if (g.etat === 'FUT' || g.etat === 'PRE') soir = { etat: 'FUT', debut: g.debut };
-                else if ((g.etat === 'LIVE' || g.etat === 'CRIT') && enUniforme) soir = { etat: 'LIVE' };
+                else if ((g.etat === 'LIVE' || g.etat === 'CRIT') && enUniforme) soir = { etat: 'LIVE', match: g.id };
             } else if (club && jourVu === auj) {
                 soir = { etat: 'AUCUN' };
             }
@@ -3757,6 +3857,8 @@ function h2hDessinerDuels(vu) {
     if (ouverts.size) {
         liste.querySelectorAll('details.fa-autre').forEach(d => { if (ouverts.has(`${d.dataset.t1}|${d.dataset.t2}`)) d.open = true; });
     }
+    h2hReglerScores();
+    h2hMajChronos();
 }
 
 /**
@@ -3787,6 +3889,8 @@ function h2hDirectRecu() {
         (data.matchups || []).forEach(m => h2hPatcherDuel(liste, m, vu.poolName));
     }
     if (h2hCotesSemaine) remplirChancesDuels(vu.poolName);
+    h2hReglerScores();
+    h2hMajChronos();
 }
 
 /** Pose sur place, dans les Duels affichés, les chiffres du duel `m` (avec le direct). */
