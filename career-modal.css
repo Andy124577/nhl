@@ -85,16 +85,13 @@
 #careerStatsModal .cmh-season-tile.is-main .cmh-mini-lbl { color:#ffffffcc; }
 #careerStatsModal .cmh-season-tile.is-main .cmh-season-rank { border-color:var(--hero-trait); }
 /* À qui le joueur appartient dans le pool actif (renderOwner, careerModal.js). */
-/* À qui il appartient : pastille au bas du bandeau, à droite de la photo. */
-#careerStatsModal .cmh-owner { position:absolute; z-index:2; right:14px; bottom:10px; display:flex; align-items:center; gap:8px; width:max-content; max-width:calc(100% - 184px); margin:0; padding:6px 12px 6px 6px; border-radius:12px; background:#0000005c; box-shadow:inset 0 0 0 1px #ffffff29; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); color:#ffffffb8; text-shadow:none; }
+/* À qui il appartient : avatar du membre + nom de l'équipe, sous la ligne d'infos. */
+#careerStatsModal .cmh-owner { display:flex; align-items:center; gap:7px; max-width:100%; margin:10px 0 0; color:#fff; font:600 13px/1.2 'Saira','Segoe UI',sans-serif; }
 #careerStatsModal .cmh-owner[hidden] { display:none; }
-#careerStatsModal .cmh-owner svg { flex:0 0 26px; width:26px; height:26px; padding:5px; border-radius:50%; background:#ffffff24; color:#fff; }
-#careerStatsModal .cmh-owner-txt { display:flex; flex-direction:column; min-width:0; }
-#careerStatsModal .cmh-owner-line { display:flex; align-items:baseline; gap:5px; min-width:0; }
-#careerStatsModal .cmh-owner-txt .cmh-mini-lbl { color:inherit; font:500 11px/1.2 'Saira','Segoe UI',sans-serif; }
-#careerStatsModal .cmh-owner strong { min-width:0; color:#fff; font:700 14px/1.2 'Saira','Segoe UI',sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#careerStatsModal .cmh-owner-team { flex:0 1 auto; min-width:0; font:500 13px/1.2 'Saira','Segoe UI',sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-#careerStatsModal .cmh-owner-team::before { content:'·'; margin-right:5px; }
+#careerStatsModal .cmh-owner-av { display:grid; place-items:center; flex:0 0 22px; width:22px; height:22px; overflow:hidden; border-radius:50%; background:#ffffff2e; box-shadow:0 0 0 1.5px #ffffff59; color:#fff; font:700 11px/1 'Saira','Segoe UI',sans-serif; text-shadow:none; }
+#careerStatsModal .cmh-owner-av img { width:100%; height:100%; object-fit:cover; }
+#careerStatsModal .cmh-owner-nom { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#careerStatsModal .cmh-owner-toi { margin-left:6px; padding:1px 7px; border-radius:999px; background:#ffffff26; font-size:11px; font-weight:600; text-shadow:none; }
 #careerStatsModal .cmh-actions { align-self:stretch; display:flex; gap:8px; min-width:0; }
 #careerStatsModal .cmh-action { flex:1 1 0; display:flex; justify-content:center; align-items:center; gap:6px; min-width:0; min-height:42px; padding:8px 10px; border:1px solid var(--border-gray); border-radius:10px; background:none; box-shadow:none; color:var(--text-main); font:600 14px/1.2 'Saira','Segoe UI',sans-serif; cursor:pointer; }
 #careerStatsModal .cmh-action svg { flex:0 0 16px; width:16px; height:16px; }
@@ -370,3 +367,38 @@ html[data-theme="light"] #careerStatsModal .filter-group-career select:hover:not
 #careerStatsModal [data-liste]:active { transform:scale(.97); }
 #careerStatsModal [data-liste]:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
 #careerStatsModal .cmh-career-sum > [data-liste] { border-radius:8px; }
+
+/* Saison en bande pleine largeur entre le bandeau et les onglets (andy,
+   2026-12-22) : trois colonnes séparées d'un filet, libellé en haut,
+   chiffre, rang en pastille. Sombre dans les deux thèmes, comme le bandeau. */
+#careerStatsModal .cmh-strip { position:relative; z-index:1; flex:none; background:var(--hero-t0); color:#fff; border-bottom:1px solid #ffffff14; }
+#careerStatsModal .cmh-strip[hidden] { display:none; }
+#careerStatsModal .cmh-strip .cmh-season-head { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+#careerStatsModal .cmh-strip .cmh-season-tiles { gap:0; }
+#careerStatsModal .cmh-strip .cmh-season-tile { justify-content:flex-start; padding:12px 4px 13px; border-radius:0; background:none !important; box-shadow:none; }
+#careerStatsModal .cmh-strip .cmh-season-tile + .cmh-season-tile { border-left:1px solid #ffffff1a; }
+#careerStatsModal .cmh-strip .cmh-season-tile[data-liste]:hover { background:#ffffff0f !important; }
+#careerStatsModal .cmh-strip .cmh-season-tile .cmh-mini-lbl { order:-1; margin:0 0 3px; color:#ffffffad; font:700 11px/1.2 'Saira','Segoe UI',sans-serif; letter-spacing:.07em; text-transform:uppercase; }
+#careerStatsModal .cmh-strip .cmh-season-val { color:#fff; font-size:36px; line-height:1; }
+#careerStatsModal .cmh-strip .cmh-season-tile.is-main .cmh-season-val { color:var(--hero-trait); }
+#careerStatsModal .cmh-strip .cmh-season-rank { margin-top:7px; border:0; background:#ffffff1a; color:#ffffffd1; }
+#careerStatsModal .cmh-strip .cmh-season-tile.is-main .cmh-season-rank { box-shadow:inset 0 0 0 1px var(--hero-trait); }
+@media (min-width:701px) {
+  #careerStatsModal .cmh-strip .cmh-season-tile { padding:14px 8px 15px; }
+  #careerStatsModal .cmh-strip .cmh-season-val { font-size:42px; }
+  #careerStatsModal .cmh-strip .cmh-season-tile .cmh-mini-lbl { font-size:12px; }
+}
+@media (max-width:360px) {
+  #careerStatsModal .cmh-strip .cmh-season-val { font-size:32px; }
+}
+/* Sans blessure, bande du pool ni boutons, l'en-tête de l'Aperçu disparaît. */
+#careerStatsModal .career-modal-header:not(:has(> :not([hidden]))) { display:none; }
+@media (min-width:701px) {
+  /* La saison est montée au-dessus des onglets : l'Aperçu tient en une
+     colonne, la Carrière prend toute la largeur. */
+  #careerStatsModal .cmh-ov { display:flex; flex-direction:column; align-items:stretch; gap:22px; }
+  /* Sur ordinateur, l'équipe du pool suit la ligne d'infos. */
+  #careerStatsModal .cmh-hero-name { display:flex; flex-wrap:wrap; align-items:center; column-gap:16px; }
+  #careerStatsModal .cmh-name { flex:0 0 100%; }
+  #careerStatsModal .cmh-owner { margin-top:8px; max-width:40%; }
+}

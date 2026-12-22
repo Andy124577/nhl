@@ -192,10 +192,11 @@ function fzEquipeDuJoueur(poolData, noms) {
                 <div class="cmh-hero-name">
                     <h2 class="cmh-name" id="careerPlayerName"><span class="cmh-first" id="careerFirstName"></span> <span class="cmh-last" id="careerLastName">Fiche du joueur</span></h2>
                     <div class="cmh-meta" id="careerPlayerPosition"></div>
+                    <p class="cmh-owner" id="careerOwner" hidden></p>
                 </div>
                 <div class="player-headshot-container" id="playerHeadshotContainer"></div>
-                <p class="cmh-owner" id="careerOwner" hidden></p>
             </header>
+            <section class="cmh-season-highlight cmh-strip" id="careerSeasonHighlight" aria-label="Saison en cours"></section>
             <div class="cmh-sheet" id="careerSheet">
                 <p id="careerLoading" class="cmh-sr" role="status"></p>
                 <div class="cmh-tabs" id="careerTabs"><div class="cmh-tabs-track" role="tablist" aria-label="Sections de la fiche">
@@ -207,7 +208,6 @@ function fzEquipeDuJoueur(poolData, noms) {
                     <div class="cmh-ov">
                         <div class="career-modal-header" id="careerModalHeader" hidden>
                             <div class="cmh-injury" id="careerInjuryBanner" hidden></div>
-                            <section class="cmh-season-highlight" id="careerSeasonHighlight" aria-label="Saison en cours"></section>
                             <section class="cmh-pool" id="careerPool" aria-label="Au pool" hidden></section>
                             <div class="cmh-actions" id="careerActions"><button type="button" class="cmh-action" id="careerFavorite" aria-pressed="false">${icon('star')}<span>Favoris</span></button><button type="button" class="cmh-action cmh-action-pick" id="careerPick">${icon('plus')}<span>Choisir ce joueur</span></button></div>
                         </div>
@@ -410,43 +410,50 @@ function fzEquipeDuJoueur(poolData, noms) {
     }
 
     /**
-     * À qui le joueur appartient dans le pool actif : « Dans l'équipe de
-     * Marie », et le nom de son équipe quand elle en a choisi un. Un échange
-     * déplace le joueur : c'est l'équipe qui l'a aujourd'hui, pas forcément
-     * celle qui l'a repêché. Petite étiquette au bas du bandeau, à droite
-     * de la photo (andy, 2026-12-22).
+     * À qui le joueur appartient dans le pool actif, en résumé sous la ligne
+     * d'infos (andy, 2026-12-22) : l'avatar du membre et le nom de son
+     * équipe. Un échange déplace le joueur : c'est l'équipe qui l'a
+     * aujourd'hui, pas forcément celle qui l'a repêché.
      */
     function renderOwner(noms) {
         const owner = el('careerOwner');
         const pool = window.FZPool;
         const equipe = pool ? fzEquipeDuJoueur(pool.data(), noms) : null;
         owner.hidden = !equipe;
-        if (!equipe) { owner.replaceChildren(); return; }
+        owner.replaceChildren();
+        if (!equipe) return;
         const moi = pool.team();
         const mienne = Boolean(moi) && moi.name === equipe.nom;
+        const membre = equipe.membres[0] || '';
         const personnes = equipe.membres.join(' et ');
-        // « Équipe 3 » est le nom donné d'office : il n'apprend rien de plus.
+        // « Équipe 3 » est le nom donné d'office : le membre parle mieux.
         const nomChoisi = /^Équipe \d+$/.test(equipe.nom) ? '' : equipe.nom;
-        const texte = document.createElement('span');
-        texte.className = 'cmh-owner-txt';
-        const libelle = document.createElement('span');
-        libelle.className = 'cmh-mini-lbl';
-        libelle.textContent = mienne ? 'Dans le pool' : 'Dans l’équipe de';
-        const qui = document.createElement('strong');
-        qui.textContent = mienne ? 'Ton équipe' : (personnes || equipe.nom);
-        owner.title = mienne ? 'Dans ton équipe' : `Dans l’équipe de ${personnes || equipe.nom}${nomChoisi && nomChoisi !== personnes ? ` (${nomChoisi})` : ''}`;
-        const ligne = document.createElement('span');
-        ligne.className = 'cmh-owner-line';
-        ligne.append(qui);
-        texte.append(libelle, ligne);
-        if (nomChoisi && qui.textContent !== nomChoisi) {
-            const nomEquipe = document.createElement('span');
-            nomEquipe.className = 'cmh-owner-team';
-            nomEquipe.textContent = nomChoisi;
-            ligne.append(nomEquipe);
+        const avatar = document.createElement('span');
+        avatar.className = 'cmh-owner-av';
+        avatar.textContent = (membre || equipe.nom || '?').charAt(0).toUpperCase();
+        const nom = document.createElement('span');
+        nom.className = 'cmh-owner-nom';
+        nom.textContent = nomChoisi || personnes || equipe.nom;
+        if (mienne) {
+            const toi = document.createElement('span');
+            toi.className = 'cmh-owner-toi';
+            toi.textContent = 'toi';
+            nom.append(toi);
         }
-        owner.innerHTML = icon('person');
-        owner.append(texte);
+        owner.title = mienne ? 'Dans ton équipe' : `Dans l’équipe de ${personnes || equipe.nom}${nomChoisi && nomChoisi !== personnes ? ` (${nomChoisi})` : ''}`;
+        const lu = document.createElement('span');
+        lu.className = 'cmh-sr';
+        lu.textContent = owner.title + ' : ';
+        owner.append(lu, avatar, nom);
+        const poser = url => {
+            if (!url || !owner.contains(avatar)) return;
+            const img = new Image();
+            img.alt = '';
+            img.onload = () => { avatar.textContent = ''; avatar.append(img); };
+            img.src = url;
+        };
+        if (mienne && membre === localStorage.getItem('username')) poser(localStorage.getItem('avatarUrl'));
+        else if (membre && typeof window.getAvatarUrl === 'function') window.getAvatarUrl(membre).then(poser).catch(() => {});
     }
 
     function seasonDisplay(season) {
@@ -1137,6 +1144,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         el('careerStatsTable').innerHTML = tableauSquelette();
         CONTROLES.forEach(id => { el(id).disabled = true; });
         el('careerModalHeader').hidden = false;
+        el('careerSeasonHighlight').hidden = false;
     }
 
     function retirerSquelette() {
@@ -1203,7 +1211,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         } catch (error) {
             if (token !== request) return;
             retirerSquelette();
-            el('careerModalHeader').hidden = true; el('careerCareer').hidden = true; el('careerMore').hidden = true;
+            el('careerModalHeader').hidden = true; el('careerSeasonHighlight').hidden = true; el('careerCareer').hidden = true; el('careerMore').hidden = true;
             el('careerPlayerPosition').replaceChildren();
             el('playerHeadshotContainer').replaceChildren();
             // Rien à montrer dans Matchs ni dans Bio : la fiche reste sur
