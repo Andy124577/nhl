@@ -2573,16 +2573,22 @@ function offseasonEmptyText() {
 const offWatchFavorites = new Map();
 let offWatchFavoritesUser = null;
 
-function offPlayerFaceHTML(name, team, playerId, headshot) {
-    const stats = getPlayerStats(name);
-    const id = playerId || stats?.playerId;
+/** L'adresse de la photo d'un joueur : celle du relevé, sinon le portrait LNH de son club. */
+function offPlayerPhoto(name, team, playerId, headshot) {
+    const id = playerId || getPlayerStats(name)?.playerId;
     const season = typeof currentSeasonString === 'function' ? currentSeasonString() : null;
     const fallback = id && season && team
         ? `https://assets.nhle.com/mugs/nhl/${season}/${encodeURIComponent(team)}/${encodeURIComponent(id)}.png`
         : id ? `https://assets.web.nhl.com/mugs/nhl/latest/${encodeURIComponent(id)}.png` : '';
-    const src = headshot || fzdHeadshotByName(name) || fallback;
+    return headshot || fzdHeadshotByName(name) || fallback;
+}
+
+// data-no-lazy : lazy-load.js poserait un carré gris pâle, bien visible au
+// sombre, à chaque relecture de la soirée ; loading="lazy" suffit.
+function offPlayerFaceHTML(name, team, playerId, headshot) {
+    const src = offPlayerPhoto(name, team, playerId, headshot);
     return `<span class="fzd-off-face">${escapeHTML((name || '?').charAt(0))}${src
-        ? `<img src="${escapeHTML(src)}" alt="" loading="lazy" onerror="this.remove()">`
+        ? `<img src="${escapeHTML(src)}" alt="" loading="lazy" data-no-lazy onerror="this.remove()">`
         : team ? `<img src="teams/${escapeHTML(team)}.png" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
 }
 
