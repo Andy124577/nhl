@@ -567,6 +567,12 @@ function fzEquipeDuJoueur(poolData, noms) {
         const data = window.FZPool && typeof FZPool.data === 'function' ? FZPool.data() : null;
         return Boolean(data && data.poolMode === 'head-to-head');
     }
+    // Pool actif cumulatif (andy, 2026-12-22) : pas de FPts par match, de rang
+    // au poste ni de % détenu sur la fiche ; ces chiffres servent au tête-à-tête.
+    function poolCumulatif() {
+        const data = window.FZPool && typeof FZPool.data === 'function' ? FZPool.data() : null;
+        return Boolean(data && data.poolMode && data.poolMode !== 'head-to-head');
+    }
     /*
      * Toucher une tuile du pool ouvre la liste complète (andy, 2026-12-21) :
      * la page Joueurs, filtrée sur son poste (ou les recrues pour son rang de
@@ -608,9 +614,9 @@ function fzEquipeDuJoueur(poolData, noms) {
         tuilesPool = null;
         const D = window.FZDetention;
         boite.hidden = true;
-        if (!D) return;
+        if (!D || poolCumulatif()) return;
         const joueurs = await joueursDuReleve();
-        if (String(activeId) !== String(playerId)) return;
+        if (String(activeId) !== String(playerId) || poolCumulatif()) return;
         const rang = D.rangAuPoste(joueurs, playerId);
         if (!rang || rang.moyenne == null) return;
         const rangTexte = rang.rang ? `${rang.rang}<small>${rang.rang === 1 ? 'er' : 'e'}</small>` : '—';
