@@ -99,6 +99,7 @@ function fzsHeroHTML(activeName, movement) {
     const rang = rank + 1;
     const equipe = (mine && mine.teamName) || FZPool.team().name || '';
     const fond = fzsFondRang(fzsClubEquipe(equipe));
+    const photo = fzsPhotoEtoile();
     const total = mine ? Number(mine.score).toLocaleString('fr-CA') : '';
     const meta = [
         soirMoi ? `<span class="fzs-hero-live${neuf}"><i></i>+${fzsPts(soirMoi)} ce soir</span>` : '',
@@ -109,8 +110,8 @@ function fzsHeroHTML(activeName, movement) {
         soirMoi ? `+${fzsPts(soirMoi)} ce soir` : '', 'Voir le classement'
     ].filter(Boolean).join('. ');
     return `<a class="fzs-hero fzs-rang${total.length > 5 ? ' is-tres-long' : total.length > 4 ? ' is-long' : ''}" style="--hero-t0:${fond.t0};--hero-em2:${fond.em2};--hero-em:${fond.em}" href="classement.html?pool=${encodeURIComponent(activeName)}" aria-label="${escapeHTML(lu)}">
-            <span class="fzs-rang-art" aria-hidden="true">${fond.logo ? `<svg width="0" height="0">${filtreLogoGrave('fzsGrave')}</svg><img class="fzs-rang-grave" src="${escapeHTML(fond.grave)}" alt="" onerror="this.remove()">` : ''}<i></i>${fond.logo ? `<img class="fzs-rang-logo" src="${escapeHTML(fond.logo)}" alt="" onerror="this.remove()">` : ''}</span>
-            <span class="fzs-hero-pool">${escapeHTML(equipe || activeName)}</span>
+            <span class="fzs-rang-art" aria-hidden="true">${fond.logo ? `<svg width="0" height="0">${filtreLogoGrave('fzsGrave')}</svg><img class="fzs-rang-grave" src="${escapeHTML(fond.grave)}" alt="" onerror="this.remove()">` : ''}${photo ? `<img class="fzs-rang-photo" src="${escapeHTML(photo)}" alt="" data-no-lazy fetchpriority="high" onerror="this.remove()">` : ''}<i></i>${fond.logo ? `<img class="fzs-rang-logo" src="${escapeHTML(fond.logo)}" alt="" onerror="this.remove()">` : ''}</span>
+            <span class="fzs-hero-pool">${fond.logo ? `<img src="${escapeHTML(fond.logo)}" alt="" onerror="this.remove()">` : ''}<span>${escapeHTML(equipe || activeName)}</span></span>
             ${mine ? `<span class="fzs-rang-ligne">
                 <span class="fzs-hero-rank${rang <= 3 ? ` is-${['or', 'argent', 'bronze'][rang - 1]}` : ''}"><b>${rang}<sup>${rang === 1 ? 'er' : 'e'}</sup></b><small>sur ${ranking.length}</small></span>
                 <span class="fzs-hero-pts"><b>${total}</b><small>${Number(mine.score) >= 2 ? 'points' : 'point'}</small></span>
@@ -125,13 +126,25 @@ function fzsHeroHTML(activeName, movement) {
 /**
  * Le fond de la carte du rang : celui du haut de la fiche joueur, « Logo
  * gravé », aux couleurs du club repêché par l'équipe. Le grand logo creusé
- * part du PNG d'origine, le vrai logo est posé dessus. Sans club repêché, les
- * mêmes tons tirés du rouge de la marque, sans logo.
+ * part du PNG d'origine ; devant, mon étoile (fzsPhotoEtoile), et sans photo
+ * le vrai logo. Sans club repêché, les mêmes tons tirés du rouge de la marque.
  */
 function fzsFondRang(club) {
     if (!club) return { ...tonsLogoGrave('#B3261E', '#FFFFFF'), grave: null, logo: null };
     const logo = teamBannerTokens(club).crest;
     return { ...tonsLogoGrave(...getTeamColors(club)), grave: logo && `teams/${club}.png`, logo };
+}
+
+/** La photo de mon étoile : le joueur de mon équipe qui rapporte le plus de points au pool cette saison. */
+function fzsPhotoEtoile() {
+    let etoile = null;
+    for (const nom of activeRosterNames()) {
+        const p = getPlayerStats(nom);
+        if (!p) continue;
+        const points = p.position === 'G' ? goaliePoolPoints(p) : (p.points || 0);
+        if (!etoile || points > etoile.points) etoile = { nom, club: p.teamAbbrev, points };
+    }
+    return etoile ? offPlayerPhoto(etoile.nom, etoile.club) : '';
 }
 
 /* ---- Mon équipe et Échanges ----
