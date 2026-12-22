@@ -252,16 +252,19 @@ describe('les sections de la maquette', () => {
         for (const banc of [[], ['Repos'], ['Blessé'], [{ nom: 'Hutson', categorie: 'defensive' }]]) assert.equal(compte({ banc }), 0);
     });
 
-    test('le fond de la carte du rang reste lisible, quel que soit le club', () => {
+    test('le fond de la carte du rang : foncé sous le texte, vif à droite, lisible pour chaque club', () => {
         const couleurs = require('../../teamColors.js');
         const { fzsFondRang } = chargerFonctions('accueil-season.js', ['fzsFondRang'], couleurs);
-        for (const club of Object.keys(couleurs.NHL_TEAM_COLORS)) {
-            const lum = couleurs.hexLuminance(fzsFondRang(club).haut);
-            // #F3F1EE sur ce fond : au moins 7:1 ; et il se détache de la page.
-            assert.ok((couleurs.hexLuminance('#F3F1EE') + 0.05) / (lum + 0.05) >= 7, `${club} trop clair`);
-            assert.ok(lum >= 0.015, `${club} trop sombre`);
+        const contraste = fond => 1.05 / (couleurs.hexLuminance(fond) + 0.05);
+        for (const club of [...Object.keys(couleurs.NHL_TEAM_COLORS), null]) {
+            const f = fzsFondRang(club);
+            assert.ok(couleurs.hexLuminance(f.t0) < couleurs.hexLuminance(f.em2) && couleurs.hexLuminance(f.em2) < couleurs.hexLuminance(f.em), `${club} : du foncé au vif`);
+            assert.ok(contraste(f.em) >= 4.5, `${club} : texte blanc sur le ton le plus vif`);
         }
+        // Le creux garde le PNG d'origine ; le vrai logo prend la variante claire.
+        assert.deepEqual([fzsFondRang('TOR').grave, fzsFondRang('TOR').logo], ['teams/TOR.png', 'teams/dark/TOR.svg']);
         assert.equal(fzsFondRang(null).logo, null);
+        assert.equal(fzsFondRang('ARI').grave, null, 'club historique : pas de logo');
     });
 
     test('les photos de l’accueil évitent le carré gris de lazy-load.js', () => {

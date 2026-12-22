@@ -13,7 +13,7 @@
 #careerStatsModal button:focus-visible, #careerStatsModal select:focus-visible, #careerStatsModal [tabindex]:focus-visible { outline:2px solid var(--team-edge); outline-offset:3px; }
 #careerStatsModal .close-modal:focus-visible { outline-color:#fff; outline-offset:2px; }
 
-/* ─── Bandeau : couleur du club (tons de tonsDuBandeau), grand logo creusé à
+/* ─── Bandeau : couleur du club (tons de tonsLogoGrave, teamColors.js), grand logo creusé à
    droite (filtre #cmhGrave) et vrai logo posé dessus, nom en haut à gauche,
    photo posée sur le trait. Foncé dans les deux thèmes. */
 #careerStatsModal .cmh-hero { --fz-bone:rgba(255,255,255,.1); --fz-bone-shine:rgba(255,255,255,.2);

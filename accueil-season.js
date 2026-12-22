@@ -108,8 +108,8 @@ function fzsHeroHTML(activeName, movement) {
         `${activeName} : ${rang}${rang === 1 ? 'er' : 'e'} sur ${ranking.length}, ${fzsPts(mine.score)} points`,
         cible.replace(/<[^>]+>/g, ''), soirMoi ? `+${fzsPts(soirMoi)} ce soir` : '', 'Voir le classement'
     ].filter(Boolean).join('. ');
-    return `<a class="fzs-hero fzs-rang" style="--h1:${fond.haut};--h2:${fond.bas}" href="classement.html?pool=${encodeURIComponent(activeName)}" aria-label="${escapeHTML(lu)}">
-            ${fond.logo ? `<img class="fzs-rang-logo" src="${escapeHTML(fond.logo)}" alt="" onerror="this.remove()">` : ''}
+    return `<a class="fzs-hero fzs-rang" style="--hero-t0:${fond.t0};--hero-em2:${fond.em2};--hero-em:${fond.em}" href="classement.html?pool=${encodeURIComponent(activeName)}" aria-label="${escapeHTML(lu)}">
+            <span class="fzs-rang-art" aria-hidden="true">${fond.logo ? `<svg width="0" height="0">${filtreLogoGrave('fzsGrave')}</svg><img class="fzs-rang-grave" src="${escapeHTML(fond.grave)}" alt="" onerror="this.remove()">` : ''}<i></i>${fond.logo ? `<img class="fzs-rang-logo" src="${escapeHTML(fond.logo)}" alt="" onerror="this.remove()">` : ''}</span>
             <span class="fzs-hero-pool">${escapeHTML(equipe || activeName)}</span>
             <span class="fzs-rang-ligne">
                 <span class="fzs-hero-rank${rank >= 0 && rang <= 3 ? ` is-${['or', 'argent', 'bronze'][rang - 1]}` : ''}">${rank >= 0 ? `<b>${rang}<sup>${rang === 1 ? 'er' : 'e'}</sup></b><small>sur ${ranking.length}</small>` : '<b>—</b>'}</span>
@@ -126,18 +126,15 @@ function fzsHeroHTML(activeName, movement) {
 }
 
 /**
- * Le fond de la carte du rang : la couleur du club repêché par l'équipe,
- * assombrie pour porter du texte clair (ou éclaircie quand elle est presque
- * noire : la carte se détacherait mal de la page), et son logo en filigrane.
- * Sans club repêché, le rouge de la marque.
+ * Le fond de la carte du rang : celui du haut de la fiche joueur, « Logo
+ * gravé », aux couleurs du club repêché par l'équipe. Le grand logo creusé
+ * part du PNG d'origine, le vrai logo est posé dessus. Sans club repêché, les
+ * mêmes tons tirés du rouge de la marque, sans logo.
  */
 function fzsFondRang(club) {
-    if (!club) return { haut: '#7A1E18', bas: '#35100D', logo: null };
-    const jetons = teamBannerTokens(club);
-    let haut = shadeHex(jetons.surface, -0.2);
-    while (hexLuminance(haut) > 0.06) haut = shadeHex(haut, -0.1);
-    while (hexLuminance(haut) < 0.018) haut = shadeHex(haut, 0.06);
-    return { haut, bas: shadeHex(haut, -0.55), logo: jetons.crest };
+    if (!club) return { ...tonsLogoGrave('#B3261E', '#FFFFFF'), grave: null, logo: null };
+    const logo = teamBannerTokens(club).crest;
+    return { ...tonsLogoGrave(...getTeamColors(club)), grave: logo && `teams/${club}.png`, logo };
 }
 
 /* La prochaine marche : combien de points me séparent de l'équipe juste
