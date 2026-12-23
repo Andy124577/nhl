@@ -360,7 +360,12 @@
                     ? `<img src="${echapper(avatar)}" alt="" onerror="this.remove()">` : ''}${ms('compte')}</span>
                 <span class="fzm-compte-txt"><strong>${echapper(nom)}</strong><small>Mon compte</small></span>
                 ${ms('parametres', 'fzm-compte-reg')}
-            </button>`;
+            </button>
+            <nav class="fzm-legal" aria-label="Mentions légales">
+                <a href="confidentialite.html">Confidentialité</a>
+                <span aria-hidden="true">·</span>
+                <a href="conditions.html">Conditions</a>
+            </nav>`;
     }
 
     // ==================== TOUS MES POOLS ====================
