@@ -21,7 +21,7 @@
     /* La palette du site (couleurs.css) ; les deux thèmes en découlent. */
     --cal-bg: var(--s-bg);
     --cal-card: var(--s-card);
-    --cal-surface: var(--s-chip);   /* pastille de l'heure, filtre */
+    --cal-surface: var(--s-chip);   /* pastille de l'heure */
     --cal-hover: var(--s-raise);
     --cal-ink: var(--s-ink);
     --cal-muted: var(--s-mute);
@@ -214,7 +214,7 @@ body.fz-cal-page { background: var(--cal-bg); }
     gap: 2px;
     padding: 3px;
     border-radius: 10px;
-    background: var(--cal-surface);
+    background: var(--s-raise);
 }
 .cal-filter[hidden] { display: none; }
 .cal-filter button {
@@ -228,7 +228,9 @@ body.fz-cal-page { background: var(--cal-bg); }
     font-weight: 500;
     cursor: pointer;
 }
-.cal-filter button[aria-pressed="true"] { background: var(--cal-card); color: var(--cal-ink); }
+/* Le choix actif est plus clair que la barre, comme à l'accueil (.fzs-jours). */
+.cal-filter button[aria-pressed="true"] { background: #3A3F3E; color: var(--cal-ink); }
+html[data-theme="light"] .cal-filter button[aria-pressed="true"] { background: var(--cal-card); }
 @media (min-width: 640px) {
     .cal-bar { margin: 28px 0 14px; }
     .cal-day-title { font-size: 18px; }
