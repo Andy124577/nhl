@@ -199,10 +199,10 @@ html[data-theme="light"] .fzs { --ombre-bloc: 0 1px 3px rgba(20, 20, 30, .08), 0
 .fzs-autres .fzs-row { padding-left: 15px; padding-right: 15px; }
 
 /* ---- Matchs ce soir ----
-   Des cartes compactes : le statut, les deux clubs et leur pointage, une
-   ligne chacun, puis combien de mes joueurs y sont. Toucher une carte ouvre la Zone de match. Le direct se lit à son
-   point rouge et à son statut rouge, sans fond rouge ; le perdant d'un match
-   fini pâlit. */
+   Des cartes compactes : le statut en pastille et, au coin, l'étoile avec le
+   nombre de mes joueurs ; puis les deux clubs et leur pointage. Toucher une
+   carte ouvre la Zone de match. Le direct se lit à sa pastille rouge ; le club qui tire de
+   l'arrière pâlit, pendant le match comme après. */
 .fzs .fzs-games { margin: 20px 0 0; border: 0; overflow: visible; }
 .fzs-games .fzs-sh.is-plain { margin: 0 16px; }
 /* Tout / Hier / Aujourd'hui : un sélecteur à trois segments sous le titre. */
@@ -212,39 +212,45 @@ html[data-theme="light"] .fzs { --ombre-bloc: 0 1px 3px rgba(20, 20, 30, .08), 0
 .fzs-jours { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); box-sizing: border-box; width: calc(100% - 32px); max-width: 420px; margin: 10px 16px 0; padding: 2px; border-radius: 999px; background: var(--s-chip); }
 .fzs .fzs-jours button { height: 28px; padding: 0 6px; border: 0; border-radius: 999px; background: transparent; color: var(--s-mute); font: 600 13px/28px 'Saira', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .fzs .fzs-jours button:hover { color: var(--s-ink); }
-.fzs .fzs-jours button[aria-pressed="true"] { background: var(--s-card); color: var(--s-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.fzs .fzs-jours button[aria-pressed="true"] { background: #3A3F3E; color: var(--s-ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+/* Le choix actif est toujours plus clair que la barre, jamais un creux. */
+html[data-theme="light"] .fzs .fzs-jours button[aria-pressed="true"] { background: var(--s-card); }
 .fzs-game {
     width: 152px; box-sizing: border-box; height: 100%;
-    display: flex; flex-direction: column; gap: 8px;
-    padding: 10px 12px 12px; border-radius: 14px;
-    background: var(--s-tile); border: 1px solid var(--s-line);
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 10px 12px; border-radius: 14px;
+    background: var(--s-tile); border: 1px solid transparent;
     color: var(--s-ink); text-align: left; font: inherit;
     transition: transform .12s, border-color .12s;
 }
 .fzs .fzs-game { cursor: pointer; }
 .fzs-game:hover { border-color: var(--s-btn-line); }
 .fzs-game:active { transform: scale(.97); }
+.fzs-game-haut { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; margin-bottom: 3px; }
+/* Le statut en pastille : rouge douce en direct, neutre sinon. */
 .fzs-game-st {
-    display: flex; align-items: center; gap: 6px; min-width: 0;
-    font: 700 11px/16px 'Saira', sans-serif; white-space: nowrap;
-    color: var(--s-ink2);
+    display: flex; align-items: center; gap: 5px; min-width: 0;
+    height: 20px; padding: 0 8px; border-radius: 999px; margin-left: -2px;
+    background: color-mix(in srgb, var(--s-ink) 8%, transparent);
+    font: 700 11px/20px 'Saira', sans-serif; white-space: nowrap;
+    color: var(--s-ink2); font-variant-numeric: tabular-nums;
 }
 .fzs-game-st span { overflow: hidden; text-overflow: ellipsis; }
 .fzs-game-st i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--s-red); animation: fzsPulse 1.2s infinite; }
-.fzs-game.is-live .fzs-game-st { color: var(--s-red-ink); }
-.fzs-game.is-final .fzs-game-st { color: var(--s-faint); }
+.fzs-game.is-live .fzs-game-st { background: var(--s-red-soft); color: var(--s-red-ink); }
 .fzs-game-row { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 700; }
 .fzs-game-row img { flex: none; width: 24px; height: 24px; object-fit: contain; }
 .fzs-game-row b { flex: 1; min-width: 0; font: inherit; font-size: 14px; line-height: 24px; }
-.fzs-game-row em { font: inherit; font-style: normal; font-size: 17px; line-height: 24px; font-variant-numeric: tabular-nums; }
-.fzs-game-row.is-lose { font-weight: 500; color: var(--s-faint); }
-.fzs-game-miens { display: flex; align-items: center; gap: 5px; margin-top: auto; font: 500 11px/1.2 'Saira', sans-serif; color: var(--s-mute); white-space: nowrap; }
+.fzs-game-row em { font: 800 20px/24px 'Saira Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+.fzs-game-row.is-lose { font-weight: 600; color: var(--s-mute); }
+.fzs-game-row.is-lose img { opacity: .7; }
+.fzs-game-miens { flex: none; display: flex; align-items: center; gap: 3px; font: 700 11px/20px 'Saira', sans-serif; color: var(--s-ink2); font-variant-numeric: tabular-nums; }
 .fzs-game-miens i { font-style: normal; color: var(--s-red); }
 .fzs-games .fzs-empty { padding: 12px 16px 0; }
 /* Squelette des cartes (fzsMatchsSqueletteHTML) : la case d'un match, mêmes
    mesures, des os à la place du contenu. */
 .fzs-game.fzs-game-os { cursor: default; }
-.fzs-os-st { width: 64px; height: 10px; margin: 3px 0; }
+.fzs-os-st { width: 72px; height: 20px; margin: 0 0 3px -2px; border-radius: 999px; }
 .fzs-os-logo { flex: none; width: 24px; height: 24px; }
 .fzs-os-club { width: 40px; height: 12px; }
 .fzs-jours button { transition: background-color .12s, color .12s; }

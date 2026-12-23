@@ -107,6 +107,16 @@ describe('les sections de la maquette', () => {
         assert.equal(fzsStatutMatch({ state: 'FUT', startTimeUTC: '2026-10-21T23:00:00Z' }), 'Ce soir · 19 h 00');
     });
 
+    test('statut court des cartes : sans « En direct » ni « Ce soir »', () => {
+        const { fzsStatutCarte } = chargerFonctions('accueil-season.js',
+            ['fzsOrdinal', 'FZS_EN_DIRECT', 'FZS_FINI', 'fzsPeriode', 'fzsStatutMatch', 'fzsStatutCarte'], { gameTimeLabel: () => '19 h 00' });
+        assert.equal(fzsStatutCarte({ state: 'LIVE', period: 2, periodType: 'REG', clock: { timeRemaining: '12:41' } }), '2e · 12:41');
+        assert.equal(fzsStatutCarte({ state: 'LIVE' }), 'En direct');
+        assert.equal(fzsStatutCarte({ state: 'FINAL', periodType: 'OT', _hier: true }), 'Hier · Prol.');
+        assert.equal(fzsStatutCarte({ state: 'FINAL', periodType: 'OT' }), 'Final · Prol.');
+        assert.equal(fzsStatutCarte({ state: 'FUT', startTimeUTC: '2026-10-21T23:00:00Z' }), '19 h 00');
+    });
+
     test('les matchs du jour : le calendrier, mis à jour par les feuilles et le direct ; en direct, à venir, puis finis', () => {
         const g = (id, state, start, extra = {}) => ({ id, state, startTimeUTC: start, away: { abbrev: `A${id}`, score: 0 }, home: { abbrev: `H${id}`, score: 0 }, ...extra });
         const storySlides = [{ type: 'live', game: { id: 2, state: 'LIVE', away: { abbrev: 'A2', score: 3 }, home: { abbrev: 'H2', score: 1 } } }];
