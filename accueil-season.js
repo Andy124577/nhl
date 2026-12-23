@@ -45,7 +45,9 @@ const FZS_ICONES = {
     etoile: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/>',
     chandail: '<path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3c-1 1.6-2.4 2.3-4 2.3S9 5.6 8 4Z"/>',
     echange: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
-    chevron: '<path d="m9 6 6 6-6 6"/>'
+    chevron: '<path d="m9 6 6 6-6 6"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    entrer: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M3 12h11M10 8l4 4-4 4"/>'
 };
 function fzsIcone(nom, taille = 22) {
     return `<svg class="fzs-ico" width="${taille}" height="${taille}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${FZS_ICONES[nom] || ''}</svg>`;
@@ -1359,6 +1361,16 @@ async function fzsRendreSemaine() {
     fzsActualiserClassement();
 }
 
+/* ---- Créer ou rejoindre un pool ----
+   Deux boutons discrets, au style des tuiles Mon équipe / Échanges : on
+   peut lancer ou joindre un autre pool sans passer par le menu. */
+function fzsAutresPoolsHTML() {
+    return `<nav class="fzs-pools" aria-label="Créer ou rejoindre un pool">
+            <a class="fzs-pool-btn" href="creer-pool.html">${fzsIcone('plus', 20)}<strong>Créer un pool</strong></a>
+            <a class="fzs-pool-btn" href="rejoindre-pool.html">${fzsIcone('entrer', 20)}<strong>Rejoindre un pool</strong></a>
+        </nav>`;
+}
+
 /* ---- Activité de la ligue ----
    Les offres reçues d'abord (userData.pendingTrades, déjà lues), puis le
    marché et le fil du pool (fzhChargerLigue, accueil-watch.js) : trois
@@ -1527,6 +1539,7 @@ function renderSeasonHome({ tonight, movement, activeName }) {
         <div class="fzs-col fzs-col-b">
             ${fzsMatchsHTML(tonight)}
             ${fzsMeilleursHTML()}
+            ${fzsAutresPoolsHTML()}
             ${fzsMeneursHTML()}
             ${fzsClassementHTML()}
         </div>
