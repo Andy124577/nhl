@@ -200,6 +200,59 @@
         if (lien) survol = setTimeout(() => precharger(lien), 65);
     }, { passive: true });
 
+    /*
+     * Les onglets de la barre du bas, préparés d'avance. Le HTML seul ne
+     * suffit pas à la première visite d'une page lourde : elle n'affiche rien
+     * tant que ses feuilles de style et ses scripts sans `defer` ne sont pas
+     * arrivés. On les met en cache :
+     *   — au repos, une fois par visite et par onglet, ce qui retient le
+     *     premier affichage seulement (de 0 à 60 Ko, déjà en cache ensuite) ;
+     *   — au toucher, tout le reste aussi, pendant que le bouton s'anime
+     *     (navbar.js, initToucherBas) : la page l'aurait demandé de toute façon.
+     */
+    const chauffees = new Map(); // adresse → 1 (l'essentiel) ou 2 (tout)
+    function chauffer(lien, tout) {
+        const conn = navigator.connection;
+        if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return Promise.resolve();
+        const href = cibleDe(lien);
+        const niveau = tout ? 2 : 1;
+        if (!href || (chauffees.get(href) || 0) >= niveau) return Promise.resolve();
+        chauffees.set(href, niveau);
+        const priority = tout ? 'high' : 'low';
+        const lire = url => fetch(url, { priority }).then(r => r.text());
+        return lire(href).then(html => {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const urls = [...doc.querySelectorAll('link[rel="stylesheet"][href], script[src]')]
+                .filter(el => tout || el.tagName === 'LINK' || !(el.defer || el.async))
+                .map(el => new URL(el.getAttribute('href') || el.getAttribute('src'), href))
+                .filter(u => u.origin === location.origin)
+                .map(u => u.href);
+            return Promise.all(urls.map(u => lire(u).catch(() => {})));
+        }).catch(() => { chauffees.delete(href); });
+    }
+
+    document.addEventListener('pointerdown', e => {
+        const onglet = e.target.closest && e.target.closest('.bottom-nav-item');
+        if (onglet) chauffer(onglet, true);
+    }, { passive: true, capture: true });
+
+    window.addEventListener('load', () => setTimeout(() => {
+        if (document.visibilityState === 'hidden') return;
+        const auRepos = window.requestIdleCallback || (f => setTimeout(f, 200));
+        const suite = [...document.querySelectorAll('.bottom-nav-item')].filter(o => o.offsetParent !== null);
+        const prochain = () => {
+            const onglet = suite.shift();
+            if (!onglet) return;
+            const cle = 'fzChauffe:' + onglet.dataset.page;
+            try {
+                if (sessionStorage.getItem(cle)) return prochain();
+                sessionStorage.setItem(cle, '1');
+            } catch (e) { return; }
+            auRepos(() => chauffer(onglet, false).then(prochain));
+        };
+        prochain();
+    }, 1500));
+
     // ---------- 3. Retour arrière instantané ----------
     window.addEventListener('pagehide', e => {
         if (!e.persisted) return;

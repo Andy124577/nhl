@@ -80,7 +80,9 @@ function construireBarres() {
     if (localStorage.getItem('isLoggedIn') !== 'true') { buildLoggedOutNavbar(); return; }
 
     buildLoggedInNavbar(localStorage.getItem('username') || '', localStorage.getItem('isAdmin') === 'true', currentPage);
+    poserPuceMemorisee();
     buildBottomNav(currentPage);
+    poserPastilleMemorisee();
     // Avant tout : replier les onglets que le dernier passage savait
     // fermés. Dans la même tâche que la construction, donc jamais peints.
     appliquerVisibiliteMemorisee();
@@ -158,6 +160,8 @@ async function retrouverSession() {
 // SVG intégrés plutôt que getIcon() : icons.js n'est pas chargé sur
 // classement.html ni draftFini.html, alors que navbar.js tourne partout.
 const NAV_ICON = {
+    cloche: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>`,
+    menu: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`,
     camera: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
     download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
     trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`,
@@ -286,6 +290,8 @@ async function refreshNavbarAvatar(username) {
             ? await FZMemo.charger(`nav:profil:${username}`, lire, { fraisMs: 10 * 60 * 1000 })
             : await lire();
         const url = d.avatarUrl || '';
+        // Même photo que celle déjà affichée : la recréer la ferait clignoter.
+        if (url === (localStorage.getItem('avatarUrl') || '') && document.getElementById('navAvatarImg')) return;
         localStorage.setItem('avatarUrl', url);
         const btn = document.getElementById('userAvatarBtn');
         if (!btn) return;
@@ -294,6 +300,41 @@ async function refreshNavbarAvatar(username) {
             ? `<img src="${_navEsc(url)}" class="user-avatar-img" alt="${initiale}" id="navAvatarImg">`
             : `<img src="Icons/grayUser.png" class="user-avatar-img" alt="${initiale}" id="navAvatarImg">`;
     } catch { /* silent */ }
+}
+
+/**
+ * Le ☰ et la puce du pool actif, tels que la page d'avant les montrait
+ * (poolNav.js, retenirPuce). poolNav.js est différé : sans cette mémoire, la
+ * barre du haut affichait le logo, puis le remplaçait par la puce une fois les
+ * scripts arrivés. poolNav.js reprend ensuite ces deux éléments à son compte.
+ */
+function poserPuceMemorisee() {
+    const gauche = document.querySelector('.navbar-desktop .navbar-left');
+    // Confidentialité et Conditions ne chargent pas poolNav.js : le ☰ n'y ferait rien.
+    if (!gauche || /\/(conditions|confidentialite)\.html$/.test(location.pathname)) return;
+    let puce = null;
+    try { puce = JSON.parse(localStorage.getItem('fzNavPuce') || 'null'); } catch { /* illisible : le logo */ }
+    if (!puce || !puce.nom || puce.user !== localStorage.getItem('username')
+        || puce.nom !== localStorage.getItem('activePool')) return;
+    const marque = gauche.querySelector('.navbar-brand');
+    if (!marque) return;
+    gauche.classList.add('a-puce');
+    gauche.insertAdjacentHTML('afterbegin', `<button type="button" class="fz-burger" id="fzBurger" data-memoire="1" aria-label="Ouvrir le menu" aria-expanded="false">${NAV_ICON.menu}</button>`);
+    marque.insertAdjacentHTML('afterend', `<a id="fzNavbarPool" class="fz-navbar-pool" href="#" onclick="return false" data-nom="${_navEsc(puce.nom)}" data-image="${_navEsc(puce.image)}"><img src="${_navEsc(puce.image)}" class="fz-navbar-pool-img" alt="" onerror="this.src='Icons/grayGroup.png'"><span class="fz-navbar-pool-name">${_navEsc(puce.nom)}</span></a>`);
+    // La cloche (notifications.js), pour qu'elle ne surgisse pas après coup.
+    document.querySelector('.navbar-desktop .navbar-right')?.insertAdjacentHTML('afterbegin',
+        `<div class="fz-notif" data-cloche-attente aria-hidden="true"><span class="fz-notif-btn">${NAV_ICON.cloche}</span></div>`);
+}
+
+/** La pastille des échanges, telle que la page d'avant la montrait. */
+const CLE_PASTILLE = 'fzNavEchanges';
+function poserPastilleMemorisee() {
+    try {
+        const p = JSON.parse(sessionStorage.getItem(CLE_PASTILLE) || 'null');
+        if (p && p.n > 0 && p.user === localStorage.getItem('username') && p.pool === localStorage.getItem('activePool')) {
+            setNavBadge(['desktopTradeBadge', 'bottomTradeBadge'], p.n);
+        }
+    } catch { /* la pastille arrivera avec la réponse du serveur */ }
 }
 
 // ==================== LOGGED OUT NAVBAR ====================
@@ -625,7 +666,7 @@ function ticHaptique() {
  * fonction rendue l'efface. Sans point de contact (clavier), elle part du
  * centre.
  */
-function ondeOnglet(onglet, point, avance = 0) {
+function ondeOnglet(onglet, point) {
     if (typeof onglet.animate !== 'function') return () => {};
     let calque = onglet.querySelector('.bottom-nav-waves');
     if (!calque) {
@@ -646,92 +687,42 @@ function ondeOnglet(onglet, point, avance = 0) {
     onde.animate(mouvementReduit()
         ? [{ transform: 'scale(1)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }]
         : [{ transform: 'scale(0)' }, { transform: 'scale(1)' }],
-        { duration: mouvementReduit() ? 120 : 480, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'forwards' })
-        .currentTime = avance;
+        { duration: mouvementReduit() ? 120 : 420, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'forwards' });
     let effacee = false;
-    // `avance` : le temps déjà joué sur la page d'avant (reprendreToucher).
-    return (avanceFondu = 0) => {
+    return () => {
         if (effacee) return;
         effacee = true;
-        const fondu = onde.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'ease-out', fill: 'forwards' });
-        fondu.onfinish = () => onde.remove();
-        fondu.currentTime = avanceFondu;
+        onde.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease-out', fill: 'forwards' })
+            .onfinish = () => onde.remove();
     };
 }
 
 /*
- * Reprise du mouvement d'une page à l'autre.
+ * Le mouvement va toujours au bout, la page se prépare pendant ce temps.
  *
- * Le toucher dure près d'une seconde (onde 480 ms puis fondu 400 ms, icône
- * qui monte et s'emplit en 400 ms). Une page servie du cache arrive bien
- * avant : le mouvement était coupé net et l'onglet sautait à sa forme
- * finale. Plutôt que de retenir la page, l'ancienne note le toucher
- * (sessionStorage, l'heure, l'onglet, le point du doigt) et la nouvelle
- * rejoue chaque mouvement à partir du temps déjà écoulé : l'onglet
- * précédent finit de s'éteindre, le nouveau finit de s'allumer, l'onde
- * finit de s'étendre. Le tout dans la tâche qui construit la barre, donc
- * avant son premier rendu.
+ * Changer de page au clic coupait le mouvement en plein élan : une page en
+ * cache arrivait avant sa fin, et une page encore jamais vue figeait l'écran
+ * sur une image à moitié animée. Désormais le clic ne part pas tout de
+ * suite : l'onde, l'icône qui monte et s'emplit, l'ancien onglet qui
+ * s'éteint finissent ici, sur la page qui est déjà là et ne fait rien
+ * d'autre, donc sans saccade. La page suivante part dès que le dernier
+ * mouvement de la barre est fini (au plus ATTENTE_MAX).
+ *
+ * L'attente ne se perd pas : dès que le doigt se pose, fzReactif.js met en
+ * cache la page suivante, ses feuilles de style et ses scripts.
  */
-const CLE_TOUCHER = 'fzBarreToucher';
-const DUREE_TOUCHER = 1000;
+const ATTENTE_MAX = 600;
 
-function noterToucher(onglet, ancien, bas) {
-    try {
-        const r = onglet.getBoundingClientRect();
-        const t = Date.now();
-        const deBas = bas && bas.onglet === onglet && t - bas.t < DUREE_TOUCHER;
-        sessionStorage.setItem(CLE_TOUCHER, JSON.stringify({
-            vers: onglet.dataset.page,
-            de: ancien ? ancien.dataset.page : null,
-            tBas: deBas ? bas.t : t,
-            tClic: t,
-            fx: deBas && r.width ? (bas.x - r.left) / r.width : .5,
-            fy: deBas && r.height ? (bas.y - r.top) / r.height : .5,
-        }));
-    } catch { /* stockage fermé : la page arrive sans reprise */ }
-}
-
-function reprendreToucher(nav, choisir) {
-    let note = null;
-    try {
-        note = JSON.parse(sessionStorage.getItem(CLE_TOUCHER) || 'null');
-        sessionStorage.removeItem(CLE_TOUCHER);
-    } catch { return; }
-    if (!note || typeof nav.getAnimations !== 'function') return;
-    const maintenant = Date.now();
-    const depuisClic = maintenant - note.tClic;
-    if (!(depuisClic >= 0 && depuisClic < DUREE_TOUCHER)) return;
-    const parPage = p => p ? nav.querySelector(`.bottom-nav-item[data-page="${p}"]`) : null;
-    const vers = parPage(note.vers);
-    // La page a renvoyé ailleurs (connexion, pool fermé) : rien à reprendre.
-    if (!vers || !vers.classList.contains('active')) return;
-    const de = parPage(note.de);
-
-    // 1. L'état d'avant le toucher, posé sans transition.
-    nav.classList.add('bn-reprise');
-    if (de && de !== vers) choisir(de);
-    getComputedStyle(vers.querySelector('.bottom-nav-icon')).transform;
-    // 2. L'état choisi : les transitions partent, avancées du temps écoulé.
-    nav.classList.remove('bn-reprise');
-    choisir(vers);
-    getComputedStyle(vers.querySelector('.bottom-nav-icon')).transform;
+/** Le temps qu'il reste aux mouvements de la barre, en ms (0 s'il n'y en a plus). */
+function resteMouvement(nav) {
+    if (typeof nav.getAnimations !== 'function') return 0;
+    let reste = 0;
     nav.getAnimations({ subtree: true }).forEach(a => {
-        if (typeof CSSTransition === 'undefined' || a instanceof CSSTransition) a.currentTime = depuisClic;
+        const t = a.effect && a.effect.getComputedTiming ? a.effect.getComputedTiming() : null;
+        if (!t || !isFinite(t.endTime) || a.playState !== 'running') return;
+        reste = Math.max(reste, t.endTime - (a.currentTime || 0));
     });
-
-    if (typeof vers.animate !== 'function') return;
-    // 3. L'onglet relâché revient de son enfoncement.
-    if (!mouvementReduit()) {
-        vers.animate([{ transform: 'scale(.9)' }, { transform: 'none' }],
-            { duration: 120, easing: 'ease' }).currentTime = depuisClic;
-    }
-    // 4. L'onde, repartie du même point et du même instant.
-    const r = vers.getBoundingClientRect();
-    const fx = Math.min(1, Math.max(0, +note.fx || .5));
-    const fy = Math.min(1, Math.max(0, +note.fy || .5));
-    const point = { clientX: r.left + fx * r.width, clientY: r.top + fy * r.height };
-    const effacer = ondeOnglet(vers, point, maintenant - note.tBas);
-    effacer(depuisClic);
+    return Math.min(ATTENTE_MAX, Math.max(0, reste));
 }
 
 function initToucherBas(currentPage) {
@@ -744,7 +735,7 @@ function initToucherBas(currentPage) {
     });
 
     let relacher = null;
-    let dernierBas = null;
+    let depart = null; // la minuterie du changement de page, une fois touché
     const finContact = () => {
         nav.querySelectorAll('.bottom-nav-item.is-pressed').forEach(o => o.classList.remove('is-pressed'));
         if (relacher) { relacher(); relacher = null; }
@@ -755,7 +746,6 @@ function initToucherBas(currentPage) {
         finContact();
         onglet.classList.add('is-pressed');
         relacher = ondeOnglet(onglet, e);
-        dernierBas = { onglet, t: Date.now(), x: e.clientX, y: e.clientY };
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => nav.addEventListener(type, finContact));
 
@@ -763,22 +753,25 @@ function initToucherBas(currentPage) {
         const onglet = e.target.closest('.bottom-nav-item');
         if (!onglet) return;
         if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
         ticHaptique();
         // Au clavier, pas de pointerdown : l'onde part du centre.
         if (e.detail === 0) ondeOnglet(onglet, null)();
-        noterToucher(onglet, nav.querySelector('.bottom-nav-item.active'), e.detail === 0 ? null : dernierBas);
         if (!onglet.classList.contains('active')) choisir(onglet);
+        // Les transitions de l'onglet partent ici ; on mesure ensuite ce
+        // qu'il reste au plus long mouvement de la barre.
+        getComputedStyle(onglet.querySelector('.bottom-nav-icon') || onglet).transform;
+        clearTimeout(depart);
+        const href = onglet.href;
+        depart = setTimeout(() => { location.assign(href); }, resteMouvement(nav));
     });
-
-    // Une page rapide remplace celle-ci avant la fin du mouvement : la
-    // nouvelle page le reprend où il en était.
-    reprendreToucher(nav, choisir);
 
     // Retour arrière depuis le cache : la page revient avec l'onglet
     // touché encore choisi. On rend l'état à la page.
     window.addEventListener('pageshow', e => {
         if (!e.persisted) return;
         relacher = null;
+        clearTimeout(depart);
         nav.querySelectorAll('.bottom-nav-item.is-pressed').forEach(o => o.classList.remove('is-pressed'));
         nav.querySelectorAll('.bottom-nav-wave').forEach(o => o.remove());
         choisir(onglets().find(o => o.dataset.page === ongletDePage(_navPage)) || null);
@@ -1077,6 +1070,9 @@ async function checkPendingTrades() {
         // Le rail (poolNav.js) se redessine souvent : il relit ce compte à
         // chaque rendu plutôt que de dépendre de l'ordre des mises à jour.
         window.fzEchangesEnAttente = echanges.length;
+        try {
+            sessionStorage.setItem(CLE_PASTILLE, JSON.stringify({ user: username, pool: localStorage.getItem('activePool'), n: echanges.length }));
+        } catch { /* stockage fermé */ }
         // « ficheTradeBadge » : le bouton « Échanges » de la fiche de mon
         // équipe (classement.js), quand elle est à l'écran.
         setNavBadge(['desktopTradeBadge', 'bottomTradeBadge', 'railTradeBadge', 'ficheTradeBadge'],
@@ -1256,7 +1252,7 @@ async function logout(event) {
         });
     } catch { /* le cookie expirera de lui-même */ }
 
-    ['isLoggedIn', 'username', 'isAdmin', 'activeUser', 'avatarUrl', 'activePool', 'draftClan', 'fzAlertes:v1', 'fzDraftMemoire']
+    ['isLoggedIn', 'username', 'isAdmin', 'activeUser', 'avatarUrl', 'activePool', 'fzNavPuce', 'draftClan', 'fzAlertes:v1', 'fzDraftMemoire']
         .forEach(cle => localStorage.removeItem(cle));
     window.location.href = 'index.html';
 }

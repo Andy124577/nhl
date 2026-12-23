@@ -647,7 +647,14 @@
 
     function monterHamburger() {
         const gauche = document.querySelector('.navbar-desktop .navbar-left');
-        if (!gauche || document.getElementById('fzBurger')) return;
+        if (!gauche) return;
+        // Déjà posé de mémoire par navbar.js (poserPuceMemorisee) : il ne lui
+        // manque que son geste.
+        const pose = document.getElementById('fzBurger');
+        if (pose) {
+            if (pose.dataset.memoire) { delete pose.dataset.memoire; pose.addEventListener('click', ouvrirTiroir); }
+            return;
+        }
         const bouton = document.createElement('button');
         bouton.type = 'button';
         bouton.className = 'fz-burger';
@@ -657,6 +664,14 @@
         bouton.innerHTML = ICONES.menu;
         bouton.addEventListener('click', ouvrirTiroir);
         gauche.insertBefore(bouton, gauche.firstChild);
+    }
+
+    /** Pour que la page suivante montre la puce tout de suite (navbar.js). */
+    function retenirPuce(puce) {
+        try {
+            if (puce) localStorage.setItem('fzNavPuce', JSON.stringify({ ...puce, user: localStorage.getItem('username') || '' }));
+            else localStorage.removeItem('fzNavPuce');
+        } catch (e) { /* navigation privée */ }
     }
 
     /**
@@ -685,18 +700,28 @@
         if (puce.hidden) return;
 
         if (!courant) {
+            retenirPuce(null);
             puce.href = 'rejoindre-pool.html';
             puce.className = 'fz-navbar-pool fz-navbar-pool-empty';
             puce.onclick = null;
+            delete puce.dataset.nom;
             puce.innerHTML = `<span>Rejoindre un pool</span>`;
             return;
         }
 
+        const image = FZPool.image(courant.data);
+        retenirPuce({ nom: courant.name, image });
         puce.href = '#';
         puce.className = 'fz-navbar-pool';
-        puce.innerHTML = `<img src="${echapper(FZPool.image(courant.data))}" class="fz-navbar-pool-img" alt=""
-                               onerror="this.src='Icons/grayGroup.png'">` +
-            `<span class="fz-navbar-pool-name">${echapper(courant.name)}</span>`;
+        // Même pool que la puce déjà posée : on n'y touche pas, l'image
+        // clignoterait en se rechargeant.
+        if (puce.dataset.nom !== courant.name || puce.dataset.image !== image) {
+            puce.innerHTML = `<img src="${echapper(image)}" class="fz-navbar-pool-img" alt=""
+                                   onerror="this.src='Icons/grayGroup.png'">` +
+                `<span class="fz-navbar-pool-name">${echapper(courant.name)}</span>`;
+            puce.dataset.nom = courant.name;
+            puce.dataset.image = image;
+        }
         puce.onclick = e => { e.preventDefault(); ouvrirTiroir(); };
     }
 

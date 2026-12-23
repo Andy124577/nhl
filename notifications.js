@@ -684,6 +684,8 @@
     function monterCloche() {
         const droite = document.querySelector('.navbar-desktop .navbar-right');
         if (!droite || parId('fzNotifWrap')) return false;
+        // La cloche d'attente posée par navbar.js cède sa place à la vraie.
+        droite.querySelector('[data-cloche-attente]')?.remove();
         droite.insertAdjacentHTML('afterbegin', `
             <div class="fz-notif" id="fzNotifWrap">
                 <button type="button" class="fz-notif-btn" id="fzNotifBtn" aria-label="Notifications"
