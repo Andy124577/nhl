@@ -186,10 +186,10 @@ async function loadPendingTrades() {
     if (!userData.username) { userData.pendingTrades = []; return; }
     try {
         const res = await fetch(`${BASE_URL}/trades/pending/${encodeURIComponent(userData.username)}`, { cache: 'no-store' });
-        userData.pendingTrades = res.ok ? await res.json() : [];
+        // Une relecture ratée garde les offres déjà connues.
+        if (res.ok) userData.pendingTrades = await res.json();
     } catch (err) {
         console.warn('Could not load pending trades:', err);
-        userData.pendingTrades = [];
     }
 }
 

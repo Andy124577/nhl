@@ -118,43 +118,6 @@ function fzEquipeDuJoueur(poolData, noms) {
         return span;
     }
 
-    /**
-     * Les tons du bandeau (design « Logo gravé ») : la couleur du club, très
-     * foncée à gauche sous le texte (t0), puis de plus en plus vive vers la
-     * droite (em2, em), là où le grand logo est creusé. Chaque ton vise une
-     * luminance, pas une clarté : un vert et un bleu au même niveau ont alors
-     * le même poids, et le texte blanc reste lisible pour les 32 clubs.
-     *
-     * Un club or ou bleu pâle sur noir (Boston, Pittsburgh, Utah, Vegas) part
-     * de sa couleur sombre : l'or reste au trait et au logo, pas en fond.
-     * Le trait sous la photo prend l'autre couleur du club ; trop sombre pour
-     * le fond foncé de la fiche, il passe au blanc (Montréal, Toronto…) ; en
-     * thème clair, un trait blanc disparaîtrait sur la page : il prend alors
-     * le ton vif du bandeau.
-     */
-    function tonsDuBandeau(code) {
-        const [primary, secondary] = getTeamColors(code);
-        const surNoir = hexLuminance(primary) > .3 && hexLuminance(secondary) < .06;
-        const base = surNoir ? secondary : primary, autre = surNoir ? primary : secondary;
-        const [r, g, b] = [1, 3, 5].map(i => parseInt(base.slice(i, i + 2), 16) / 255);
-        const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
-        const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
-        const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-        const hsl = (sat, lig) => {
-            const c = (1 - Math.abs(2 * lig - 1)) * sat, x = c * (1 - Math.abs(h % 2 - 1)), m = lig - c / 2;
-            const [rr, gg, bb] = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x];
-            return '#' + [rr, gg, bb].map(v => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
-        };
-        const ton = (cible, satMax) => {
-            let bas = 0, haut = 1;
-            for (let i = 0; i < 18; i++) { const mi = (bas + haut) / 2; if (hexLuminance(hsl(Math.min(s, satMax), mi)) < cible) bas = mi; else haut = mi; }
-            return hsl(Math.min(s, satMax), (bas + haut) / 2);
-        };
-        const em = ton(.11, .72);
-        return { t0: ton(.007, .9), em2: ton(.036, .8), em,
-            trait: hexLuminance(autre) >= .1 ? autre : '#FFFFFF',
-            traitClair: hexLuminance(autre) < .6 ? autre : em };
-    }
     const el = id => document.getElementById(id);
     let request = 0, active = null, previousFocus = null, previousOverflow = '';
     // La saison que montrent les tuiles (« 2026-27 »), et la séquence de
@@ -175,19 +138,7 @@ function fzEquipeDuJoueur(poolData, noms) {
             <button class="close-modal" type="button" aria-label="Fermer la fiche du joueur">×</button>
             <div class="cmh-scroll" id="careerScroll">
             <header class="cmh-hero" id="careerNameBanner">
-                <svg class="cmh-defs" width="0" height="0" aria-hidden="true" focusable="false"><filter id="cmhGrave" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
-                    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .3 .59 .11 0 0" result="lum"/>
-                    <feComposite in="SourceAlpha" in2="lum" operator="arithmetic" k2="-.55" k3="-.45" k4="1" result="h0"/>
-                    <feGaussianBlur in="h0" stdDeviation="1.3" result="h"/>
-                    <feDiffuseLighting in="h" surfaceScale="6" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="225" elevation="42"/></feDiffuseLighting>
-                    <feFlood id="cmhGraveFond" flood-color="#2A3140" result="fl"/><feComposite in="fl" in2="SourceAlpha" operator="in" result="base"/>
-                    <feComposite in="base" in2="d" operator="arithmetic" k1="1.35" result="lit"/>
-                    <feOffset in="SourceAlpha" dx="4" dy="5" result="o1"/><feComposite in="SourceAlpha" in2="o1" operator="out" result="r1"/><feGaussianBlur in="r1" stdDeviation="2.6" result="r1b"/>
-                    <feFlood flood-color="#000" flood-opacity=".7"/><feComposite in2="r1b" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="ish"/>
-                    <feOffset in="SourceAlpha" dx="-2" dy="-2" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out" result="r2"/><feGaussianBlur in="r2" stdDeviation="1.1" result="r2b"/>
-                    <feFlood flood-color="#fff" flood-opacity=".28"/><feComposite in2="r2b" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="ihl"/>
-                    <feMerge><feMergeNode in="lit"/><feMergeNode in="ish"/><feMergeNode in="ihl"/></feMerge>
-                </filter></svg>
+                <svg class="cmh-defs" width="0" height="0" aria-hidden="true" focusable="false">${filtreLogoGrave('cmhGrave')}</svg>
                 <div class="cmh-hero-art" aria-hidden="true"><i class="cmh-hero-sheen"></i><img class="cmh-hero-grave" id="careerBannerGrave" alt="" hidden><img class="cmh-hero-crest" id="careerBannerLogo" alt="" hidden></div>
                 <div class="cmh-hero-name">
                     <h2 class="cmh-name" id="careerPlayerName"><span class="cmh-first" id="careerFirstName"></span> <span class="cmh-last" id="careerLastName">Fiche du joueur</span></h2>
@@ -353,10 +304,9 @@ function fzEquipeDuJoueur(poolData, noms) {
         card.dataset.team = code || 'neutral';
         // Les tons servent au bandeau et à la feuille du dessous (onglets,
         // fondu, tuile des points) : posés sur la fiche entière.
-        const tons = tonsDuBandeau(code);
+        const tons = tonsLogoGrave(...getTeamColors(code));
         for (const [key, value] of Object.entries({ 'hero-t0': tons.t0, 'hero-em2': tons.em2, 'hero-em': tons.em,
             'hero-em-rgb': rgb(tons.em), 'hero-trait': tons.trait, 'hero-trait-clair': tons.traitClair })) card.style.setProperty(`--${key}`, value);
-        el('cmhGraveFond').setAttribute('flood-color', tons.em2);
         // Le grand logo creusé part du PNG d'origine (teamLogos.css ne le
         // remplace pas, voir .cmh-hero-grave) ; le vrai logo, posé par-dessus,
         // prend la variante claire des quatre crests marine.

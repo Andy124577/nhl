@@ -37,16 +37,16 @@ describe('accueil de saison', () => {
         assert.doesNotMatch(SAISON, /fzsLoadNews|fzmNewsWrap/);
     });
 
-    test('de haut en bas, comme la maquette « 6b Éditorial » : position, mes joueurs, activité, meneurs ; matchs, meilleurs, classements ; alignements, À lire', () => {
+    test('de haut en bas, comme la maquette « E copie » : position, tuiles, mes vedettes, activité ; matchs, meilleurs, meneurs, classements ; alignements, À lire', () => {
         const rendu = corpsRendu();
-        const ordre = ['fzsHeroHTML', 'fzsJoueursHTML', 'fzsActiviteHTML', 'fzsMeneursHTML', 'fzsMatchsHTML', 'fzsMeilleursHTML', 'fzsClassementHTML', 'fzsAlignementsHTML', 'data-fz-bloc="actualites"']
+        const ordre = ['fzsHeroHTML', 'fzsTuilesHTML', 'fzsJoueursHTML', 'fzsActiviteHTML', 'fzsMatchsHTML', 'fzsMeilleursHTML', 'fzsMeneursHTML', 'fzsClassementHTML', 'fzsAlignementsHTML', 'data-fz-bloc="actualites"']
             .map(cle => rendu.indexOf(cle));
         ordre.forEach((pos, i) => assert.ok(pos >= 0, `bloc ${i} absent`));
         assert.deepEqual([...ordre].sort((x, y) => x - y), ordre, 'les blocs doivent suivre cet ordre');
         // Au téléphone, une seule colonne dans l'ordre de la maquette.
         const css = lire('accueil-season.css');
         const rang = cls => Number(css.match(new RegExp(`\\.fzs \\.${cls} \\{ order: (\\d+); \\}`))[1]);
-        const telephone = ['fzs-hero', 'fzs-games', 'fzs-mine', 'fzs-top', 'fzs-activity', 'fzs-leaders', 'fzs-ranks', 'fzs-lines', 'fzs-read'].map(rang);
+        const telephone = ['fzs-hero', 'fzs-tuiles', 'fzs-mine', 'fzs-games', 'fzs-top', 'fzs-activity', 'fzs-leaders', 'fzs-ranks', 'fzs-lines', 'fzs-read'].map(rang);
         // Les meneurs juste sous « Activité de la ligue », au téléphone aussi.
         assert.equal(rang('fzs-leaders') - rang('fzs-activity'), 1);
         assert.deepEqual([...telephone].sort((x, y) => x - y), telephone);
@@ -133,6 +133,125 @@ describe('les sections de la maquette', () => {
         assert.equal(avec(9)(un, []), 'auj', 'pas de match hier : ceux du jour');
         assert.equal(avec(9)(un, null), 'hier', 'hier se charge encore');
         assert.equal(avec(20)([], un), 'hier', 'pas de match ce soir : les résultats d’hier');
+    });
+
+    test('mes vedettes : les points d’abord, puis la glace, puis les meilleurs de la saison à venir ; les autres gardent leur ordre', () => {
+        const { fzsVedettes } = chargerFonctions('accueil-season.js', ['fzsVedettes']);
+        const l = (nom, rang, points, extra = {}) => ({ nom, rang, points, ...extra });
+        const noms = liste => Array.from(liste, x => x.nom);
+        const lignes = [l('Glace', 0, 0), l('Direct1', 0, 1), l('Tôt', 1, 0, { avenir: true, saison: 10 }), l('Tard', 1, 0, { avenir: true, saison: 40 }), l('Final3', 2, 3), l('Final0', 2, 0)];
+        const r = fzsVedettes(lignes);
+        assert.deepEqual(noms(r.vedettes), ['Final3', 'Direct1', 'Glace']);
+        assert.deepEqual(noms(r.autres), ['Tôt', 'Tard', 'Final0']);
+        // Avant les matchs : la saison décide, pas l'heure.
+        assert.deepEqual(noms(fzsVedettes(lignes.filter(x => x.avenir)).vedettes), ['Tard', 'Tôt']);
+        // À points égaux, celui qui joue encore passe devant.
+        assert.deepEqual(noms(fzsVedettes([l('Fini', 2, 1), l('Joue', 0, 1)]).vedettes), ['Joue', 'Fini']);
+        assert.deepEqual(noms(fzsVedettes([]).vedettes), []);
+    });
+
+    test('nom de famille : tout ce qui suit le prénom', () => {
+        const { fzsNomFamille } = chargerFonctions('accueil-season.js', ['fzsNomFamille']);
+        assert.equal(fzsNomFamille('James van Riemsdyk'), 'van Riemsdyk');
+        assert.equal(fzsNomFamille('Ryan Nugent-Hopkins'), 'Nugent-Hopkins');
+        assert.equal(fzsNomFamille('Cher'), 'Cher');
+    });
+
+    test('mes vedettes : jamais un absent ; à la mise au jeu, la saison départage ; aucun marqueur caché plus bas', () => {
+        const { fzsVedettes } = chargerFonctions('accueil-season.js', ['fzsVedettes']);
+        const l = (nom, rang, points, extra = {}) => ({ nom, rang, points, saison: 0, ...extra });
+        const noms = liste => Array.from(liste, x => x.nom);
+        const zero = [l('Quatrième trio', 0, 0, { saison: 4 }), l('Vedette', 0, 0, { saison: 50 }), l('Blessé', 3, 0, { saison: 90, avenir: true, absent: 'Absent' })];
+        assert.deepEqual(noms(fzsVedettes(zero).vedettes), ['Vedette', 'Quatrième trio']);
+        assert.deepEqual(noms(fzsVedettes(zero).autres), ['Blessé']);
+        const soir = [l('Direct0', 0, 0), l('Plus tard', 1, 0, { avenir: true }), l('F1', 2, 4), l('F2', 2, 3), l('F3', 2, 3), l('F4', 2, 2)];
+        assert.deepEqual(noms(fzsVedettes(soir).autres), ['F4', 'Direct0', 'Plus tard']);
+    });
+
+    describe('quelle soirée raconter', () => {
+        const HIER = 1, AUJOURDHUI = 2;
+        const charger = ({ matin = true, calendrier = [{ id: AUJOURDHUI, state: 'FUT', startTimeUTC: '2026-10-22T00:00:00Z', away: { abbrev: 'MTL' }, home: { abbrev: 'TOR' } }], blessures = {} } = {}) =>
+            chargerFonctions('accueil-season.js', ['FZS_EN_DIRECT', 'FZS_SANS_FEUILLE', 'fzsPts', 'fzsPeriode', 'fzsPosition', 'fzsContre', 'fzsLignesDuSoir',
+                'fzsParJournee', 'fzsSoireeARaconter', 'fzsAbsence', 'fzsJoueursAvantMatch', 'fzsLignesJoueurs'], {
+                fzsFeuilleHier: { jour: null, feuille: null }, todayISO: () => AUJ, fzsHierISO: () => '2026-10-20', fzsAvantMidi: () => matin, gameTimeLabel: () => '19 h 00',
+                calData: { days: [{ date: AUJ, games: calendrier }] },
+                activeRosterNames: () => ['Suzuki', 'Hutson'], getPlayerStats: n => ({ teamAbbrev: 'MTL', position: 'C', points: n === 'Hutson' ? 9 : 5 }),
+                fzdPointsCeSoir: p => p.pts, goaliePoolPoints: () => 0,
+                getPlayerInjury: n => blessures[n] || null, injStatusFr: b => b.status,
+                window: { FZDuelAccueil: require('../../lib/duelAccueil.js') }, FZDuelAccueil: require('../../lib/duelAccueil.js')
+            }).fzsLignesJoueurs;
+        const match = (id, state) => ({ id, state, away: { abbrev: 'MTL', score: 3 }, home: { abbrev: 'BOS', score: 1 } });
+        const ligne = (id, pts) => ({ gameId: id, playerName: 'Suzuki', teamAbbrev: 'MTL', position: 'F', goals: pts, assists: 0, pts });
+
+        test('le matin : hier, et « ce soir » ne compte que le calendrier du jour, même deux soirs de suite', () => {
+            const r = charger()({ games: [match(HIER, 'OFF')], players: [ligne(HIER, 2)] });
+            assert.equal(r.hier, true);
+            assert.equal(r.total, 2);
+            assert.deepEqual(Array.from(r.lignes, l => l.nom), ['Suzuki']);
+            assert.deepEqual(Array.from(r.ceSoir, l => l.nom).sort(), ['Hutson', 'Suzuki'], 'Suzuki a joué hier et joue encore ce soir');
+        });
+        test('l’après-midi, place à ce soir ; mais un soir sans match garde hier', () => {
+            const feuille = { games: [match(HIER, 'OFF')], players: [ligne(HIER, 2)] };
+            assert.equal(charger({ matin: false })(feuille).hier, false);
+            assert.equal(charger({ matin: false, calendrier: [] })(feuille).hier, true);
+        });
+        test('passé minuit, un match d’hier encore en jeu reste la soirée en cours', () => {
+            const r = charger()({ games: [match(HIER, 'LIVE')], players: [ligne(HIER, 1)] });
+            assert.equal(r.hier, false);
+            assert.deepEqual(Array.from(r.lignes, l => l.nom), ['Suzuki']);
+        });
+        test('un match du jour commencé : ce soir, sans les points d’hier', () => {
+            const r = charger()({ games: [match(HIER, 'OFF'), match(AUJOURDHUI, 'LIVE')], players: [ligne(HIER, 5), ligne(AUJOURDHUI, 1)] });
+            assert.equal(r.hier, false);
+            assert.equal(r.total, 1);
+        });
+        test('un absent passe en bas avec son statut ; au jour le jour, il peut jouer', () => {
+            const r = charger({ matin: false, blessures: { Hutson: { status: 'Out' }, Suzuki: { status: 'Day-To-Day' } } })({ games: [], players: [] });
+            assert.deepEqual(Array.from(r.lignes, l => [l.nom, l.absent]), [['Suzuki', null], ['Hutson', 'Out']]);
+        });
+    });
+
+    test('la tuile Mon équipe : le geste à faire d’abord, sinon qui joue', () => {
+        const { fzsStatutEquipe } = chargerFonctions('accueil-season.js', ['fzsPluriel', 'fzsStatutEquipe']);
+        const l = (rang, absent = null) => ({ rang, absent });
+        assert.equal(fzsStatutEquipe([l(1), l(1), l(3, 'Absent')], 12, 0).texte, '2 sur 12 ce soir');
+        assert.equal(fzsStatutEquipe([l(1), l(1), l(3, 'Absent')], 12, 0).court, '2 ce soir');
+        assert.equal(fzsStatutEquipe([l(2), l(2)], 12, 0).texte, '2 sur 12 ont joué');
+        assert.equal(fzsStatutEquipe([l(2)], 12, 0).court, '1 a joué');
+        assert.equal(fzsStatutEquipe([l(3, 'Absent')], 12, 0).texte, 'Personne ce soir');
+        assert.deepEqual({ ...fzsStatutEquipe([l(1)], 12, 2) }, { texte: '2 blessés à remplacer', court: '2 blessés', alerte: true });
+    });
+
+    test('blessés à remplacer : seulement en tête-à-tête, et si un remplaçant du même poste joue ce soir', () => {
+        const compte = ({ h2h = true, banc }) => chargerFonctions('accueil-season.js', ['fzsBlessesARemplacer'], {
+            fzdPoolH2H: () => h2h, FZPool: { team: () => ({ data: { offensive: ['Suzuki'], bench: banc } }) },
+            fzsJoueursAvantMatch: noms => noms.filter(n => n !== 'Repos').map(name => ({ name, info: { teamAbbrev: 'MTL' } })),
+            fzsAbsence: n => (n === 'Blessé' ? 'Absent' : null)
+        }).fzsBlessesARemplacer([{ nom: 'Suzuki', avenir: true, absent: 'Absent' }]);
+        assert.equal(compte({ banc: [{ nom: 'Caufield', categorie: 'offensive' }] }), 1);
+        assert.equal(compte({ banc: [{ nom: 'Caufield', categorie: 'offensive' }], h2h: false }), 0);
+        for (const banc of [[], ['Repos'], ['Blessé'], [{ nom: 'Hutson', categorie: 'defensive' }]]) assert.equal(compte({ banc }), 0);
+    });
+
+    test('le fond de la carte du rang : foncé sous le texte, vif à droite, lisible pour chaque club', () => {
+        const couleurs = require('../../teamColors.js');
+        const { fzsFondRang } = chargerFonctions('accueil-season.js', ['fzsFondRang'], couleurs);
+        const contraste = fond => 1.05 / (couleurs.hexLuminance(fond) + 0.05);
+        for (const club of [...Object.keys(couleurs.NHL_TEAM_COLORS), null]) {
+            const f = fzsFondRang(club);
+            assert.ok(couleurs.hexLuminance(f.t0) < couleurs.hexLuminance(f.em2) && couleurs.hexLuminance(f.em2) < couleurs.hexLuminance(f.em), `${club} : du foncé au vif`);
+            assert.ok(contraste(f.em) >= 4.5, `${club} : texte blanc sur le ton le plus vif`);
+        }
+        // Le creux garde le PNG d'origine ; le vrai logo prend la variante claire.
+        assert.deepEqual([fzsFondRang('TOR').grave, fzsFondRang('TOR').logo], ['teams/TOR.png', 'teams/dark/TOR.svg']);
+        assert.equal(fzsFondRang(null).logo, null);
+        assert.equal(fzsFondRang('ARI').grave, null, 'club historique : pas de logo');
+    });
+
+    test('les photos de l’accueil évitent le carré gris de lazy-load.js', () => {
+        assert.match(SAISON, /fzs-vedette-photo" src="[^"]+" alt="" data-no-lazy/);
+        assert.match(SAISON, /fzs-top-mug" src="[^"]+" alt="" loading="lazy" data-no-lazy/);
+        assert.match(lire('accueil-dash.js'), /src="\$\{escapeHTML\(src\)\}" alt="" loading="lazy" data-no-lazy/);
     });
 
     test('ce soir pour un club : en jeu, final, l’heure contre l’adversaire, ou repos', () => {

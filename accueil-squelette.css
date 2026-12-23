@@ -40,13 +40,18 @@ html.fz-home-pending .fz-home-sk { display: block; }
    bureau ; la carte de position, des rails de cartes et des listes. */
 .ask-s { display: flex; flex-direction: column; gap: 14px; padding: 8px 10px calc(96px + env(safe-area-inset-bottom)); }
 .ask-s-col { display: contents; }
-.ask-s-hero { order: 1; display: flex; align-items: center; gap: 16px; min-height: 132px; padding: 18px; border-radius: 24px; }
-.ask-s-games { order: 2; }
-.ask-s-mine { order: 3; }
-.ask-s-top { order: 4; }
-.ask-s-act { order: 5; }
-.ask-s-rank { flex: none; width: 96px; height: 96px; border-radius: 24px; }
-.ask-s-big { width: 60%; height: 34px; border-radius: 6px; }
+.ask-s-hero { order: 1; display: flex; flex-direction: column; gap: 16px; min-height: 183px; box-sizing: border-box; padding: 18px; border-radius: 24px; }
+.ask-s-rang { display: flex; align-items: center; gap: 16px; }
+.ask-s-tuiles { order: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 2px; }
+.ask-s-tuiles .ask-panel { display: flex; flex-direction: column; justify-content: space-between; min-height: 84px; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; }
+.ask-s-mine { order: 3; min-height: 457px; }
+.ask-s-games { order: 4; }
+.ask-s-top { order: 5; min-height: 360px; }
+.ask-s-act { order: 6; min-height: 323px; }
+.ask-s-rank { flex: none; width: 76px; height: 66px; border-radius: 12px; }
+.ask-s-big { width: 40%; height: 34px; border-radius: 6px; }
+.ask-s-vedettes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 6px 12px 8px; }
+.ask-s-vedettes > span { height: 94px; margin-top: 16px; border-radius: 16px; }
 .ask-s-sec { padding: 0; border-radius: 18px; }
 .ask-s-head { display: flex; align-items: center; gap: 10px; padding: 18px 16px 8px; }
 .ask-s-head h2 { font: 800 18px/20px 'Saira Condensed', sans-serif; letter-spacing: .8px; }
@@ -55,11 +60,12 @@ html.fz-home-pending .fz-home-sk { display: block; }
 .ask-s .ask-row-av { width: 38px; height: 38px; }
 .ask-s-pts { flex: none; width: 26px; height: 16px; }
 .ask-s-rail { display: flex; gap: 10px; overflow: hidden; padding: 12px 16px 16px; }
-.ask-s-card { flex: none; width: 224px; height: 170px; border-radius: 18px; }
+.ask-s-card { flex: none; width: 224px; height: 125px; border-radius: 18px; }
 .ask-s-top .ask-s-card { width: 168px; height: 214px; border-radius: 16px; }
-@media (min-width: 900px) {
+@media (min-width: 769px) {
     .ask-s { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; max-width: 1240px; margin: 0 auto; padding: 24px 24px 56px; }
     .ask-s-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    .ask-s-games { min-height: 239px; }
 }
 
 /* ==================== REPÊCHAGE ====================
@@ -99,8 +105,10 @@ html.fz-home-pending .fz-home-sk { display: block; }
 .ask-paths,
 .ask-features { opacity: 0; animation: fzOsMonte .35s ease-out forwards; animation-delay: calc(var(--i, 0) * 60ms); }
 
-@media (min-width: 900px) {
+@media (min-width: 769px) {
     .ask-d-hero, .ask-d-sec { border-radius: 18px; }
+}
+@media (min-width: 900px) {
     .ask-onboard { padding: 40px 24px 56px; gap: 12px; }
     .ask-headline { width: 620px; height: 46px; }
     .ask-headline.is-short { display: none; }

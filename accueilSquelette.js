@@ -52,8 +52,9 @@
 
     function saison() {
         // Même charpente que l'accueil de saison (accueil-season.js) : ma
-        // position, les matchs ce soir, mes joueurs, les meilleurs de la
-        // semaine et l'activité de la ligue ; deux colonnes au bureau.
+        // position, les tuiles Mon équipe et Échanges, mes vedettes, les
+        // matchs ce soir, les meilleurs joueurs et l'activité de la ligue ;
+        // deux colonnes au bureau.
         const rail = (titre, n, cls, i) => `
             <section class="ask-panel ask-s-sec ${cls}" style="--i:${i}">
                 <div class="ask-s-head"><h2>${titre}</h2></div>
@@ -62,13 +63,18 @@
         return `
             <div class="ask-s">
                 <div class="ask-s-col">
-                    <div class="ask-panel ask-s-hero" style="--i:0">${os('ask-s-rank')}<span class="ask-row-txt">${mat('ask-row-l2', '40%')}${os('ask-s-big')}${mat('ask-row-l2', '30%')}</span></div>
-                    ${liste('Mes joueurs ce soir', 6, 'ask-s-mine', 2)}
+                    <div class="ask-panel ask-s-hero" style="--i:0">${mat('ask-row-l2', '48%')}<span class="ask-s-rang">${os('ask-s-rank')}${os('ask-s-big')}</span>${mat('ask-row-l2', '62%')}</div>
+                    <div class="ask-s-tuiles" style="--i:1">${repete(2, () => `<div class="ask-panel">${os('ask-row-l1', '62%')}${mat('ask-row-l2', '80%')}</div>`)}</div>
+                    <section class="ask-panel ask-s-sec ask-s-mine" style="--i:2">
+                        <div class="ask-s-head"><h2>Mes vedettes</h2></div>
+                        <div class="ask-s-vedettes">${repete(3, () => '<span class="fz-bone-flat"></span>')}</div>
+                        ${repete(4, k => ligne(k, true))}
+                    </section>
                     ${liste('Activité de la ligue', 3, 'ask-s-act', 4)}
                 </div>
                 <div class="ask-s-col">
                     ${rail('Matchs ce soir', 3, 'ask-s-games', 1)}
-                    ${rail('Meilleurs de la semaine', 3, 'ask-s-top', 3)}
+                    ${rail('Meilleurs joueurs', 3, 'ask-s-top', 3)}
                 </div>
             </div>`;
     }
