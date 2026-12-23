@@ -1597,26 +1597,21 @@ async function deleteMyAccount() {
 }
 
 // ==================== PIED DE PAGE / MENTIONS LÉGALES ====================
-// Avis de non-affiliation : obligatoire pour appuyer l'usage nominatif des
-// marques et logos d'équipes. Injecté sur toutes les pages via la navbar —
-// il ne protège que là où les noms et logos s'affichent, donc il y reste.
-//
-// Les liens vers les politiques, eux, n'ont pas à se répéter au bas de
-// chaque écran : une fois connecté, le menu du compte les porte. On ne les
-// garde ici que pour le visiteur, qui n'a pas ce menu — et pour qui
-// l'accueil est souvent le seul point d'entrée vers les politiques.
-// (login.html et signup.html gardent les leurs, au moment de la collecte.)
+// Visiteurs seulement. Une fois connecté, rien au bas des pages : les liens
+// « Confidentialité » et « Conditions » sont dans le menu ☰ (poolNav.js) et
+// dans le menu du compte. L'avis de non-affiliation reste ici, sur la page
+// des visiteurs, et dans conditions.html. La Loi 25 demande une politique
+// facile à trouver, pas un pied de page sur chaque écran.
+// (login.html et signup.html gardent leurs liens, au moment de la collecte.)
 function renderLegalFooter() {
     if (document.querySelector('.site-legal-footer')) return;
+    if (localStorage.getItem('isLoggedIn') === 'true') return;
 
-    const invite = localStorage.getItem('isLoggedIn') !== 'true';
     const year = new Date().getFullYear();
-    const liens = invite
-        ? `<a href="confidentialite.html">Politique de confidentialité</a>
+    const liens = `<a href="confidentialite.html">Politique de confidentialité</a>
            <span aria-hidden="true">·</span>
            <a href="conditions.html">Conditions d'utilisation</a>
-           <span aria-hidden="true">·</span>`
-        : '';
+           <span aria-hidden="true">·</span>`;
     const html = `
         <footer class="site-legal-footer">
             <p class="legal-disclaimer">
