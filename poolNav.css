@@ -105,7 +105,8 @@
 }
 
 @media (max-width: 768px) {
-    body.fz-has-sidebar .navbar-brand { display: none; }
+    body.fz-has-sidebar .navbar-brand,
+    .navbar-left.a-puce .navbar-brand { display: none; }
     .fz-navbar-pool { display: flex; }
 }
 

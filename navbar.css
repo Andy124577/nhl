@@ -711,7 +711,7 @@ html[data-theme="light"] body {
     /* L'onde se glisse sous l'icône et le libellé : z-index -1 ne quitte
        pas l'onglet. */
     isolation: isolate;
-    transition: color 250ms ease, transform 120ms ease;
+    transition: color 220ms ease, transform 120ms ease;
 }
 /* Couleurs posées sous .bottom-nav : les liens de <nav> d'une page
    (stats-premium.css, « body.fz-stats nav a ») ne les reprennent pas. */
@@ -740,14 +740,14 @@ html[data-theme="light"] body {
     font-size: inherit;
     filter: none;
     transform: none;
-    transition: transform 400ms var(--bn-spring);
+    transition: transform 340ms var(--bn-spring);
 }
 .bottom-nav-item.active .bottom-nav-icon { transform: translateY(-2px) scale(1.1); }
 .bottom-nav-icon svg {
     width: 25px;
     height: 25px;
     fill: currentColor;
-    transition: opacity 250ms ease, transform 350ms cubic-bezier(.34, 1.5, .64, 1);
+    transition: opacity 220ms ease, transform 300ms cubic-bezier(.34, 1.5, .64, 1);
 }
 .bottom-nav-icon .bn-plein {
     position: absolute;
@@ -791,12 +791,6 @@ html[data-theme="light"] body {
 /* Le point ou le compte, au coin haut droit de l'icône. */
 .bottom-nav-item .notif-badge { top: 6px; right: auto; left: calc(50% + 6px); border-color: var(--bn-bg); }
 
-/* Le temps de poser l'état d'avant le toucher, sur la page qui le reprend
-   (navbar.js, reprendreToucher). */
-.bottom-nav.bn-reprise .bottom-nav-item,
-.bottom-nav.bn-reprise .bottom-nav-icon,
-.bottom-nav.bn-reprise .bottom-nav-icon svg { transition: none !important; }
-
 /* Mouvement réduit : la couleur, le tic et un éclat sans expansion
    (navbar.js) disent encore le toucher ; rien ne monte ni ne rebondit. */
 @media (prefers-reduced-motion: reduce) {
@@ -807,3 +801,21 @@ html[data-theme="light"] body {
     .bottom-nav-icon svg { transition: opacity 150ms ease; }
     .bottom-nav-icon .bn-plein { transform: none; }
 }
+
+/* ==================== D'UNE PAGE À L'AUTRE ====================
+   Le navigateur garde l'image de la page quittée jusqu'au premier affichage
+   de la suivante, puis fond l'une dans l'autre (Chrome 126+, Safari 18.2+ ;
+   ailleurs, un changement de page ordinaire). Les deux barres portent un
+   nom : elles restent en place pendant que le contenu fond. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) {
+    @view-transition { navigation: none; }
+}
+.navbar { view-transition-name: fz-barre-haut; }
+.bottom-nav { view-transition-name: fz-barre-bas; }
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) { animation-duration: 180ms; animation-timing-function: ease-out; }
+/* Les barres passent devant le contenu. */
+::view-transition-group(fz-barre-haut),
+::view-transition-group(fz-barre-bas) { z-index: 1; }
