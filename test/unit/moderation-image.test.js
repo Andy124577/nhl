@@ -12,11 +12,16 @@ const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A
 const JPEG = Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE0]), Buffer.alloc(16)]);
 const FAUX = Buffer.from('<html>pas une image</html>');
 
-function fauxClient(reponse) {
+function fauxClient(...reponses) {
     const appels = [];
     return {
         appels,
-        beta: { messages: { create: async (params) => { appels.push(params); if (reponse instanceof Error) throw reponse; return reponse; } } }
+        beta: { messages: { create: async (params) => {
+            appels.push(params);
+            const reponse = reponses[Math.min(appels.length, reponses.length) - 1];
+            if (reponse instanceof Error) throw reponse;
+            return reponse;
+        } } }
     };
 }
 const verdict = (v) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify(v) }] });
@@ -51,7 +56,7 @@ test('un verdict « refuser » bloque l’image et dit pourquoi', async () => {
     // L'appel porte l'image, le schéma de sortie et le repli serveur ; aucune
     // donnée sur la personne qui téléverse.
     const params = client.appels[0];
-    assert.equal(params.model, 'claude-opus-5');
+    assert.equal(params.model, 'claude-opus-5-6');
     assert.equal(params.output_config.format.type, 'json_schema');
     assert.equal(params.fallbacks, 'default');
     assert.equal(params.messages[0].content[0].source.media_type, 'image/jpeg');
@@ -67,6 +72,24 @@ test('un refus du modèle lui-même vaut refus de l’image', async () => {
     const m = creerModerateur({ client: fauxClient({ stop_reason: 'refusal', stop_details: { category: null }, content: [] }), logger: silencieux });
     const r = await m.verifier({ tampon: PNG });
     assert.equal(r.ok, false);
+});
+
+test('un verdict hors schéma est redemandé une fois', async () => {
+    const horsSchema = { stop_reason: 'schema_enforcement_failed', content: [{ type: 'text', text: '{"verdict":"ref' }] };
+    const client = fauxClient(horsSchema, verdict({ verdict: 'refuser', categorie: 'haine', raison: 'Symbole.' }));
+    const m = creerModerateur({ client, logger: silencieux });
+    const r = await m.verifier({ tampon: PNG });
+    assert.equal(client.appels.length, 2);
+    assert.equal(r.ok, false);
+    assert.equal(r.categorie, 'haine');
+});
+
+test('deux verdicts hors schéma : image acceptée sans verdict', async () => {
+    const horsSchema = { stop_reason: 'schema_enforcement_failed', content: [{ type: 'text', text: '{"verdict":"accepter"}' }] };
+    const client = fauxClient(horsSchema);
+    const m = creerModerateur({ client, logger: silencieux });
+    assert.deepEqual(await m.verifier({ tampon: PNG }), { ok: true, verifiee: false });
+    assert.equal(client.appels.length, 2);
 });
 
 test('une panne de l’API laisse passer l’image (repli choisi)', async () => {

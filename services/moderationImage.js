@@ -26,7 +26,7 @@
 const fs = require('fs');
 
 /** Modèle par défaut. Remplaçable par la variable d'environnement. */
-const MODELE_PAR_DEFAUT = 'claude-opus-5';
+const MODELE_PAR_DEFAUT = 'claude-opus-5-6';
 
 /** Réponse attendue : un verdict, une catégorie, une raison courte. */
 const SCHEMA_VERDICT = {
@@ -127,7 +127,7 @@ function creerModerateur({
         }
 
         try {
-            const reponse = await anthropic.beta.messages.create({
+            const demander = () => anthropic.beta.messages.create({
                 model: modele,
                 max_tokens: 4096,
                 // Un refus de politique du modèle principal est rejoué côté
@@ -148,6 +148,16 @@ function creerModerateur({
                 }]
             });
 
+            // Opus 5.6 : si la sortie ne respecte pas le schéma, la réponse
+            // s'arrête sur « schema_enforcement_failed » (HTTP 200, JSON
+            // possiblement coupé). On jette cette réponse et on redemande une
+            // fois ; un nouvel échec suit le repli « sans verdict » plus bas.
+            let reponse = await demander();
+            if (reponse.stop_reason === 'schema_enforcement_failed') {
+                logger.warn?.('⚠️ Vérification des images : verdict hors schéma, nouvelle demande.');
+                reponse = await demander();
+            }
+
             // Toute la chaîne a refusé de regarder l'image : on ne la publie pas.
             if (reponse.stop_reason === 'refusal') {
                 logger.warn?.(`🚫 Image refusée (refus du modèle, catégorie ${reponse.stop_details?.category ?? 'inconnue'}).`);
@@ -155,7 +165,7 @@ function creerModerateur({
             }
 
             const texte = (reponse.content || []).find(b => b.type === 'text');
-            if (reponse.stop_reason === 'max_tokens' || !texte) {
+            if (reponse.stop_reason === 'max_tokens' || reponse.stop_reason === 'schema_enforcement_failed' || !texte) {
                 logger.warn?.('⚠️ Vérification des images : réponse incomplète, image acceptée sans verdict.');
                 return { ok: true, verifiee: false };
             }
