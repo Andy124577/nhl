@@ -388,12 +388,21 @@ function fzsPeriode(g) {
     return [p, horloge].filter(Boolean).join(' · ');
 }
 
-/** Le statut en toutes lettres, pour la Zone de match. */
+/** Le statut en toutes lettres : la Zone de match et le lecteur d'écran. */
 function fzsStatutMatch(g) {
     if (FZS_EN_DIRECT(g)) return `En direct${fzsPeriode(g) ? ` · ${fzsPeriode(g)}` : ''}`;
     if (FZS_FINI(g)) return `${g._hier ? 'Hier · ' : ''}Final${g.periodType === 'OT' ? ' · Prol.' : g.periodType === 'SO' ? ' · TB' : ''}`;
     const quand = g._demain ? 'Demain' : 'Ce soir';
     return g.startTimeUTC ? `${quand} · ${gameTimeLabel(g.startTimeUTC)}` : quand;
+}
+
+/* Le statut court, pour la pastille d'une carte : le point rouge dit déjà
+   « en direct », et le titre de la section dit déjà le jour. */
+function fzsStatutCarte(g) {
+    if (FZS_EN_DIRECT(g)) return fzsPeriode(g) || 'En direct';
+    if (!FZS_FINI(g) && g.startTimeUTC) return gameTimeLabel(g.startTimeUTC);
+    // « Hier · Final · Prol. » déborderait à côté de l'étoile : hier, c'est fini.
+    return fzsStatutMatch(g).replace(/^Hier · Final · /, 'Hier · ');
 }
 
 function fzsMatchHTML(g) {
@@ -412,10 +421,9 @@ function fzsMatchHTML(g) {
     const aMoi = miens ? `${miens} de tes joueurs` : '';
     const etiquette = `${g.away.abbrev}${joue ? ` ${a}` : ''} contre ${g.home.abbrev}${joue ? ` ${h}` : ''}, ${fzsStatutMatch(g)}${aMoi ? `, ${aMoi}` : ''}`;
     return `<li><button type="button" class="fzs-game${live ? ' is-live' : fini ? ' is-final' : ' is-up'}" data-id="${esc(g.id ?? '')}" aria-label="${esc(etiquette)}" aria-haspopup="dialog">
-            <span class="fzs-game-st">${live ? '<i></i>' : ''}<span>${esc(fzsStatutMatch(g))}</span></span>
-            ${ligne(g.away.abbrev, a, fini && a < h)}
-            ${ligne(g.home.abbrev, h, fini && h < a)}
-            ${aMoi ? `<span class="fzs-game-miens"><i>★</i>${aMoi}</span>` : ''}
+            <span class="fzs-game-haut"><span class="fzs-game-st">${live ? '<i></i>' : ''}<span>${esc(fzsStatutCarte(g))}</span></span>${miens ? `<span class="fzs-game-miens"><i>★</i>${miens}</span>` : ''}</span>
+            ${ligne(g.away.abbrev, a, joue && a < h)}
+            ${ligne(g.home.abbrev, h, joue && h < a)}
         </button></li>`;
 }
 
@@ -474,7 +482,7 @@ function fzsTic() {
     cartes.forEach(carte => {
         const g = parId.get(carte.dataset.id);
         const statut = carte.querySelector('.fzs-game-st span');
-        const texte = g && fzsStatutMatch(g);
+        const texte = g && fzsStatutCarte(g);
         if (statut && texte && statut.textContent !== texte) statut.textContent = texte;
     });
     const zone = document.getElementById('fzsZone');
