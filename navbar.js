@@ -625,7 +625,7 @@ function ticHaptique() {
  * fonction rendue l'efface. Sans point de contact (clavier), elle part du
  * centre.
  */
-function ondeOnglet(onglet, point) {
+function ondeOnglet(onglet, point, avance = 0) {
     if (typeof onglet.animate !== 'function') return () => {};
     let calque = onglet.querySelector('.bottom-nav-waves');
     if (!calque) {
@@ -646,14 +646,92 @@ function ondeOnglet(onglet, point) {
     onde.animate(mouvementReduit()
         ? [{ transform: 'scale(1)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }]
         : [{ transform: 'scale(0)' }, { transform: 'scale(1)' }],
-        { duration: mouvementReduit() ? 120 : 480, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'forwards' });
+        { duration: mouvementReduit() ? 120 : 480, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'forwards' })
+        .currentTime = avance;
     let effacee = false;
-    return () => {
+    // `avance` : le temps déjà joué sur la page d'avant (reprendreToucher).
+    return (avanceFondu = 0) => {
         if (effacee) return;
         effacee = true;
-        onde.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'ease-out', fill: 'forwards' })
-            .onfinish = () => onde.remove();
+        const fondu = onde.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'ease-out', fill: 'forwards' });
+        fondu.onfinish = () => onde.remove();
+        fondu.currentTime = avanceFondu;
     };
+}
+
+/*
+ * Reprise du mouvement d'une page à l'autre.
+ *
+ * Le toucher dure près d'une seconde (onde 480 ms puis fondu 400 ms, icône
+ * qui monte et s'emplit en 400 ms). Une page servie du cache arrive bien
+ * avant : le mouvement était coupé net et l'onglet sautait à sa forme
+ * finale. Plutôt que de retenir la page, l'ancienne note le toucher
+ * (sessionStorage, l'heure, l'onglet, le point du doigt) et la nouvelle
+ * rejoue chaque mouvement à partir du temps déjà écoulé : l'onglet
+ * précédent finit de s'éteindre, le nouveau finit de s'allumer, l'onde
+ * finit de s'étendre. Le tout dans la tâche qui construit la barre, donc
+ * avant son premier rendu.
+ */
+const CLE_TOUCHER = 'fzBarreToucher';
+const DUREE_TOUCHER = 1000;
+
+function noterToucher(onglet, ancien, bas) {
+    try {
+        const r = onglet.getBoundingClientRect();
+        const t = Date.now();
+        const deBas = bas && bas.onglet === onglet && t - bas.t < DUREE_TOUCHER;
+        sessionStorage.setItem(CLE_TOUCHER, JSON.stringify({
+            vers: onglet.dataset.page,
+            de: ancien ? ancien.dataset.page : null,
+            tBas: deBas ? bas.t : t,
+            tClic: t,
+            fx: deBas && r.width ? (bas.x - r.left) / r.width : .5,
+            fy: deBas && r.height ? (bas.y - r.top) / r.height : .5,
+        }));
+    } catch { /* stockage fermé : la page arrive sans reprise */ }
+}
+
+function reprendreToucher(nav, choisir) {
+    let note = null;
+    try {
+        note = JSON.parse(sessionStorage.getItem(CLE_TOUCHER) || 'null');
+        sessionStorage.removeItem(CLE_TOUCHER);
+    } catch { return; }
+    if (!note || typeof nav.getAnimations !== 'function') return;
+    const maintenant = Date.now();
+    const depuisClic = maintenant - note.tClic;
+    if (!(depuisClic >= 0 && depuisClic < DUREE_TOUCHER)) return;
+    const parPage = p => p ? nav.querySelector(`.bottom-nav-item[data-page="${p}"]`) : null;
+    const vers = parPage(note.vers);
+    // La page a renvoyé ailleurs (connexion, pool fermé) : rien à reprendre.
+    if (!vers || !vers.classList.contains('active')) return;
+    const de = parPage(note.de);
+
+    // 1. L'état d'avant le toucher, posé sans transition.
+    nav.classList.add('bn-reprise');
+    if (de && de !== vers) choisir(de);
+    getComputedStyle(vers.querySelector('.bottom-nav-icon')).transform;
+    // 2. L'état choisi : les transitions partent, avancées du temps écoulé.
+    nav.classList.remove('bn-reprise');
+    choisir(vers);
+    getComputedStyle(vers.querySelector('.bottom-nav-icon')).transform;
+    nav.getAnimations({ subtree: true }).forEach(a => {
+        if (typeof CSSTransition === 'undefined' || a instanceof CSSTransition) a.currentTime = depuisClic;
+    });
+
+    if (typeof vers.animate !== 'function') return;
+    // 3. L'onglet relâché revient de son enfoncement.
+    if (!mouvementReduit()) {
+        vers.animate([{ transform: 'scale(.9)' }, { transform: 'none' }],
+            { duration: 120, easing: 'ease' }).currentTime = depuisClic;
+    }
+    // 4. L'onde, repartie du même point et du même instant.
+    const r = vers.getBoundingClientRect();
+    const fx = Math.min(1, Math.max(0, +note.fx || .5));
+    const fy = Math.min(1, Math.max(0, +note.fy || .5));
+    const point = { clientX: r.left + fx * r.width, clientY: r.top + fy * r.height };
+    const effacer = ondeOnglet(vers, point, maintenant - note.tBas);
+    effacer(depuisClic);
 }
 
 function initToucherBas(currentPage) {
@@ -666,6 +744,7 @@ function initToucherBas(currentPage) {
     });
 
     let relacher = null;
+    let dernierBas = null;
     const finContact = () => {
         nav.querySelectorAll('.bottom-nav-item.is-pressed').forEach(o => o.classList.remove('is-pressed'));
         if (relacher) { relacher(); relacher = null; }
@@ -676,6 +755,7 @@ function initToucherBas(currentPage) {
         finContact();
         onglet.classList.add('is-pressed');
         relacher = ondeOnglet(onglet, e);
+        dernierBas = { onglet, t: Date.now(), x: e.clientX, y: e.clientY };
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => nav.addEventListener(type, finContact));
 
@@ -686,8 +766,13 @@ function initToucherBas(currentPage) {
         ticHaptique();
         // Au clavier, pas de pointerdown : l'onde part du centre.
         if (e.detail === 0) ondeOnglet(onglet, null)();
+        noterToucher(onglet, nav.querySelector('.bottom-nav-item.active'), e.detail === 0 ? null : dernierBas);
         if (!onglet.classList.contains('active')) choisir(onglet);
     });
+
+    // Une page rapide remplace celle-ci avant la fin du mouvement : la
+    // nouvelle page le reprend où il en était.
+    reprendreToucher(nav, choisir);
 
     // Retour arrière depuis le cache : la page revient avec l'onglet
     // touché encore choisi. On rend l'état à la page.
