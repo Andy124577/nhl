@@ -48,7 +48,7 @@ describe('carte de duel', () => {
             team2Players: [{ name: 'Gus G', position: 'G', categorie: 'goalie', matchs: 2, wins: 1, fantasyPoints: 12 }]
         }), 'Ligue', false);
 
-        assert.match(html, /14<small> FPts<\/small><\/span>\s*<\/div>/, 'rien sous les FPts');
+        assert.match(html, /data-roule>14<\/span><small> FPts<\/small><\/span>\s*<\/div>/, 'rien sous les FPts');
         assert.doesNotMatch(html, /fa-statsl|> PJ</, 'andy : plus de PJ, B, A');
         assert.match(html, /data-fiche-nom="Alex A" data-fiche-id="8478402"/);
         assert.match(html, /data-fiche-nom="Gus G" data-fiche-id=""\s*data-fiche-gardien/);
@@ -63,7 +63,7 @@ describe('carte de duel', () => {
         }), 'Ligue', false);
 
         assert.match(html, /Nikita Kucherov/);
-        assert.match(html, /22<small> FPts/);
+        assert.match(html, /data-roule>22<\/span><small> FPts/);
         assert.match(html, /Résultat final/);
         assert.doesNotMatch(html, /undefined/);
     });
@@ -76,8 +76,8 @@ describe('carte de duel', () => {
         }), 'Ligue', false);
 
         // Les points sous le nom, plus de buts ni d'aides.
-        assert.match(html, /5<small> FPts<\/small>/);
-        assert.match(html, /4<small> FPts<\/small>/);
+        assert.match(html, /data-roule>5<\/span><small> FPts<\/small>/);
+        assert.match(html, /data-roule>4<\/span><small> FPts<\/small>/);
         assert.doesNotMatch(html, /B · |arr\./);
         assert.doesNotMatch(html, /Résultat final/);
     });
@@ -220,6 +220,6 @@ describe('estimation avant le début de la période', () => {
         assert.match(html, /–<small> hors LNH<\/small>/);
         assert.match(html, /class="fa-score is-proj">58,4</);
         assert.match(html, /Estimation : /);
-        assert.doesNotMatch(html, /0<small> FPts/);
+        assert.doesNotMatch(html, /data-roule>0<\/span><small> FPts/);
     });
 });

@@ -1,0 +1,105 @@
+/* ============================================================ */
+/* CHIFFRES QUI ROULENT (fzRoule.js)                             */
+/* Le chiffre se soulève, les caractères qui changent tournent   */
+/* jusqu'au nouveau, une zone verte s'ouvre derrière eux d'un    */
+/* coup (avec une onde), puis tout se repose. 2,6 s en tout.     */
+/* ============================================================ */
+.is-roule { --fzr-h: 1.2em; --fzr-vert: var(--s-green, #1A7A43); --fzr-encre: var(--s-bg, #fff); }
+
+.fzr-lu {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.is-roule .fzr-tout {
+    display: inline-block;
+    transform-origin: 50% 85%;
+    animation: fzrLeve 1.5s cubic-bezier(.3, .7, .3, 1) both;
+}
+
+.fzr-zone {
+    position: relative;
+    display: inline-block;
+    isolation: isolate;
+    animation: fzrEncre 2.6s linear both;
+}
+/* La zone verte : de rien à un peu trop grande, puis à sa taille. */
+.fzr-zone::before,
+.fzr-zone::after {
+    content: "";
+    position: absolute;
+    inset: -.1em -.18em;
+    z-index: -1;
+    border-radius: .26em;
+    pointer-events: none;
+}
+.fzr-zone::before {
+    background: var(--fzr-vert);
+    animation: fzrZone 2.6s cubic-bezier(.2, .9, .3, 1.3) both;
+}
+/* L'onde qui part quand les chiffres s'arrêtent. */
+.fzr-zone::after {
+    border: 3px solid var(--fzr-vert);
+    animation: fzrOnde 2.6s ease-out both;
+}
+
+/* Un caractère qui change : sa place garde la largeur du nouveau, la colonne tourne dedans. */
+.fzr-r {
+    position: relative;
+    display: inline-block;
+    clip-path: inset(.02em -.2em);
+}
+.fzr-col {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: fzrTourne 1s cubic-bezier(.15, .75, .3, 1.06) both;
+    animation-delay: calc(.1s + var(--i, 0) * .09s);
+}
+.fzr-col > span { display: block; height: var(--fzr-h); line-height: var(--fzr-h); }
+.fzr-r { height: var(--fzr-h); line-height: var(--fzr-h); margin-block: -.1em; }
+.fzr-place { visibility: hidden; }
+
+@keyframes fzrLeve {
+    0%   { transform: none; }
+    18%  { transform: translateY(-.2em) scale(1.14); }
+    70%  { transform: translateY(-.2em) scale(1.14); }
+    100% { transform: none; }
+}
+@keyframes fzrTourne {
+    from { transform: none; }
+    to   { transform: translateY(calc(var(--n, 1) * -1 * var(--fzr-h))); }
+}
+@keyframes fzrZone {
+    0%, 4% { transform: scale(0); opacity: 1; }
+    16%    { transform: scale(1.2); opacity: 1; }
+    26%    { transform: scale(1); opacity: 1; }
+    82%    { transform: scale(1); opacity: 1; }
+    100%   { transform: scale(1); opacity: 0; }
+}
+@keyframes fzrOnde {
+    0%, 14% { transform: scale(1); opacity: 0; }
+    15%     { transform: scale(1); opacity: 1; }
+    40%     { transform: scale(1.7, 1.9); opacity: 0; }
+    100%    { opacity: 0; }
+}
+@keyframes fzrEncre {
+    0%, 8%   { color: currentColor; }
+    13%, 82% { color: var(--fzr-encre); }
+    100%     { color: currentColor; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .is-roule .fzr-tout { animation: none; }
+    .fzr-zone::before { animation: fzrZoneDouce 2.6s linear both; }
+    .fzr-zone::after { animation: none; opacity: 0; }
+    @keyframes fzrZoneDouce { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
+}
