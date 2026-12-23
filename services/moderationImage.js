@@ -26,7 +26,7 @@
 const fs = require('fs');
 
 /** Modèle par défaut. Remplaçable par la variable d'environnement. */
-const MODELE_PAR_DEFAUT = 'claude-opus-5';
+const MODELE_PAR_DEFAUT = 'claude-opus-5-6';
 
 /** Réponse attendue : un verdict, une catégorie, une raison courte. */
 const SCHEMA_VERDICT = {
@@ -54,7 +54,7 @@ Refuse l'image si elle contient :
 
 Accepte tout le reste : photos de personnes habillées, selfies, animaux, logos d'équipe, dessins, mèmes et images humoristiques sans contenu choquant, paysages, captures d'écran de sport.
 
-Réponds uniquement avec le JSON demandé. « raison » tient en une courte phrase en français.`;
+« raison » tient en une courte phrase en français.`;
 
 /** Type réel d'après les premiers octets, ou null. */
 function typeReel(tampon) {
@@ -126,27 +126,40 @@ function creerModerateur({
             return { ok: true, verifiee: false };
         }
 
+        const demande = {
+            model: modele,
+            max_tokens: 4096,
+            // Un refus de politique du modèle principal est rejoué côté
+            // serveur sur le modèle recommandé pour cette catégorie.
+            betas: ['server-side-fallback-2026-07-01'],
+            fallbacks: 'default',
+            output_config: {
+                effort: 'low',
+                format: { type: 'json_schema', schema: SCHEMA_VERDICT }
+            },
+            system: CONSIGNE,
+            messages: [{
+                role: 'user',
+                content: [
+                    { type: 'image', source: { type: 'base64', media_type: type, data: donnees.toString('base64') } },
+                    { type: 'text', text: 'Voici l’image à vérifier.' }
+                ]
+            }]
+        };
+
         try {
-            const reponse = await anthropic.beta.messages.create({
-                model: modele,
-                max_tokens: 4096,
-                // Un refus de politique du modèle principal est rejoué côté
-                // serveur sur le modèle recommandé pour cette catégorie.
-                betas: ['server-side-fallback-2026-07-01'],
-                fallbacks: 'default',
-                output_config: {
-                    effort: 'low',
-                    format: { type: 'json_schema', schema: SCHEMA_VERDICT }
-                },
-                system: CONSIGNE,
-                messages: [{
-                    role: 'user',
-                    content: [
-                        { type: 'image', source: { type: 'base64', media_type: type, data: donnees.toString('base64') } },
-                        { type: 'text', text: 'Voici l’image à vérifier.' }
-                    ]
-                }]
-            });
+            let reponse = await anthropic.beta.messages.create(demande);
+
+            // Sortie qui n'a jamais respecté le schéma : la réponse est jetée
+            // et la demande renvoyée une fois. Un second échec laisse passer
+            // l'image sans verdict, comme une panne.
+            if (reponse.stop_reason === 'schema_enforcement_failed') {
+                reponse = await anthropic.beta.messages.create(demande);
+                if (reponse.stop_reason === 'schema_enforcement_failed') {
+                    logger.warn?.('⚠️ Vérification des images : verdict hors schéma deux fois, image acceptée sans verdict.');
+                    return { ok: true, verifiee: false };
+                }
+            }
 
             // Toute la chaîne a refusé de regarder l'image : on ne la publie pas.
             if (reponse.stop_reason === 'refusal') {
@@ -154,8 +167,9 @@ function creerModerateur({
                 return { ok: false, code: 422, message: REFUS_CATEGORIE.autre, categorie: 'refus_modele' };
             }
 
-            const texte = (reponse.content || []).find(b => b.type === 'text');
-            if (reponse.stop_reason === 'max_tokens' || !texte) {
+            // Le JSON est dans le dernier bloc de texte, et seulement à end_turn.
+            const texte = (reponse.content || []).filter(b => b.type === 'text').pop();
+            if (reponse.stop_reason !== 'end_turn' || !texte) {
                 logger.warn?.('⚠️ Vérification des images : réponse incomplète, image acceptée sans verdict.');
                 return { ok: true, verifiee: false };
             }
