@@ -863,7 +863,7 @@ function fzsVedetteHTML(l) {
     return `<li class="fzs-vedette" style="--club:${ton};--bande:${shadeHex(ton, -0.4)}"${fzsAttrsJoueur(l.nom)}>
                 ${logo ? `<img class="fzs-vedette-logo" src="teams/${esc(l.club)}.png" alt="" onerror="this.remove()">` : ''}
                 ${photo ? `<img class="fzs-vedette-photo" src="${esc(photo)}" alt="" data-no-lazy onerror="this.remove()">` : ''}
-                ${l.avenir ? '' : `<b class="${pts}">${esc(l.pts)}</b>`}
+                ${l.avenir ? '' : `<b class="${pts}" data-roule="${esc(l.nom)}">${esc(l.pts)}</b>`}
                 <span class="fzs-vedette-bas">
                     <strong${taille} title="${esc(l.nom)}">${esc(nom)}</strong>
                     <small>${l.live ? '<i class="fzs-dot"></i>' : ''}${esc(l.avenir ? `${l.moment} · ${l.contre}` : l.stat)}${l.avenir ? '' : `<span class="nav-sr-only">, ${esc(l.moment)}</span>`}</small>
@@ -894,7 +894,7 @@ function fzsJoueursHTML(tonight, activeName) {
                     <span class="fzs-row-sub${l.live ? ' is-live' : ''}${l.absent ? ' is-absent' : ''}">${l.live ? '<i class="fzs-dot"></i>' : ''}${esc(l.statut)}</span>
                 </span>
                 ${l.stat ? `<span class="fzs-row-stat">${esc(l.stat)}</span>` : ''}
-                <span class="fzs-row-pts${l.avenir ? ' is-off' : ''}${l.marque ? ' is-up' : ''}">${esc(l.pts)}</span>
+                <span class="fzs-row-pts${l.avenir ? ' is-off' : ''}${l.marque ? ' is-up' : ''}" data-roule="${esc(l.nom)}">${esc(l.pts)}</span>
             </li>`).join('')}</ul>${caches ? `
             <button type="button" class="fzs-foot" data-fzs-mes-joueurs aria-expanded="${fzsTousMesJoueurs}">${fzsTousMesJoueurs ? 'Voir moins' : `Voir ${caches > 1 ? `les ${caches} autres` : 'le dernier'}`}</button>` : ''}</div>` : ''}`;
     } else {
@@ -957,7 +957,10 @@ function fzsActualiserSoiree(tonight) {
     const root = document.getElementById('fzSeasonHome');
     if (!root || !fzsRangContexte) return;
     const bloc = root.querySelector('.fzs-mine');
-    fzsRemplacer(bloc, fzsJoueursHTML(tonight, fzsRangContexte.activeName));
+    // Un joueur a marqué depuis le dernier passage : son chiffre roule (fzRoule.js).
+    const avant = window.FZRoule ? FZRoule.releve(bloc) : null;
+    const neuf = fzsRemplacer(bloc, fzsJoueursHTML(tonight, fzsRangContexte.activeName));
+    if (avant && neuf !== bloc) FZRoule.depuis(avant, neuf);
     fzsActualiserTuiles();
     if (fzsRangContexte.h2h) fzsActualiserRang();
     fzsActualiserMatchs();

@@ -2314,7 +2314,10 @@ function rafraichirFicheEnDirect() {
         const ppts = row.querySelector('.rr-ppts');
         if (ppts) {
             ppts.classList.toggle('is-zero', !chiffres.points);
-            ppts.querySelector('.rr-v').textContent = chiffres.points;
+            const v = ppts.querySelector('.rr-v');
+            // Un point du soir : le chiffre roule jusqu'au nouveau (fzRoule.js).
+            if (window.FZRoule) FZRoule.changer(v, chiffres.points);
+            else v.textContent = chiffres.points;
         }
         const pastille = row.querySelector('.rr-soiree');
         if (pastille) pastille.innerHTML = soireeBadgeHTML(ppaDe(soiree));
@@ -3192,7 +3195,7 @@ function h2hPtsCelluleHTML(j, gagne) {
             return '<span class="fa-pts is-repos" data-val="0" title="Pas de match">–</span>';
         }
         const enJeu = soir && soir.etat === 'LIVE';
-        return `<span class="fa-pts${gagne ? ' is-devant' : ''}${enJeu ? ' is-live' : ''}" data-val="${val}">${fmtH2HPts(val).replace('.', ',')}<small> FPts</small>${enJeu ? h2hChronoHTML(soir.match) : ''}</span>`;
+        return `<span class="fa-pts${gagne ? ' is-devant' : ''}${enJeu ? ' is-live' : ''}" data-val="${val}"><span class="fa-num" data-roule>${fmtH2HPts(val).replace('.', ',')}</span><small> FPts</small>${enJeu ? h2hChronoHTML(soir.match) : ''}</span>`;
     }
     if (j.horsLNH) return '<span class="fa-pts is-proj is-repos" data-val="0" title="Pas sur un effectif de la LNH en ce moment">–<small> hors LNH</small></span>';
     if (!j.matchsPrevus) return '<span class="fa-pts is-proj is-repos" data-val="0" title="Pas de match">–</span>';
@@ -3929,8 +3932,16 @@ function h2hPatcherSection(ancien, neuf) {
         const apres = n && n.querySelector('.fa-pts');
         if (!avant || !apres || sansEclat(avant) === sansEclat(apres)) return;
         apres.classList.remove('is-devant');
-        if (Number(apres.dataset.val) > Number(avant.dataset.val)) apres.classList.add('is-monte');
+        const monte = Number(apres.dataset.val) > Number(avant.dataset.val);
+        // Il a marqué : le chiffre roule jusqu'au nouveau (fzRoule.js) ;
+        // sans le module, il s'allume un instant.
+        const num = apres.querySelector('[data-roule]');
+        const ancien = avant.querySelector('[data-roule]');
+        if (monte && !(window.FZRoule && num)) apres.classList.add('is-monte');
         avant.replaceWith(apres);
+        if (monte && window.FZRoule && num) {
+            FZRoule.animer(num, ancien ? FZRoule.texte(ancien) : fmtH2HPts(avant.dataset.val).replace('.', ','));
+        }
     });
     // Qui mène chaque rangée, d'après ses deux chiffres.
     ancien.querySelectorAll('.fa-rangee').forEach(r => {
