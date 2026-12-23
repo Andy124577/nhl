@@ -791,6 +791,12 @@ html[data-theme="light"] body {
 /* Le point ou le compte, au coin haut droit de l'icône. */
 .bottom-nav-item .notif-badge { top: 6px; right: auto; left: calc(50% + 6px); border-color: var(--bn-bg); }
 
+/* Le temps de poser l'état d'avant le toucher, sur la page qui le reprend
+   (navbar.js, reprendreToucher). */
+.bottom-nav.bn-reprise .bottom-nav-item,
+.bottom-nav.bn-reprise .bottom-nav-icon,
+.bottom-nav.bn-reprise .bottom-nav-icon svg { transition: none !important; }
+
 /* Mouvement réduit : la couleur, le tic et un éclat sans expansion
    (navbar.js) disent encore le toucher ; rien ne monte ni ne rebondit. */
 @media (prefers-reduced-motion: reduce) {
