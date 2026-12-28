@@ -272,6 +272,40 @@ describe('banc et échanges : même règle', () => {
     });
 });
 
+describe('au cumulatif : une option, une limite, et les points restent où ils ont été marqués', () => {
+    const { computeTeamSeasonScores, lecteurPointsJoueur } = require('../../lib/scoring.js');
+    const POINTS = { 'Nick Suzuki': 30, 'Cole Caufield': 25, 'Libre Avant': 42, 'Lane Hutson': 20, 'Libre Déf': 5 };
+    const joueurs = RELEVE.map(l => ({ ...l, points: POINTS[l.playerName] || 0 }));
+    const total = p => computeTeamSeasonScores(p, joueurs).find(t => t.teamName === 'A').score;
+    const cumulatif = max => ({ ...pool(), poolMode: 'cumulative', agentsLibres: max ? { max } : null });
+    const ctx = () => contexte({ pointsDe: lecteurPointsJoueur(joueurs) });
+
+    test('le total ne bouge pas au moment du changement, puis suit le nouveau joueur', () => {
+        const p = cumulatif(5);
+        const avant = total(p);
+        const r = agents.ajouterAgentLibre(p, 'A', { joueur: RELEVE[5], retrait: 'Nick Suzuki', contexte: ctx() });
+        assert.equal(r.ok, true, r.message);
+        assert.equal(r.restants, 4);
+        assert.equal(total(p), avant, 'les 42 points du nouveau ne sont pas à elle, les 30 de l’ancien le restent');
+        const plusTard = joueurs.map(j => (j.playerName === 'Libre Avant' ? { ...j, points: 45 } : j.playerName === 'Nick Suzuki' ? { ...j, points: 40 } : j));
+        assert.equal(computeTeamSeasonScores(p, plusTard).find(t => t.teamName === 'A').score, avant + 3);
+    });
+
+    test('la limite de la saison, l’option fermée, les points illisibles', () => {
+        const p = cumulatif(1);
+        assert.equal(agents.ajouterAgentLibre(p, 'A', { joueur: RELEVE[5], retrait: 'Nick Suzuki', contexte: ctx() }).ok, true);
+        const trop = agents.ajouterAgentLibre(p, 'A', { joueur: RELEVE[6], retrait: 'Lane Hutson', contexte: ctx() });
+        assert.deepEqual([trop.code, trop.raison], [409, 'limite']);
+        assert.equal(agents.ajouterAgentLibre(cumulatif(0), 'A', { joueur: RELEVE[5], retrait: 'Nick Suzuki', contexte: ctx() }).code, 400);
+        assert.equal(agents.ajouterAgentLibre(cumulatif(5), 'A', { joueur: RELEVE[5], retrait: 'Nick Suzuki', contexte: contexte() }).code, 503);
+    });
+
+    test('pas de liste IR', () => {
+        const r = agents.ajouterAgentLibre(cumulatif(5), 'A', { joueur: RELEVE[5], retrait: 'Blessé Long', versIR: true, contexte: ctx() });
+        assert.equal(r.code, 409);
+    });
+});
+
 describe('routes', () => {
     const { monterRoutes } = require('../fixtures/routeHarness.js');
     const routesH2H = require('../../routes/h2h.js');
@@ -318,6 +352,21 @@ describe('routes', () => {
         const muet = harnais({ matchsDuJour: async () => { throw new Error('LNH'); } });
         const res = await muet.appeler('POST', '/h2h/agents-libres/ajouter', { auth: ALICE, body: { poolName: 'Duels', ajout: 'Libre Avant', retrait: 'Nick Suzuki' } });
         assert.equal(res.statusCode, 503);
+    });
+
+    test('cumulatif : ouvert par l’option, refusé sans elle', async () => {
+        const corps = { auth: ALICE, body: { poolName: 'Cumul', ajout: 'Libre Avant', retrait: 'Nick Suzuki' } };
+        const sansBanc = () => { const p = pool(); Object.values(p.teams).forEach(e => { e.bench = []; }); return p; };
+        const monter = agentsLibres => monterRoutes([routesH2H], {
+            pools: { Cumul: { ...sansBanc(), poolMode: 'cumulative', agentsLibres } },
+            ctxExtra: { matchsDuJour: async () => [], statsJoueurs: async () => RELEVE, rapportBlesses: async () => BLESSES,
+                relevesSaison: async () => ({ players: RELEVE.map(l => ({ ...l, points: 10 })), teams: [] }) }
+        });
+        const ouvert = monter({ max: 5 });
+        const res = await ouvert.appeler('POST', '/h2h/agents-libres/ajouter', corps);
+        assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+        assert.deepEqual([ouvert.lirePool('Cumul').teams.A.ajouts, ouvert.lirePool('Cumul').teams.A.ajustement], [1, 0]);
+        assert.equal((await monter(null).appeler('POST', '/h2h/agents-libres/ajouter', corps)).statusCode, 400);
     });
 
     test('liste IR : un blessé y va, se réactive, se libère', async () => {

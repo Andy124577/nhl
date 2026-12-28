@@ -570,7 +570,7 @@ describe('classement — chaque choix paraît et compte', () => {
     // Le repêchage puise dans la trousse ; la page ne lisait que
     // nhl_filtered_stats.json. Un choix hors de cette liste disparaissait de
     // la fiche de son équipe et de son total.
-    const { cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints } = require('../../lib/scoring.js');
+    const { cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints, ajustementEquipe } = require('../../lib/scoring.js');
 
     const FICHIER_STATS = {
         fullPlayerData: [
@@ -606,7 +606,7 @@ describe('classement — chaque choix paraît et compte', () => {
             currentStats: { players: joueurs },
             currentTeams: { teams: clubs },
             seasonStarted: true,
-            cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints,
+            cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints, ajustementEquipe,
             FZDraftKit: trousse,
             window: { location: { pathname: '/' }, FZDraftKit: trousse, FZ_IDS_ERRONES: [] }
         });
@@ -706,7 +706,7 @@ describe('classement — chaque choix paraît et compte', () => {
             currentStats: { players: [{ playerId: 8474250, playerName: 'Zack Bolduc', points: 0, goals: 0, assists: 0 }, ...releve] },
             currentTeams: { teams: [] },
             seasonStarted: true,
-            cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints,
+            cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints, ajustementEquipe,
             FZDraftKit: trousse,
             window: { location: { pathname: '/' }, FZDraftKit: trousse, FZ_IDS_ERRONES: [8474250] }
         });

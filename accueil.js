@@ -1473,7 +1473,9 @@ function buildTeamScores(pool) {
             ...(td.rookie    || [])
         ];
         const score = players.reduce((s, n) => s + playerPts(n), 0)
-            + (td.teams || []).reduce((s, n) => s + clubPts(n), 0);
+            + (td.teams || []).reduce((s, n) => s + clubPts(n), 0)
+            // Les agents libres pris en cours de saison (lib/scoring.js).
+            + (stats && stats.seasonStarted !== false ? ajustementEquipe(td) : 0);
         const live = players.reduce((s, n) => s + playerLive(n), 0)
             + (td.teams || []).reduce((s, n) => s + clubLive(n), 0);
         const isCurrentUser = !!td.members && td.members.includes(userData.username);

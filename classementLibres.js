@@ -1,5 +1,9 @@
 /* ============================================================
-   AGENTS LIBRES ET LISTE DES BLESSÉS (IR) — tête-à-tête
+   AGENTS LIBRES ET LISTE DES BLESSÉS (IR)
+   ------------------------------------------------------------
+   Au cumulatif, une option du pool (`agentsLibres.max`) : un nombre d'ajouts
+   par équipe pour la saison, pas de liste IR, et les joueurs rangés d'après
+   leurs points de la saison au lieu de l'estimation de la semaine.
    ------------------------------------------------------------
    andy (2026-12-21) : un onglet « Agents libres » à côté de Duels et
    Classement, pour prendre un joueur que personne n'a en laissant partir un
@@ -154,6 +158,19 @@ function lbEquipeDe(poolName) {
     return nom ? { nom, equipe: equipes[nom] } : null;
 }
 
+/** Les ajouts de la saison d'une équipe au cumulatif : { max, restants }, ou null au tête-à-tête. */
+function lbAjouts(poolName) {
+    if (estPoolH2H(poolName)) return null;
+    const max = Number(((allPoolsData[poolName] || {}).agentsLibres || {}).max) || 0;
+    const mienne = lbEquipeDe(poolName);
+    return { max, restants: Math.max(0, max - (Number(mienne && mienne.equipe.ajouts) || 0)) };
+}
+
+/** Ce qu'un joueur vaut dans la liste : ses points au cumulatif, son estimation de la semaine sinon. */
+function lbValeur(j, cumul) {
+    return cumul ? j.pts : j.proj;
+}
+
 /** Les agents libres affichables, chacun avec son club, ses catégories, son estimation et son verrou. */
 function lbJoueurs(poolName) {
     const pool = allPoolsData[poolName];
@@ -176,6 +193,7 @@ function lbJoueurs(poolName) {
         return {
             st, nom: st.playerName, club, categories: categoriesLibre(st),
             matchs: estimation.compte, proj: estimation.proj, rythme: estimation.moyenne,
+            pts: String(st.position || '').toUpperCase() === 'G' ? goaliePoolPoints(st) : Number(st.points) || 0,
             parMatch: estimation.parMatch, horsLNH: Boolean(st.horsLNH),
             verrou: jours ? verrouLibre(st.playerName, club, { etats, auj }) : null
         };
@@ -204,7 +222,8 @@ function renderAgentsLibres(poolName) {
             </div>
             <div class="lb-remplace" id="lbRemplace" hidden></div>
             <p class="lb-msg" id="lbMsg" role="status" hidden></p>
-            <div class="lb-entete"><span>Agent libre</span><span>Proj. sem.</span></div>
+            <p class="lb-compte" id="lbCompte" hidden></p>
+            <div class="lb-entete"><span>Agent libre</span><span id="lbColonne">Proj. sem.</span></div>
             <ul class="lb-liste" id="lbListe"></ul>
             <button type="button" class="lb-plus" id="lbPlus" hidden>Voir plus</button>
             <section class="lb-mvts" id="lbMouvements" hidden></section>`;
@@ -237,7 +256,7 @@ function renderAgentsLibres(poolName) {
     ]).then(() => { if (currentPoolName === poolName && currentH2HTab === 'libres') dessinerListeLibres(poolName); });
 }
 
-function lbRangeeHTML(j, peutAjouter) {
+function lbRangeeHTML(j, peutAjouter, cumul = false) {
     const esc = escapeHtmlText;
     const gardien = j.categories.includes('goalie');
     const poste = String(j.st.position || '').toUpperCase() === 'G' ? 'G' : (j.st.position || '');
@@ -245,7 +264,8 @@ function lbRangeeHTML(j, peutAjouter) {
         ? `<span class="lb-verrou">${esc(j.verrou.texte)}</span>`
         : `${esc([poste, j.club].filter(Boolean).join(' · '))}${j.categories.includes('rookie') ? ' · Recrue' : ''}`
             + (j.horsLNH ? ' · Hors LNH'
-                : `${j.parMatch != null ? ` · ${h2hMoyenneTexte(j.parMatch)} / match` : ''} · ${j.matchs} match${j.matchs > 1 ? 's' : ''}`);
+                : cumul ? ` · ${j.st.gamesPlayed || 0} PJ · ${j.matchs} à venir cette semaine`
+                    : `${j.parMatch != null ? ` · ${h2hMoyenneTexte(j.parMatch)} / match` : ''} · ${j.matchs} match${j.matchs > 1 ? 's' : ''}`);
     const badge = j.club ? `<img class="lb-badge" src="teams/${j.club}.png" alt="" onerror="this.remove()">` : '';
     const blessure = typeof injBadge === 'function' ? injBadge(j.nom, j.club) : '';
     return `
@@ -257,7 +277,7 @@ function lbRangeeHTML(j, peutAjouter) {
                     <span class="lb-nom"><b>${esc(j.nom)}</b>${blessure}</span>
                     <span class="lb-meta">${meta}</span>
                 </span>
-                <span class="lb-proj"><b>${j.horsLNH ? '–' : fmtH2HPts(j.proj).replace('.', ',')}</b><small>proj.</small></span>
+                <span class="lb-proj"><b>${j.horsLNH ? '–' : cumul ? j.pts : fmtH2HPts(j.proj).replace('.', ',')}</b><small>${cumul ? 'pts' : 'proj.'}</small></span>
             </button>
             <button type="button" class="lb-ajout" data-lb-ajout="${escapeAttr(j.nom)}"${peutAjouter && !j.verrou ? '' : ' disabled'}
                 aria-label="${j.verrou ? `${escapeAttr(j.nom)} : ${escapeAttr(j.verrou.texte)}` : `Ajouter ${escapeAttr(j.nom)}`}">
@@ -305,14 +325,24 @@ function dessinerListeLibres(poolName) {
         plus.hidden = true;
         return;
     }
+    const ajouts = lbAjouts(poolName);
+    const cumul = !!ajouts;
+    vue.querySelector('#lbColonne').textContent = cumul ? 'Points' : 'Proj. sem.';
+    const compte = vue.querySelector('#lbCompte');
+    compte.hidden = !cumul || !mienne;
+    if (cumul) {
+        compte.innerHTML = ajouts.restants
+            ? `<b>${ajouts.restants}</b> ajout${ajouts.restants > 1 ? 's' : ''} sur ${ajouts.max} d’ici la fin de la saison`
+            : `Tes ${ajouts.max} ajouts de la saison sont faits`;
+    }
     const cherche = cleLibre(libresEtat.recherche);
     const tous = lbJoueurs(poolName)
         .filter(j => filtre === 'tous' || j.categories.includes(filtre))
         .filter(j => !cherche || cleLibre(j.nom).includes(cherche))
-        .sort((a, b) => (b.proj - a.proj) || (b.rythme - a.rythme));
+        .sort((a, b) => (lbValeur(b, cumul) - lbValeur(a, cumul)) || (b.rythme - a.rythme));
     const affiches = tous.slice(0, libresEtat.limite);
     liste.innerHTML = affiches.length
-        ? affiches.map(j => lbRangeeHTML(j, !!mienne)).join('')
+        ? affiches.map(j => lbRangeeHTML(j, !!mienne && (!cumul || ajouts.restants > 0), cumul)).join('')
         : `<li class="lb-vide">${cherche ? 'Aucun agent libre à ce nom.' : 'Aucun agent libre à cette position.'}</li>`;
     plus.hidden = tous.length <= affiches.length;
     dessinerMouvements(poolName);
@@ -406,6 +436,7 @@ function ouvrirChoixPlace({ poolName, titre, arrivant, categories, preselection 
                 <button type="button" class="ss-close" data-ss-close aria-label="Fermer">${RH_ICON.close}</button>
                 <p class="ss-hint" id="lbAide">${retabli
                     ? `${esc(retabli.nom)} n’est plus blessé : remets-le dans ton alignement, ou libère-le, depuis Mon équipe avant d’ajouter un agent libre.`
+                    : lbAjouts(poolName) ? 'Qui lui laisse sa place ? Tu gardes les points du joueur libéré ; le nouveau compte à partir d’aujourd’hui. Un joueur qui a joué aujourd’hui, ou qui joue, est verrouillé jusqu’à demain.'
                     : 'Qui lui laisse sa place ? Le changement compte tout de suite. Un joueur qui a joué aujourd’hui, ou qui joue, est verrouillé jusqu’à demain.'}</p>
             </div>
             <div class="al-corps">

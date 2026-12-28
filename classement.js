@@ -270,7 +270,7 @@ function appliquerPointsDirect() {
 function rafraichirClassementEnDirect() {
     if (currentView !== VIEW_STATES.POOL_STANDINGS || !currentPoolName) return;
     const poolData = allPoolsData[currentPoolName];
-    if (!poolData || (poolData.poolMode || 'cumulative') === 'head-to-head') return;
+    if (!poolData || (poolData.poolMode || 'cumulative') === 'head-to-head' || currentH2HTab === 'libres') return;
     renderPoolStandings(poolData, currentPoolName).catch(console.error);
 }
 
@@ -447,11 +447,12 @@ function estPoolH2H(poolName) {
  * ferait doublon.
  */
 function afficherBoutonMonEquipe(poolName) {
+    accorderOngletsPool(poolName);
     const bouton = document.getElementById('stMonEquipe');
     if (!bouton) return;
     const equipes = (allPoolsData[poolName] || {}).teams || {};
     const mienne = Object.keys(equipes).find(nom => estMonEquipe(poolName, nom)) || null;
-    bouton.hidden = !mienne || estPoolH2H(poolName);
+    bouton.hidden = !mienne || ongletsDuPool(poolName).length > 0;
     bouton.onclick = mienne ? () => { showTeamRoster(poolName, mienne); window.scrollTo(0, 0); } : null;
 }
 
@@ -506,7 +507,6 @@ function showPoolStandings(poolName) {
     const poolMode = poolData.poolMode || 'cumulative';
     document.body.classList.toggle('fz-pool-h2h', poolMode === 'head-to-head');
 
-    const h2hTabs = document.getElementById('h2hTabs');
     const h2hMatchupsView = document.getElementById('h2hMatchupsView');
     const h2hHistoryView = document.getElementById('h2hHistoryView');
 
@@ -524,7 +524,7 @@ function showPoolStandings(poolName) {
         const onglet = ['matchups', 'standings', 'libres', 'calendrier', 'history', 'records'].includes(voulu)
             ? voulu : 'standings';
 
-        h2hTabs.style.display = '';
+        accorderOngletsPool(poolName);
         currentH2HTab = onglet;
         if (onglet === 'matchups') {
             h2hDuelsCharges = poolName;
@@ -533,8 +533,15 @@ function showPoolStandings(poolName) {
         switchH2HTab(onglet);
     } else {
         suivreDuelsEnDirect(false);
-        // Hide H2H elements for cumulative pools
-        h2hTabs.style.display = 'none';
+        accorderOngletsPool(poolName);
+        const versLibres = h2hDemandeUrl.onglet === 'libres' && ongletsDuPool(poolName).includes('libres');
+        h2hDemandeUrl = { onglet: null, semaine: null };
+        if (versLibres) {
+            switchH2HTab('libres');
+            return;
+        }
+        currentH2HTab = 'standings';
+        allumerOngletH2H('standings');
         h2hMatchupsView.style.display = 'none';
         h2hHistoryView.style.display = 'none';
         const libres = document.getElementById('h2hLibresView');
@@ -1635,14 +1642,9 @@ function showTeamRoster(poolName, teamName) {
     suivreVue(mienne ? 'equipe' : 'fiche');
     // Pool H2H : les onglets du haut restent, « Mon équipe » allumé sur la
     // mienne, « Classement » sur celle d'un autre (on y arrive par sa rangée).
-    const h2hTabs = document.getElementById('h2hTabs');
     document.body.classList.toggle('fz-pool-h2h', estPoolH2H(poolName));
-    if (estPoolH2H(poolName)) {
-        h2hTabs.style.display = '';
-        allumerOngletH2H(mienne ? 'equipe' : 'standings');
-    } else {
-        h2hTabs.style.display = 'none';
-    }
+    accorderOngletsPool(poolName);
+    allumerOngletH2H(mienne ? 'equipe' : 'standings');
 
     // Update UI — la fiche a son propre en-tête (renderRosterHeader) : le
     // titre commun de la page s'efface le temps qu'elle est affichée.
@@ -1844,7 +1846,7 @@ function renderRosterHeader(poolName, teamName) {
     header.classList.toggle('is-mine', rosterSale.mienne);
     // Dans un pool H2H, ma fiche est l'onglet « Mon équipe » : un écran de
     // départ, pas une page sous le classement, donc pas de retour.
-    const sansRetour = rosterSale.mienne && estPoolH2H(poolName);
+    const sansRetour = rosterSale.mienne && ongletsDuPool(poolName).length > 0;
     header.innerHTML = `
         ${sansRetour ? '' : `<button type="button" class="rh-back" data-rh-back aria-label="Retour au classement">${RH_ICON.back}</button>`}
         <div class="rh-title${picker ? ' has-picker' : ''}">
@@ -2266,6 +2268,11 @@ function renderTeamRoster(roster, activeListings = []) {
     refreshSaleMarks();
     if (quotaBanc) renderBancFiche(rosterList, roster, bancJoueurs);
     if (h2h && typeof renderIRFiche === 'function') renderIRFiche(rosterList, roster, { mienne: rosterSale.mienne });
+    // La somme des rangées n'est plus tout à fait le total : dire pourquoi.
+    const ajustement = !h2h && seasonStarted ? ajustementEquipe(roster) : 0;
+    if (ajustement) {
+        rosterList.insertAdjacentHTML('beforeend', `<p class="rr-ajustement"><b>${ajustement > 0 ? '+' : '−'}${Math.abs(ajustement)} pts</b> de tes agents libres : un joueur pris en cours de saison compte depuis son arrivée, et celui qu’il remplace garde ses points.</p>`);
+    }
 
     // Hide skeleton, show content
     document.getElementById('rosterSkeleton').style.display = 'none';
@@ -3018,6 +3025,9 @@ function calculateTeamPoints(roster) {
         totalPoints += points;
         totalEnDirect += soir(stats);
     });
+
+    // Les agents libres pris en cours de saison (lib/scoring.js).
+    if (seasonStarted) totalPoints += ajustementEquipe(roster);
 
     return {
         gamesPlayed: totalGP,
@@ -4256,6 +4266,24 @@ function h2hPatcherSection(ancien, neuf) {
 /** Les vues reliées par les raccourcis ronds, toutes sous l'onglet Classement. */
 const H2H_VUES_CLASSEMENT = ['standings', 'calendrier', 'history', 'records'];
 
+/**
+ * Les onglets du haut d'un pool : quatre en tête-à-tête ; au cumulatif,
+ * seulement s'il a des agents libres (Mon équipe, Classement, Agents libres).
+ */
+function ongletsDuPool(poolName) {
+    if (estPoolH2H(poolName)) return ['equipe', 'matchups', 'standings', 'libres'];
+    const pool = allPoolsData[poolName] || {};
+    return pool.agentsLibres && Number(pool.agentsLibres.max) > 0 ? ['equipe', 'standings', 'libres'] : [];
+}
+
+/** Montre les onglets de ce pool, et eux seuls. */
+function accorderOngletsPool(poolName) {
+    const onglets = ongletsDuPool(poolName);
+    const barre = document.getElementById('h2hTabs');
+    barre.style.display = onglets.length ? '' : 'none';
+    barre.querySelectorAll('.h2h-seg-btn').forEach(b => { b.hidden = !onglets.includes(b.dataset.tab); });
+}
+
 /** Allume l'onglet du haut et le raccourci rond de la vue affichée. */
 function allumerOngletH2H(tab) {
     const allume = H2H_VUES_CLASSEMENT.includes(tab) ? 'standings' : tab;
@@ -4289,7 +4317,8 @@ function switchH2HTab(tab) {
         return;
     }
     // Depuis une fiche : on revient au classement, ouvert sur l'onglet voulu.
-    if (currentView !== VIEW_STATES.POOL_STANDINGS) {
+    // Le classement cumulatif, lui, se redessine toujours par sa propre voie.
+    if (currentView !== VIEW_STATES.POOL_STANDINGS || (tab === 'standings' && !estPoolH2H(poolName))) {
         h2hDemandeUrl = { onglet: tab, semaine: null };
         showPoolStandings(poolName);
         window.scrollTo(0, 0);
@@ -4310,11 +4339,11 @@ function switchH2HTab(tab) {
 
     // Les raccourcis suivent toutes les vues de l'onglet Classement ; le
     // temple de la renommée ne s'affiche que seul, sous « Records ».
-    document.getElementById('h2hRaccourcis').style.display = H2H_VUES_CLASSEMENT.includes(tab) ? '' : 'none';
+    document.getElementById('h2hRaccourcis').style.display = estPoolH2H(poolName) && H2H_VUES_CLASSEMENT.includes(tab) ? '' : 'none';
     const insights = document.getElementById('standingsInsights');
     if (insights) {
         insights.style.display = (tab === 'records') ? '' : 'none';
-        insights.classList.add('is-h2h');
+        insights.classList.toggle('is-h2h', estPoolH2H(poolName));
     }
 
     if (tab === 'standings') {

@@ -33,7 +33,7 @@ const { checkIfDraftComplete } = require('../lib/draft.js');
 function monter(app, ctx) {
     const { auth, store, db, pointage, serviceH2H, saisonCourante,
             fenetreSaison, usePostgres, logger = console,
-            matchsDuJour = null, statsJoueurs = null, rapportBlesses = null } = ctx;
+            matchsDuJour = null, statsJoueurs = null, rapportBlesses = null, relevesSaison = null } = ctx;
     const { ErreurMetier } = store;
 
     function repondreErreur(res, erreur, contexte) {
@@ -653,8 +653,10 @@ function monter(app, ctx) {
         const prudemment = (lire, ...args) => (typeof lire === 'function'
             ? Promise.resolve().then(() => lire(...args)).catch(() => null)
             : Promise.resolve(null));
-        const [matchs, releve, rapport] = await Promise.all([
-            prudemment(matchsDuJour, aujourdhui), prudemment(statsJoueurs), prudemment(rapportBlesses)
+        const [matchs, releve, rapport, saison] = await Promise.all([
+            prudemment(matchsDuJour, aujourdhui), prudemment(statsJoueurs), prudemment(rapportBlesses),
+            // Les totaux tels que le classement cumulatif les affiche, direct compris.
+            prudemment(relevesSaison)
         ]);
         const index = new Map();
         for (const ligne of (Array.isArray(releve) ? releve : [])) {
@@ -664,14 +666,15 @@ function monter(app, ctx) {
             aujourdhui, maintenant, par: req.auth.username,
             etats: Array.isArray(matchs) ? agents.etatsDesClubs(matchs, maintenant) : null,
             statsDe: nom => index.get(cle(nom)) || null,
+            pointsDe: saison && Array.isArray(saison.players) ? scoring.lecteurPointsJoueur(saison.players) : null,
             blessesConnus: Array.isArray(rapport),
             blessureDe: (nom, club) => agents.blessureDans(rapport, nom, club)
         };
     }
 
-    /** Les contrôles communs : pool tête-à-tête repêché, et l'équipe de la personne. */
+    /** Les contrôles communs : pool repêché, agents libres ouverts, et l'équipe de la personne. */
     function equipeQuiBouge(data, req) {
-        if (data.poolMode !== 'head-to-head') throw new ErreurMetier(400, "Les agents libres n'existent qu'en tête-à-tête.");
+        if (agents.limiteAjouts(data) === 0) throw new ErreurMetier(400, "Les agents libres sont fermés dans ce pool.");
         if (!checkIfDraftComplete(data)) throw new ErreurMetier(409, "Les agents libres s'ouvrent une fois le repêchage terminé.");
         const nomEquipe = authz.equipeDe(data, req.auth.username);
         if (!nomEquipe) throw new ErreurMetier(403, "Tu n'es dans aucune équipe de ce pool.");

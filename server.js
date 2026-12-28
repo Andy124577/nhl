@@ -794,6 +794,7 @@ contexteRoutes.blessesLNH = async () => ((await lireRapportBlesses()) || {}).inj
 // position, recrue), et le rapport des blessures — null s'il manque, ce qui
 // n'est pas « personne n'est blessé ».
 contexteRoutes.statsJoueurs = async () => (await loadCurrentStats()).players || [];
+contexteRoutes.relevesSaison = () => relevesAvecDirect();
 contexteRoutes.rapportBlesses = async () => {
     const rapport = await lireRapportBlesses();
     return rapport ? (rapport.injuries || []) : null;
