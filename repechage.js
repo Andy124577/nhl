@@ -863,7 +863,8 @@
         const instantane = estInstantane(pool);
         const createur = createurDe(pool.data);
         const moi = localStorage.getItem('username') || '';
-        const jeSuisCreateur = !!createur && createur === moi;
+        // La personne qui a créé le pool, ou celle qui a pris sa relève.
+        const jeSuisCreateur = !!moi && (createur === moi || !!(window.FZPoolSettings && FZPoolSettings.isCreator(pool.name)));
         const pret = etat.etat === 'pret';
         const plein = etat.inscrits >= etat.max;
 

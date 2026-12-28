@@ -308,6 +308,13 @@ async function createClan() {
         ...(draftScheduledAt ? { draftScheduledAt } : {}),
         // Au départ, Fantazy choisit pour toutes les équipes.
         ...(draftAuto ? { draftAuto: true } : {}),
+        // Le format du mode choisi (lib/reglagesPool.js) ; l'autre est ignoré.
+        ...(poolMode === 'head-to-head' ? {
+            bareme: $('input[name="bareme"]:checked').val(),
+            series: $('#series').is(':checked')
+        } : {
+            agentsLibres: $('#agentsLibres').is(':checked') ? Number($('input[name="agentsMax"]:checked').val()) : null
+        }),
         config: {
             numOffensive: numOffensive,
             numDefensive: numDefensive,

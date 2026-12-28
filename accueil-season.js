@@ -1702,7 +1702,7 @@ function fzsChancesVersus(duel, mesPoints, sesPoints) {
     const equipe = nom => {
         const td = (((window.FZPool && FZPool.data()) || {}).teams || {})[nom] || {};
         return [...(td.offensive || []), ...(td.defensive || []), ...(td.goalie || []), ...(td.rookie || [])].map(n => {
-            const st = getPlayerStats(n);
+            const st = statsSelonBareme(getPlayerStats(n), ((window.FZPool && FZPool.data()) || {}).bareme);
             if (!st || !st.teamAbbrev) return { moyenne: 0, variance: 0, matchs: 0 };
             // Même estimation que les Duels (lib/duelAccueil.js estimerMatchs).
             const e = D.estimerMatchs(st, restants[st.teamAbbrev] || [], {

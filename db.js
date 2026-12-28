@@ -1329,6 +1329,23 @@ async function touchSession(sessionId) {
     );
 }
 
+/**
+ * La dernière visite d'un compte : { existe, vuLe }. `vuLe` est précis à six
+ * heures près (touchSession) ; null quand toutes ses sessions sont périmées et
+ * effacées, donc absent depuis un mois au moins. Les visites d'un
+ * administrateur dans la peau du compte ne comptent pas.
+ */
+async function derniereVisite(username) {
+    const { rows } = await pool.query(
+        `SELECT MAX(s.last_seen_at) AS vu_le
+           FROM users u LEFT JOIN sessions s ON s.user_id = u.id AND s.impersonated_by IS NULL
+          WHERE u.username = $1
+          GROUP BY u.id`,
+        [username]
+    );
+    return rows.length ? { existe: true, vuLe: rows[0].vu_le } : { existe: false, vuLe: null };
+}
+
 async function revokeSession(tokenHash) {
     const resultat = await pool.query(
         'UPDATE sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL RETURNING id',
@@ -1840,6 +1857,7 @@ module.exports = {
     createSession,
     getSessionByTokenHash,
     touchSession,
+    derniereVisite,
     revokeSession,
     revokeAllSessionsForUser,
     purgeExpiredSessions,

@@ -483,7 +483,7 @@ function triPoolPossible() {
 function moyennesClassees() {
     if (poolTriDe !== currentStats) { poolTriDe = currentStats; poolTriFpts = null; poolTriPct = null; }
     if (!poolTriFpts) {
-        const D = FZDetention, joueurs = currentStats.players || [];
+        const D = FZDetention, joueurs = window.fzStatsDuPool ? fzStatsDuPool(currentStats.players || []) : currentStats.players || [];
         const avecMoy = joueurs.filter(p => D.moyenneFpts(p) != null);
         const seuils = {};
         for (const g of ['F', 'D', 'G']) seuils[g] = D.seuilDe(avecMoy.filter(p => D.groupeDe(p.position) === g));

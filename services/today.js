@@ -257,7 +257,7 @@ function creerServiceAujourdhui({ store, db, usePostgres, pointage, serviceH2H,
                 const contexte = {
                     debut: fenetre.debut,
                     fin: dates.ajouterJours(aujourdhui, 1),
-                    saison, mode: 'head-to-head',
+                    saison, mode: 'head-to-head', bareme: pool.data.bareme,
                     baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
                 };
                 const ingestion = await pointage.etatIngestion(contexte);

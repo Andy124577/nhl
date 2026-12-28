@@ -106,6 +106,29 @@
         majParticipants();
     }
 
+    /** Les points de chaque barème, en une ligne sous son nom. */
+    function ecrireBaremes() {
+        if (!window.BAREMES) return;
+        const n = v => v.toLocaleString('fr-CA').replace('-', '−');
+        document.querySelectorAll('[data-bareme]').forEach(cible => {
+            const v = BAREMES[cible.dataset.bareme].valeurs;
+            cible.textContent = [
+                ['But', v.goal], ['Passe', v.assist], ['Tir', v.shot], ['+/−', v.plusMinus],
+                ['But gagnant', v.gameWinningGoal, '+'], ['Victoire', v.win], ['Blanchissage', v.shutout, '+'],
+                ['Arrêt', v.save], ['But accordé', v.goalsAgainst]
+            ].filter(([, valeur]) => valeur).map(([nom, valeur, plus]) => `${nom} ${plus || ''}${n(valeur)}`).join(' · ');
+        });
+    }
+
+    /** Les options du mode choisi, et la limite d'agents libres s'ils sont permis. */
+    function majOptionsDuMode(duels) {
+        document.querySelectorAll('[data-mode-plus]').forEach(bloc => {
+            bloc.hidden = (bloc.dataset.modePlus === 'duels') !== duels;
+        });
+        const agents = $id('agentsLibres');
+        if (agents) $id('agentsLimites').hidden = !agents.checked;
+    }
+
     function majBouton() {
         const bouton = $id('fzpCreate');
         if (!bouton) return;
@@ -178,7 +201,15 @@
         ['clanName', 'teamName'].forEach(id => $id(id).addEventListener('input', majBouton));
 
         // Le mode de jeu change (updatePoolModeInfo, equipes.js).
-        document.addEventListener('fz-mode-pool', e => majParite(!!(e.detail && e.detail.duels)));
+        document.addEventListener('fz-mode-pool', e => {
+            const duels = !!(e.detail && e.detail.duels);
+            majParite(duels);
+            majOptionsDuMode(duels);
+        });
+        ecrireBaremes();
+        const enDuels = () => (document.querySelector('input[name="poolMode"]:checked') || {}).value === 'head-to-head';
+        $id('agentsLibres')?.addEventListener('change', () => majOptionsDuMode(enDuels()));
+        majOptionsDuMode(enDuels());
 
         majMaximums();
         majTotal();

@@ -166,7 +166,7 @@ function monter(app, ctx) {
             if (enH2H && !usePostgres) return res.json({ pret: false, raison: 'indisponible', reessaiMs: null });
 
             const lendemain = dates.ajouterJours(jour, 1);
-            const contexteJour = { debut: jour, fin: lendemain, saison, mode, baseAlignement: pointage.BASE_ALIGNEMENT.COURANT };
+            const contexteJour = { debut: jour, fin: lendemain, saison, mode, bareme: poolData.bareme, baseAlignement: pointage.BASE_ALIGNEMENT.COURANT };
             const ingestion = await pointage.etatIngestion(contexteJour);
             // Le tête-à-tête ne compte que les feuilles en base : elles
             // arrivent dans le quart d'heure qui suit chaque match.
@@ -275,7 +275,7 @@ function monter(app, ctx) {
         } else {
             const contexteSemaine = {
                 debut: semaine.debut, fin: dates.ajouterJours(jour, 1), saison,
-                mode: scoring.MODES.H2H, baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
+                mode: scoring.MODES.H2H, bareme: poolData.bareme, baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
             };
             const ingestion = await pointage.etatIngestion(contexteSemaine);
             const [a, b] = await Promise.all([monEquipe, adversaire].map(nom =>

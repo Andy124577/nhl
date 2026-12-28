@@ -7,6 +7,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { statsSelonBareme } = require('../../lib/scoring.js');
 
 const { chargerFonctions } = require('../fixtures/helpers.js');
 
@@ -139,6 +140,7 @@ describe('estimation avant le début de la période', () => {
             'h2hJourUTC', 'h2hJourPlus', 'h2hPeriodeAVenir', 'h2hProjectionJoueur'
         ], {
             window: { FZDuelAccueil: D },
+            statsSelonBareme, h2hBaremePool: () => 'complet',
             getCurrentPlayerStats: nom => stats[nom] || null,
             getPlayerInjury: nom => (nom === 'Blessé Out' ? { status: 'Out' } : null),
             jourEstISO: () => '2026-12-21',

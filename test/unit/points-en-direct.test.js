@@ -755,7 +755,7 @@ describe('les Duels en direct : les FPts du tête-à-tête, match par match', ()
         ];
         const duels = duelsEnDirect({ matchs, feuilles, saison: SAISON });
         assert.deepEqual(duels.map(d => d.id), [2, 3], 'présaison exclue, triés');
-        assert.deepEqual(duels[0], { id: 2, jour: '2026-10-15', etat: 'LIVE', debut: '2026-10-15T23:00:00Z', clubs: ['VAN', 'EDM'], joueurs: { [MCDAVID]: 4 } });
+        assert.deepEqual(duels[0], { id: 2, jour: '2026-10-15', etat: 'LIVE', debut: '2026-10-15T23:00:00Z', clubs: ['VAN', 'EDM'], joueurs: { [MCDAVID]: 4 }, baremes: { simple: { [MCDAVID]: 3 }, buteurs: { [MCDAVID]: 6 } } });
         assert.equal('joueurs' in duels[1], false);
         assert.equal(duels[1].debut, '2026-10-16T00:00:00Z');
         assert.notEqual(signatureDuels(duels), signatureDuels([{ ...duels[0], joueurs: { [MCDAVID]: 4.5 } }, duels[1]]));

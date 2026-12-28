@@ -123,6 +123,8 @@ describe('l’accueil : ligne et total s’accordent', () => {
             FZPool: { data: () => ({ poolMode }) }
         };
         globals.window.FZPool = globals.FZPool;
+        const { cleBareme, BAREME_PAR_DEFAUT, pointsFeuilleDeMatch } = require('../../lib/scoring.js');
+        Object.assign(globals, { cleBareme, BAREME_PAR_DEFAUT, pointsFeuilleDeMatch });
         const dash = chargerFonctions('accueil-dash.js', ['fzdPoolH2H', 'fzdPointsCeSoir'], globals);
         return {
             ...dash,

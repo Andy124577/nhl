@@ -761,7 +761,7 @@ function standingsLegendHTML(poolMode) {
             ['V-D-N', 'Victoires, défaites et nulles dans tes duels.'],
             ['%V', 'Pourcentage de victoires : une nulle compte pour une demie.'],
             ['Écart', 'Duels de retard sur le premier : (ses victoires moins les tiennes, plus tes défaites moins les siennes) divisé par deux.'],
-            ['PP · PC', 'Points fantasy marqués (pour) et encaissés (contre) dans tous tes duels : but 3, passe 2, tir 0,5, avantage numérique et désavantage en bonus ; gardiens : victoire 5, blanchissage 3, arrêt 0,2, but accordé −1.'],
+            ['PP · PC', 'Points fantasy marqués (pour) et encaissés (contre) dans tous tes duels, selon le barème du pool (Règles du pool).'],
             ['Diff.', 'Points pour moins points contre.'],
             ['Séquence · 5 derniers', 'Résultats de suite (V2 = deux victoires de suite) et tes 5 dernières semaines, la plus récente à gauche.']
         ]
@@ -3420,6 +3420,11 @@ function h2hPartsGardiens(clubs) {
     return st => (st ? parts.get(st.playerId ? `id:${Number(st.playerId)}` : `nom:${st.playerName}`) || null : null);
 }
 
+/** Le barème de points du pool affiché (lib/scoring.js, BAREMES). */
+function h2hBaremePool() {
+    return cleBareme(allPoolsData[currentPoolName]);
+}
+
 /**
  * L'estimation d'un joueur sur la période : `{ proj, matchsPrevus, parMatch }`.
  * `matchs` : ceux de chaque club (FZDuelAccueil.matchsDesClubs) ;
@@ -3428,7 +3433,7 @@ function h2hPartsGardiens(clubs) {
 function h2hProjectionJoueur(j, matchs, clubs, partDe) {
     const D = window.FZDuelAccueil;
     let st = null;
-    try { st = getCurrentPlayerStats(j.name, j.playerId); } catch (_) { st = null; }
+    try { st = statsSelonBareme(getCurrentPlayerStats(j.name, j.playerId), h2hBaremePool()); } catch (_) { st = null; }
     // Hors des 32 effectifs de la LNH (junior, Europe, Ligue américaine), ou
     // absent du relevé : pas d'estimation, même si le club qui a ses droits joue.
     if (!st || st.horsLNH) return { proj: 0, matchsPrevus: 0, parMatch: null, horsLNH: true };
@@ -3525,7 +3530,7 @@ function chancesDuel(poolName, cotes) {
     const partants = cle => {
         const td = equipes[cle] || {};
         return ['offensive', 'defensive', 'goalie', 'rookie'].flatMap(cat => (td[cat] || []).map(nom => {
-            const st = getCurrentPlayerStats(nom, ficheJoueur(nom, cat).playerId);
+            const st = statsSelonBareme(getCurrentPlayerStats(nom, ficheJoueur(nom, cat).playerId), h2hBaremePool());
             // Hors LNH (junior, Europe, Ligue américaine) : aucun match à jouer.
             if (!st || !st.teamAbbrev || st.horsLNH) return { moyenne: 0, variance: 0, matchs: 0 };
             const club = String(st.teamAbbrev).split(',').pop().trim();
@@ -3795,7 +3800,7 @@ function h2hAvecDirect(data, auj = jourEstISO(), mode = h2hPeriod) {
         if (jours && id) {
             matchs.forEach(g => {
                 if (!g.joueurs || !jours.includes(g.jour) || enBase.has(Number(g.id))) return;
-                const f = Number(g.joueurs[id]);
+                const f = Number(((g.baremes && g.baremes[h2hBaremePool()]) || g.joueurs)[id]);
                 if (Number.isFinite(f)) plus += f;
             });
         }

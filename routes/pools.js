@@ -20,7 +20,9 @@ const bcrypt = require('bcryptjs');
 const { contientGrossierete } = require('../profanity.js');
 const authz = require('../lib/authz.js');
 const poolOps = require('../lib/poolOps.js');
-const quotasPool = require('../lib/quotasPool.js');
+const reglagesPool = require('../lib/reglagesPool.js');
+const releve = require('../lib/releve.js');
+const { cleBareme } = require('../lib/scoring.js');
 const evenements = require('../lib/events.js');
 const { checkIfDraftComplete } = require('../lib/draft.js');
 const { seasonIdForDate } = require('../lib/season.js');
@@ -326,30 +328,13 @@ function monter(app, ctx) {
 
             const mode = poolMode === 'head-to-head' ? 'head-to-head' : 'cumulative';
             // Un plafond, pas un quota : le repêchage peut partir avant qu'il
-            // soit atteint. Borné comme le formulaire, 2 à 20.
-            let plafond = Math.min(poolOps.PARTICIPANTS_MAX,
-                Math.max(2, parseInt(maxPlayers, 10) || poolOps.PARTICIPANTS_PAR_DEFAUT));
-            // Les duels se jouent à deux : le formulaire n'offre que des
-            // nombres pairs, et un impair envoyé autrement monte d'une place.
-            if (mode === 'head-to-head' && plafond % 2 !== 0) plafond += 1;
-
-            // Chaque position est bornée par ce que la réserve de joueurs peut
-            // fournir à un pool de cette taille (lib/quotasPool.js), là même où
-            // le formulaire grise son « + ». Sinon le repêchage ne finit pas.
-            const maximums = quotasPool.maximumsPour(plafond);
-            const quotas = { ...poolOps.CONFIG_PAR_DEFAUT, ...(config || {}) };
-            for (const [cle, parDefaut] of Object.entries(poolOps.CONFIG_PAR_DEFAUT)) {
-                const n = parseInt(quotas[cle], 10);
-                quotas[cle] = Number.isFinite(n) ? Math.min(maximums[cle], Math.max(0, n)) : parDefaut;
-            }
-            // Le banc n'existe qu'en tête-à-tête : il n'y a rien à remplacer
-            // dans un cumulatif, où chaque point de la saison compte déjà.
-            const banc = parseInt(quotas.numBench, 10);
-            if (mode === 'head-to-head' && Number.isFinite(banc) && banc > 0) {
-                quotas.numBench = Math.min(banc, maximums.numBench);
-            } else {
-                delete quotas.numBench;
-            }
+            // soit atteint. Le plafond et l'alignement sont lus comme dans les
+            // réglages du pool (lib/reglagesPool.js) : 2 à 20 participants,
+            // pairs en tête-à-tête, et jamais plus de joueurs par position que
+            // la réserve n'en fournit à un pool de cette taille.
+            const h2h = mode === 'head-to-head';
+            const plafond = reglagesPool.lireParticipants(maxPlayers, { h2h });
+            const quotas = reglagesPool.lireAlignement(config, { plafond, h2h });
 
             // Une seule équipe à la naissance du pool : celle de la personne
             // qui le crée. Les autres arrivent avec la leur.
@@ -367,6 +352,12 @@ function monter(app, ctx) {
                 createdAt: new Date().toISOString(),
                 teams
             };
+            if (h2h) {
+                poolData.bareme = cleBareme(req.body?.bareme);
+                poolData.series = req.body?.series === true;
+            } else {
+                poolData.agentsLibres = reglagesPool.lireAgentsLibres(req.body?.agentsLibres);
+            }
             if (datePrevue.date) poolData.draftScheduledAt = datePrevue.date;
             // Repêchage automatique : au départ, Fantazy choisit pour tout le
             // monde, du premier au dernier tour (repecherDOffice).
@@ -426,7 +417,7 @@ function monter(app, ctx) {
             const { valeur: membres } = await store.transaction(async (tx) => {
                 const verrouille = await tx.verrouillerPool(nom);
                 if (!verrouille) throw new ErreurMetier(404, "Ce pool n'existe pas.");
-                if (!authz.peutAdministrer(verrouille.data, { username: req.auth.username, isAdmin: req.auth.isAdmin })) {
+                if (!authz.peutSupprimer(verrouille.data, { username: req.auth.username, isAdmin: req.auth.isAdmin })) {
                     throw new ErreurMetier(403, "Seule la personne qui a créé le pool peut le supprimer.");
                 }
                 const noms = authz.membresDuPool(verrouille.data);
@@ -859,6 +850,143 @@ function monter(app, ctx) {
             });
         } catch (erreur) {
             repondreErreur(res, erreur, '/draft-schedule');
+        }
+    });
+
+    /**
+     * Changer les réglages du pool (lib/reglagesPool.js) : participants,
+     * alignement, barème, séries, agents libres, échanges, repêchage
+     * automatique. Seules les clés envoyées bougent ; un réglage déjà fixé est
+     * refusé, et avec lui toute la demande.
+     */
+    app.post('/api/pools/:poolName/reglages', auth.requireAuth, async (req, res) => {
+        try {
+            const nom = req.params.poolName;
+            const { valeur } = await store.muterPool(nom, {
+                scope: 'pool:reglages',
+                userId: req.auth.userId,
+                appliquer: async ({ data }) => {
+                    if (!authz.peutAdministrer(data, { username: req.auth.username, isAdmin: req.auth.isAdmin })) {
+                        throw new ErreurMetier(403, "Seul l'organisateur du pool peut changer les réglages.");
+                    }
+                    const resultat = reglagesPool.appliquer(data, req.body);
+                    if (!resultat.ok) throw refus(resultat);
+                    return { valeur: { changes: resultat.changes } };
+                }
+            });
+
+            const frais = await store.lire(nom);
+            diffusion.poolMisAJour(nom, frais.data, frais.revision);
+            res.json({
+                message: valeur.changes.length ? 'Réglages enregistrés.' : 'Rien à changer.',
+                changes: valeur.changes.map(({ cle, label, valeur: v }) => ({ cle, label, valeur: v })),
+                revision: frais.revision
+            });
+        } catch (erreur) {
+            repondreErreur(res, erreur, '/reglages');
+        }
+    });
+
+    /**
+     * La relève de l'organisateur (lib/releve.js).
+     *
+     * L'état coûte une petite requête (la dernière visite d'une personne) :
+     * il est gardé six heures par compte, la précision de la mesure.
+     */
+    const VISITE_GARDEE_MS = 6 * 60 * 60 * 1000;
+    const visitesLues = new Map();
+    async function visitesPour(pool, { fraiches = false } = {}) {
+        const visites = {};
+        for (const qui of [authz.createurDuPool(pool), authz.organisateurDeReleve(pool)].filter(Boolean)) {
+            const gardee = visitesLues.get(qui);
+            if (!fraiches && gardee && Date.now() - gardee.lue < VISITE_GARDEE_MS) {
+                visites[qui] = gardee.visite;
+                continue;
+            }
+            visites[qui] = await ctx.derniereVisite(qui);
+            visitesLues.set(qui, { visite: visites[qui], lue: Date.now() });
+        }
+        return visites;
+    }
+
+    app.get('/api/pools/:poolName/releve', auth.requireAuth, async (req, res) => {
+        try {
+            const enveloppe = await store.lire(req.params.poolName);
+            if (!enveloppe || !ctx.derniereVisite) return res.json({ possible: false });
+            const pool = enveloppe.data;
+            const { username } = req.auth;
+            // Rien à offrir à qui organise déjà, ni à qui n'est pas du pool.
+            if (!authz.estMembre(pool, username) || authz.peutAdministrer(pool, { username })) {
+                return res.json({ possible: false });
+            }
+            const etat = releve.peutPrendre(pool, { username, visites: await visitesPour(pool) });
+            res.json(etat.ok
+                ? { possible: true, createur: etat.createur, jours: Number.isFinite(etat.jours) ? etat.jours : null }
+                : { possible: false });
+        } catch (erreur) {
+            repondreErreur(res, erreur, '/releve');
+        }
+    });
+
+    app.post('/api/pools/:poolName/releve', auth.requireAuth, async (req, res) => {
+        try {
+            const nom = req.params.poolName;
+            const { username } = req.auth;
+            const avant = await store.lire(nom);
+            if (!avant || !ctx.derniereVisite) throw new ErreurMetier(404, "Ce pool n'existe pas.");
+            // La base est relue ici : l'état gardé peut dater de quelques heures,
+            // et l'organisateur être revenu depuis.
+            const visites = await visitesPour(avant.data, { fraiches: true });
+            await store.muterPool(nom, {
+                scope: 'pool:releve',
+                userId: req.auth.userId,
+                appliquer: async ({ data, poolId, journal }) => {
+                    const etat = releve.peutPrendre(data, { username, visites });
+                    if (!etat.ok) throw refus(etat);
+                    const date = new Date().toISOString();
+                    data.releve = { username, depuis: date };
+                    for (const membre of authz.membresDuPool(data)) {
+                        if (membre === username) continue;
+                        journal.notifier({
+                            recipient: membre,
+                            poolId,
+                            type: evenements.NOTIFICATION.RELEVE,
+                            subject: { poolName: nom, username, createur: etat.createur, date },
+                            dedupKey: evenements.clesNotification.releve(poolId, date)
+                        });
+                    }
+                    return { valeur: null };
+                }
+            });
+            const frais = await store.lire(nom);
+            diffusion.poolMisAJour(nom, frais.data, frais.revision);
+            logger.log(`🧢 ${username} prend la relève du pool ${nom}`);
+            res.json({ message: 'Tu organises maintenant ce pool.' });
+        } catch (erreur) {
+            repondreErreur(res, erreur, '/releve');
+        }
+    });
+
+    /** Mettre fin à la relève : la personne qui a créé le pool, ou la relève elle-même. */
+    app.delete('/api/pools/:poolName/releve', auth.requireAuth, async (req, res) => {
+        try {
+            const nom = req.params.poolName;
+            await store.muterPool(nom, {
+                scope: 'pool:releve',
+                userId: req.auth.userId,
+                appliquer: async ({ data }) => {
+                    if (!authz.peutAdministrer(data, { username: req.auth.username, isAdmin: req.auth.isAdmin })) {
+                        throw new ErreurMetier(403, "Seul l'organisateur du pool peut faire ça.");
+                    }
+                    delete data.releve;
+                    return { valeur: null };
+                }
+            });
+            const frais = await store.lire(nom);
+            diffusion.poolMisAJour(nom, frais.data, frais.revision);
+            res.json({ message: 'La relève est terminée.' });
+        } catch (erreur) {
+            repondreErreur(res, erreur, '/releve');
         }
     });
 

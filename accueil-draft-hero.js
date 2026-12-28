@@ -462,7 +462,7 @@ function fzhHeroAvant(options) {
     const prevu = poolData.draftScheduledAt || null;
     const restant = prevu ? Date.parse(prevu) - maintenant : NaN;
     const createur = poolData.creator || null;
-    const jeSuisCreateur = !!createur && createur === username;
+    const jeSuisCreateur = !!username && (createur === username || (poolData.releve || {}).username === username);
     const annonce = fzhHeroOrdreAnnonce(poolData);
     const pair = poolData.poolMode === 'head-to-head';
     const pret = inscrites.length >= 2 && (!pair || inscrites.length % 2 === 0);

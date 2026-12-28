@@ -145,6 +145,7 @@ function creerServiceH2H({ store, db, pointage, diffusion, saisonCourante, logge
         const contexte = {
             debut: fenetre.debut, fin: fenetre.fin, saison,
             mode: 'head-to-head',
+            bareme: poolData.bareme,
             baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
         };
 

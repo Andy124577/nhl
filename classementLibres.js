@@ -168,7 +168,7 @@ function lbJoueurs(poolName) {
         const club = clubLibre(st);
         // Même estimation que les Duels : vraie moyenne, forme, adversaires, départs d'un gardien.
         const estimation = D
-            ? D.estimerMatchs(st, (club && restants[club]) || [], {
+            ? D.estimerMatchs(statsSelonBareme(st, pool && pool.bareme), (club && restants[club]) || [], {
                 clubs, matchsDuClub: (clubs.get(club) || {}).gamesPlayed,
                 blessure: blessureLibre(st.playerName, club), gardien: partDe(st)
             })

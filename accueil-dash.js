@@ -1341,7 +1341,10 @@ function fzdPoolH2H() {
  */
 function fzdPointsCeSoir(ligne) {
     if (!ligne) return 0;
-    return Number(fzdPoolH2H() ? ligne.fantasyPointsTonight : ligne.pointsTonight) || 0;
+    if (!fzdPoolH2H()) return Number(ligne.pointsTonight) || 0;
+    const bareme = (FZPool.data() || {}).bareme;
+    if (cleBareme(bareme) !== BAREME_PAR_DEFAUT) return pointsFeuilleDeMatch(ligne, bareme);
+    return Number(ligne.fantasyPointsTonight) || 0;
 }
 
 async function fetchRankMovement(poolName) {

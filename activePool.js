@@ -1016,5 +1016,11 @@
     };
 
     window.FZPool = API;
+
+    /** Les moyennes de FPts de ces joueurs, au barème du pool actif. */
+    window.fzStatsDuPool = joueurs => {
+        const bareme = (API.data() || {}).bareme;
+        return bareme && window.statsSelonBareme ? joueurs.map(p => statsSelonBareme(p, bareme)) : joueurs;
+    };
     initialiser();
 })();

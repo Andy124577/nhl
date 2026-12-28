@@ -158,7 +158,7 @@ function monter(app, ctx) {
 
             const contexte = {
                 debut: fenetre.debut, fin: finEffective, saison,
-                mode: 'head-to-head', baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
+                mode: 'head-to-head', bareme: enveloppe.data.bareme, baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
             };
             const ingestion = await etatIngestion(contexte);
 
@@ -293,7 +293,7 @@ function monter(app, ctx) {
 
             const contexte = {
                 debut: fenetre.debut, fin: finEffective, saison,
-                mode: 'head-to-head', baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
+                mode: 'head-to-head', bareme: enveloppe.data.bareme, baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
             };
             const ingestion = await pointage.etatIngestion(contexte);
             const duels = (h2h.matchups || [])[numero - 1] || [];
@@ -345,7 +345,7 @@ function monter(app, ctx) {
         const duels = archive.matchups || [];
         if (!usePostgres || !pointage.detailEquipe) return duels;
         const teams = poolData.teams || {};
-        const contexte = { debut: fenetre.debut, fin: fenetre.fin, saison, mode: 'head-to-head' };
+        const contexte = { debut: fenetre.debut, fin: fenetre.fin, saison, mode: 'head-to-head', bareme: poolData.bareme };
         try {
             return await Promise.all(duels.map(async duel => {
                 if (!teams[duel.team1] || !teams[duel.team2]) return duel;
@@ -398,7 +398,7 @@ function monter(app, ctx) {
 
             const contexte = {
                 debut: jour, fin: dates.ajouterJours(jour, 1), saison,
-                mode: 'head-to-head', baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
+                mode: 'head-to-head', bareme: enveloppe.data.bareme, baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
             };
             const ingestion = await etatIngestion(contexte);
 

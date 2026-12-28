@@ -198,7 +198,7 @@ function monter(app, ctx) {
             const mode = modeDuPool(enveloppe.data);
 
             const contexte = {
-                debut, fin, saison, mode,
+                debut, fin, saison, mode, bareme: enveloppe.data.bareme,
                 baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
             };
             const ingestion = await pointage.etatIngestion(contexte);
@@ -325,7 +325,7 @@ function monter(app, ctx) {
                 if (!nomEquipe) continue;
                 const journee = dates.journeeDe(ligne.game_date);
                 if (!journee) continue;
-                crediter(nomEquipe, journee, scoring.pointsFeuilleSelonMode(ligne, mode));
+                crediter(nomEquipe, journee, scoring.pointsFeuilleSelonMode(ligne, mode, enveloppe.data.bareme));
             }
 
             // Au cumulatif, le club repêché compte ses soirs de victoire,

@@ -577,7 +577,8 @@ function fzEquipeDuJoueur(poolData, noms) {
         const D = window.FZDetention;
         boite.hidden = true;
         if (!D || poolCumulatif()) return;
-        const joueurs = await joueursDuReleve();
+        const releve = await joueursDuReleve();
+        const joueurs = window.fzStatsDuPool ? fzStatsDuPool(releve) : releve;
         if (String(activeId) !== String(playerId) || poolCumulatif()) return;
         const rang = D.rangAuPoste(joueurs, playerId);
         if (!rang || rang.moyenne == null) return;
