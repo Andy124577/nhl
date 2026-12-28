@@ -246,9 +246,10 @@ describe('recents — activité du pool', () => {
 describe('recents — la barre', () => {
     const source = fs.readFileSync(path.join(__dirname, '../../navbar.js'), 'utf8');
 
-    test('Récents prend la place de Mon équipe, avec la pastille des offres', () => {
+    test('Récents prend la place de Mon équipe, sans pastille : la cloche porte les offres', () => {
         const barre = source.slice(source.indexOf('function buildBottomNav'), source.indexOf('BARRE DU BAS : LE TOUCHER'));
-        assert.match(barre, /onglet\('recents', 'recents\.html', 'Récents', ' id="bottomRecentsLink"'\)\}\s*<span class="notif-badge" id="bottomTradeBadge"/);
+        assert.match(barre, /onglet\('recents', 'recents\.html', 'Récents', ' id="bottomRecentsLink"'\)\}/);
+        assert.doesNotMatch(source, /bottomTradeBadge/);
         assert.doesNotMatch(barre, /'Mon équipe'/);
     });
 

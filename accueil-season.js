@@ -1,22 +1,22 @@
 ﻿/* ============================================================
-   ACCUEIL DE SAISON — maquette « 6b Éditorial » (Fantazy Accueil Final)
+   ACCUEIL DE SAISON — maquette « V19 »
    ------------------------------------------------------------
-   De haut en bas : ma position (ou mon duel, en tête-à-tête), les tuiles Mon
-   équipe et Échanges, mes vedettes ce soir et mes autres joueurs, les matchs
-   ce soir, les meilleurs joueurs (7 jours, 14, 30 ou 6 mois), l'activité de la ligue, les meneurs de la ligue, les
-   classements de la semaine par position, les alignements des 32 clubs et,
-   tout en bas, À lire.
+   Au téléphone, de haut en bas : ma position (ou mon duel, en tête-à-tête),
+   les tuiles Mon équipe et Échanges, mes vedettes ce soir et mes autres
+   joueurs, l'offre d'échange qui attend ma réponse, les matchs, le classement
+   autour de moi, les meilleurs joueurs, les trios des 32 clubs, puis Créer et
+   Rejoindre.
 
-   Une colonne au téléphone, deux au bureau (accueil-season.css). Les deux
-   thèmes passent par les mêmes jetons --s-*.
+   Au bureau, le classement monte à côté de ma position et l'offre devient une
+   rangée mince au-dessus des vedettes (accueil-season.css). Les deux thèmes
+   passent par les mêmes jetons --s-*. L'activité de la ligue vit dans Récents,
+   les meneurs de la saison dans Joueurs.
 
    Données : rien de neuf côté serveur. Le rang et le total viennent du
    pool (buildTeamScores), la soirée de /tonight-boxscores et du calendrier
    du jour (calData), le direct des matchs du bandeau d'histoires
    (storySlides, accueil.js), les meilleurs joueurs de /hot-players-lastNdays,
-   les meneurs de /stats-leaders (déjà lus par accueil.js), la vie
-   de la ligue de fzhChargerLigue (accueil-watch.js) et les actualités de
-   renderHomeNews (accueil.js), dans l'emplacement « actualites ».
+   les offres de userData.pendingTrades (accueil.js).
    ============================================================ */
 function fzsReset() {
     fzdRestoreCalendar();
@@ -36,16 +36,11 @@ const fzsPluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 /** Les pictogrammes des en-têtes : un trait, la couleur du texte d'accent. */
 const FZS_ICONES = {
-    crosse: '<path d="M14 3v11.5a2.5 2.5 0 0 1-2.5 2.5H5"/><path d="M4 21h7"/><circle cx="18.5" cy="19" r="1.6"/>',
-    trophee: '<path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4"/>',
-    fil: '<path d="M5 5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6l-4 3.5V15H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M21 9v8.5L18.5 15"/>',
-    rangs: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v5M3.8 15.5a1.4 1.4 0 0 1 2.6.6c0 1-2.6 2-2.6 3h2.8"/>',
     trios: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M9.5 4v16M14.5 10v10"/>',
-    duel: '<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5 13 3h3v3l-3.5 3.5"/>',
-    etoile: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/>',
     chandail: '<path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3c-1 1.6-2.4 2.3-4 2.3S9 5.6 8 4Z"/>',
     echange: '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>',
     chevron: '<path d="m9 6 6 6-6 6"/>',
+    bas: '<path d="m6 9 6 6 6-6"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     entrer: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M3 12h11M10 8l4 4-4 4"/>'
 };
@@ -53,13 +48,29 @@ function fzsIcone(nom, taille = 22) {
     return `<svg class="fzs-ico" width="${taille}" height="${taille}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${FZS_ICONES[nom] || ''}</svg>`;
 }
 
-/** L'en-tête d'une section : pictogramme, titre, et une pastille ou un lien à droite. */
-function fzsTete(icone, titre, droite = '') {
-    return `<header class="fzs-sh">${icone ? fzsIcone(icone) : ''}<h2>${titre}</h2>${droite}</header>`;
-}
 const fzsPastille = texte => `<span class="fzs-chip">${texte}</span>`;
 /** Le lien pleine largeur qui ferme une section. */
 const fzsPied = (href, libelle) => `<a class="fzs-foot" href="${escapeHTML(href)}">${libelle}</a>`;
+
+/* ---- Têtes et cartes des sections ----
+   Chaque section : un titre à même la page, un lien ou un choix à droite, et
+   une carte dessous. Le corps se replie avec « Voir les N autres ». */
+function fzsEntete(titre, id, droite = '') {
+    return `<header class="fzs-tete"><h2 id="${id}">${titre}</h2>${droite}</header>`;
+}
+const fzsLien = (href, libelle) => `<a class="fzs-lien" href="${escapeHTML(href)}">${libelle}${fzsIcone('chevron', 15)}</a>`;
+
+/** Le bouton qui ouvre ou replie une liste ; `ou` : l'écran où il paraît (is-tel, is-pc). */
+function fzsPlierHTML(cle, ouvert, caches, ou) {
+    const libelle = ouvert ? 'Réduire la liste' : caches > 1 ? `Voir les ${caches} autres` : 'Voir le dernier';
+    return `<button type="button" class="fzs-plier ${ou}${ouvert ? ' is-ouvert' : ''}" data-fzs-plier="${cle}" aria-expanded="${ouvert}">${libelle}${fzsIcone('bas', 15)}</button>`;
+}
+
+/** « +12,4 » : la décimale en petit, pour que l'entier se lise d'abord. */
+const fzsDecimale = texte => escapeHTML(texte).replace(/(,\d+)$/, '<small>$1</small>');
+
+/** « 19 h », « 22 h 30 » : l'heure sans ses zéros. */
+const fzsHeure = iso => gameTimeLabel(iso).replace(/(\s?h)\s?00$/, '$1');
 
 /** « C », « AG », « AD », « D », « G » : la position telle que le site l'écrit. */
 function fzsPosition(pos) {
@@ -69,10 +80,6 @@ function fzsPosition(pos) {
 /** Une clé de nom qui ignore accents, casse et ponctuation. */
 function fzsCle(nom) {
     return String(nom || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
-function fzsCouleurClub(abbrev) {
-    return typeof getTeamColors === 'function' ? getTeamColors(abbrev)[0] : '#3A414D';
 }
 
 /* ---- Ma position ----
@@ -145,14 +152,14 @@ function fzsFondRang(club) {
 function fzsTuilesHTML(tonight, activeName) {
     const { ceSoir } = fzsLignesJoueurs(tonight);
     const statut = fzsStatutEquipe(ceSoir, activeRosterNames().length, fzsBlessesARemplacer(ceSoir));
-    const offres = (userData.pendingTrades || []).filter(t => t.draftName === activeName);
+    const offres = fzsMesOffres(activeName);
     const equipes = [...new Set(offres.map(t => t.fromTeam).filter(Boolean))];
     const attend = !offres.length ? 'Aucune offre'
         : equipes.length > 1 ? `${equipes.length} équipes attendent` : `${equipes[0] || 'Une équipe'} attend`;
     const hrefOffre = offres.length ? `trade.html?trade=${encodeURIComponent(offres[0].id)}` : 'trade.html';
     return `<nav class="fzs-tuiles" aria-label="Mon équipe et échanges">
             ${fzsTuileHTML('chandail', 'Mon équipe', statut, fzdMonEffectifHref(activeName, FZPool.team().name))}
-            ${fzsTuileHTML('echange', 'Échanges', { texte: attend, court: offres.length ? fzsPluriel(offres.length, 'offre') : '' }, hrefOffre)}
+            ${fzsTuileHTML('echange', 'Échanges', { texte: attend, court: offres.length ? fzsPluriel(offres.length, 'offre') : 'Aucune offre', alerte: offres.length > 0 }, hrefOffre)}
         </nav>`;
 }
 
@@ -168,8 +175,12 @@ function fzsStatutEquipe(ceSoir, effectif, blesses) {
     if (blesses) return { texte: `${fzsPluriel(blesses, 'blessé')} à remplacer`, court: fzsPluriel(blesses, 'blessé'), alerte: true };
     const jouent = ceSoir.filter(l => !l.absent);
     if (!jouent.length) return { texte: 'Personne ce soir', court: 'Aucun ce soir' };
-    const quand = !jouent.every(l => l.rang === 2) ? 'ce soir' : jouent.length > 1 ? 'ont joué' : 'a joué';
-    return { texte: `${jouent.length} sur ${effectif} ${quand}`, court: `${jouent.length} ${quand}` };
+    const n = jouent.length;
+    if (jouent.every(l => l.rang === 2)) {
+        const quand = n > 1 ? 'ont joué' : 'a joué';
+        return { texte: `${n} sur ${effectif} ${quand}`, court: `${n} ${quand}` };
+    }
+    return { texte: `${n} sur ${effectif} ce soir`, court: `${n} ${n > 1 ? 'jouent' : 'joue'}` };
 }
 
 /**
@@ -198,7 +209,7 @@ function fzsRemplacer(bloc, html) {
     moule.innerHTML = html.trim();
     const neuf = moule.content.firstElementChild;
     const actif = bloc.contains(document.activeElement) ? document.activeElement : null;
-    const cle = actif && ['data-fzs-joueur', 'data-id', 'data-fzs-jour', 'data-fzs-mes-joueurs', 'href'].find(a => actif.hasAttribute(a));
+    const cle = actif && ['data-fzs-joueur', 'data-id', 'data-fzs-jour', 'data-fzs-plier', 'href'].find(a => actif.hasAttribute(a));
     bloc.replaceWith(neuf);
     fzsDernierHTML.set(neuf, html);
     if (actif) {
@@ -211,6 +222,7 @@ function fzsRemplacer(bloc, html) {
 function fzsActualiserRang() {
     const bloc = document.querySelector('#fzSeasonHome .fzs-hero');
     if (!bloc || !fzsRangContexte) return;
+    fzsActualiserRangs();
     // Tête-à-tête : la carte Versus prend les points du soir sur place, et
     // relit la semaine au plus toutes les trois minutes.
     if (fzsRangContexte.h2h) {
@@ -221,11 +233,12 @@ function fzsActualiserRang() {
     fzsRemplacer(bloc, fzsHeroHTML(fzsRangContexte.activeName, fzsRangContexte.movement));
 }
 
-/* ---- Matchs ce soir ----
-   Sous « Ma position » : une carte par match (en direct, à venir, puis
-   finis), le statut puis les deux clubs et leur pointage. Toucher une carte ouvre
-   la « Zone de match » (fzsOuvrirZone) : pointage, tirs, avantage numérique
-   et buts, lus sur /game/:id/boxscore, et le lien vers match.html.
+/* ---- Matchs ----
+   Une rangée par match, ceux qui me rapportent en tête : les deux clubs et
+   leur pointage, où en est le match et les points de mes joueurs. Toucher une
+   rangée ouvre la « Zone de match » (fzsOuvrirZone) : pointage, tirs,
+   avantage numérique et buts, lus sur /game/:id/boxscore, et le lien vers
+   match.html.
 
    Le calendrier du jour donne tous les matchs, finis compris ; les feuilles
    du soir et le direct du bandeau d'histoires (storySlides, poussé par le
@@ -315,67 +328,121 @@ function fzsTrouverMatch(id) {
     const cle = String(id);
     return fzsMatchsDuJour(calTonight).find(m => String(m.id) === cle)
         || (fzsMatchsHier() || []).find(m => String(m.id) === cle)
-        || (fzsMatchsDemain() || []).find(m => String(m.id) === cle);
+        || (fzsMatchsDemain() || []).filter(m => String(m.id) === cle).map(m => ({ ...m, _demain: true }))[0];
 }
 
-/* ---- Filtre Tout / Hier / Aujourd'hui ----
+/* ---- Hier / Ce soir / Demain ----
    Avant midi (heure de l'Est, celle de la journée du pool), on montre d'abord
-   les matchs finis d'hier ; à partir de midi, ceux d'aujourd'hui. Un jour
-   sans match cède la place à l'autre. Le choix de la personne tient tant que
-   la page reste ouverte ; sans choix, le défaut suit l'heure. */
+   les matchs finis d'hier ; à partir de midi, ceux du soir. Sans match ce
+   soir, ceux de demain. Le choix de la personne tient tant que la page reste
+   ouverte ; sans choix, le défaut suit l'heure. */
 const FZS_HEURE_EST = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', hourCycle: 'h23' });
-const FZS_FILTRES = [['tout', 'Tout'], ['hier', 'Hier'], ['auj', 'Aujourd’hui'], ['demain', 'Demain']];
+const FZS_FILTRES = [['hier', 'Hier'], ['auj', 'Ce soir'], ['demain', 'Demain']];
 let fzsFiltreChoisi = null;
 
 function fzsAvantMidi() { return Number(FZS_HEURE_EST.format(new Date())) < 12; }
 
+/** `auj` ou `hier` à null : le jour n'est pas encore lu, on ne le croit pas vide. */
 function fzsFiltreDefaut(auj, hier) {
-    const prefere = fzsAvantMidi() ? 'hier' : 'auj';
-    if (prefere === 'hier' && hier && !hier.length && auj.length) return 'auj';
-    if (prefere === 'auj' && !auj.length && hier && hier.length) return 'hier';
-    return prefere;
+    if (fzsAvantMidi() && !(hier && !hier.length)) return 'hier';
+    return auj && !auj.length ? 'demain' : 'auj';
 }
 
-/* Le squelette des cartes : la même case que celle d'un match, des os à la
-   place du statut, des logos et des pointages. Rien ne bouge à l'arrivée. */
+/* Le squelette des matchs : la même rangée que celle d'un match, des os à la
+   place des logos, des noms et du statut. Rien ne bouge à l'arrivée. */
 function fzsMatchsSqueletteHTML() {
-    const ligne = '<span class="fzs-game-row"><span class="fz-bone is-round fzs-os-logo"></span><span class="fz-bone fzs-os-club"></span></span>';
-    const carte = i => `<li class="fz-sk-rise" style="--i:${i}"><span class="fzs-game fzs-game-os" aria-hidden="true">
-            <span class="fz-bone-flat fzs-os-st"></span>${ligne}${ligne}</span></li>`;
-    return `<ul class="fzs-rail fzs-games-list" aria-busy="true" inert>${[0, 1, 2, 3, 4].map(carte).join('')}</ul>
+    const club = '<span class="fzs-game-row"><span class="fz-bone is-round fzs-os-logo"></span><span class="fz-bone fzs-os-club"></span></span>';
+    const rangee = i => `<li class="fz-sk-rise" style="--i:${i}"><span class="fzs-game" aria-hidden="true">
+            <span class="fzs-game-clubs">${club}${club}</span><span class="fzs-game-cote"><span class="fz-bone-flat fzs-os-st"></span></span></span></li>`;
+    return `<div class="fzs-carte"><ul class="fzs-matchs" aria-busy="true" inert>${[0, 1].map(rangee).join('')}</ul></div>
             <span class="fz-sk-sr" role="status">Chargement des matchs…</span>`;
+}
+
+/** Les points de mes joueurs, match par match, d'après la feuille du soir et celle d'hier. */
+function fzsPointsParMatch(tonight) {
+    const noms = new Set(activeRosterNames());
+    const points = new Map();
+    const vus = new Set();
+    [tonight, fzsFeuilleHier.feuille].forEach(feuille => {
+        ((feuille && feuille.games) || []).forEach(g => { if (!points.has(String(g.id))) points.set(String(g.id), 0); });
+        ((feuille && feuille.players) || []).forEach(p => {
+            const cle = `${p.gameId}|${p.playerName}`;
+            if (!noms.has(p.playerName) || vus.has(cle)) return;
+            vus.add(cle);
+            points.set(String(p.gameId), (points.get(String(p.gameId)) || 0) + fzdPointsCeSoir(p));
+        });
+    });
+    return points;
+}
+
+/**
+ * Les matchs qui me rapportent d'abord, puis ceux où j'ai des joueurs : en
+ * direct, à venir, finis ; à égalité, plus de joueurs, puis l'heure.
+ */
+function fzsTrierMatchs(liste) {
+    const moment = m => (FZS_EN_DIRECT(m.g) ? 0 : FZS_FINI(m.g) ? 2 : 1);
+    return [...liste].sort((a, b) => (b.pts || 0) - (a.pts || 0)
+        || (b.miens > 0) - (a.miens > 0)
+        || moment(a) - moment(b)
+        || b.miens - a.miens
+        || (Date.parse(a.g.startTimeUTC) || 0) - (Date.parse(b.g.startTimeUTC) || 0));
+}
+
+/** Combien de matchs montrer avant « N autres matchs » : ceux qui rapportent, de deux à quatre ; jamais un seul de caché. */
+function fzsMatchsEnVue(total, payants) {
+    const n = Math.min(4, Math.max(2, payants));
+    return total - n <= 1 ? total : n;
+}
+
+/* Au bureau, cinq matchs et la case des scores ferment la grille. */
+const FZS_MATCHS_PC = 5;
+let fzsTousMatchs = false;
+
+/** « 4 joueurs · dès 22 h » : ce qu'il y a dans les matchs repliés. */
+function fzsResteMatchs(reste) {
+    const miens = reste.reduce((n, m) => n + m.miens, 0);
+    const pts = reste.reduce((n, m) => n + (m.pts || 0), 0);
+    const aVenir = reste.every(m => !FZS_EN_DIRECT(m.g) && !FZS_FINI(m.g));
+    const heures = reste.map(m => m.g.startTimeUTC).filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b));
+    return [miens ? fzsPluriel(miens, 'joueur') : '',
+        pts > 0 ? `+${fzsPts(pts)} ${pts >= 2 ? 'pts' : 'pt'}` : aVenir && heures.length ? `dès ${fzsHeure(heures[0])}` : ''].filter(Boolean).join(' · ');
 }
 
 function fzsMatchsHTML(tonight) {
     fzsChargerJour(fzsHierISO());
     const auj = fzsMatchsDuJour(tonight);
     const hier = fzsMatchsHier();
-    const filtre = fzsFiltreChoisi || fzsFiltreDefaut(auj, hier);
+    const filtre = fzsFiltreChoisi || fzsFiltreDefaut(auj.length || fzsJourBrut(todayISO()) !== null ? auj : null, hier);
     // Le lendemain se lit d'avance, une fois l'accueil dessiné : toucher
     // « Demain » l'affiche alors sans attente.
     if (filtre === 'demain') fzsChargerJour(fzsDemainISO());
     else setTimeout(() => fzsChargerJour(fzsDemainISO()), 1500);
-    const demain = filtre === 'demain' ? fzsMatchsDemain() : [];
-    const titre = { hier: 'Matchs d’hier', auj: 'Matchs ce soir', demain: 'Matchs de demain' }[filtre] || 'Matchs';
-    const marque = g => ({ ...g, _hier: true });
-    let matchs;
-    if (filtre === 'auj') matchs = auj;
-    else if (filtre === 'hier') matchs = hier;
-    else if (filtre === 'demain') matchs = demain && demain.map(g => ({ ...g, _demain: true }));
-    else matchs = hier === null ? auj
-        : fzsAvantMidi() ? [...hier.map(marque), ...auj] : [...auj, ...hier.map(marque)];
-    const vide = { hier: 'Aucun match de la LNH hier.', auj: 'Aucun match de la LNH ce soir.', demain: 'Aucun match de la LNH demain.' }[filtre]
-        || 'Aucun match hier ni aujourd’hui.';
+    const matchs = { hier: () => hier, auj: () => auj, demain: fzsMatchsDemain }[filtre]();
+    const vide = { hier: 'Aucun match de la LNH hier.', auj: 'Aucun match de la LNH ce soir.', demain: 'Aucun match de la LNH demain.' }[filtre];
     const onglets = FZS_FILTRES.map(([k, libelle]) =>
-        `<button type="button" data-fzs-jour="${k}" aria-pressed="${k === filtre}">${libelle}</button>`).join('');
-    return `<section class="fzs-sec fzs-games" aria-labelledby="fzsGamesTitre">
-            <header class="fzs-sh is-plain"><h2 id="fzsGamesTitre">${titre}</h2><a class="fzs-sh-link" href="calendrier.html">Scores</a></header>
-            <div class="fzs-jours" role="group" aria-label="Quels matchs">${onglets}</div>
-            ${matchs === null
-                ? fzsMatchsSqueletteHTML()
-                : matchs.length
-                ? `<ul class="fzs-rail fzs-games-list">${matchs.map(fzsMatchHTML).join('')}</ul>`
-                : `<p class="fzs-empty">${vide}</p>`}
+        `<button type="button" data-fzs-jour="${k}" aria-pressed="${k === filtre}"><span>${libelle}</span></button>`).join('');
+    let corps;
+    if (matchs === null) corps = fzsMatchsSqueletteHTML();
+    else if (!matchs.length) corps = `<div class="fzs-carte"><p class="fzs-rien">${vide}</p></div>`;
+    else {
+        const points = fzsPointsParMatch(tonight);
+        const liste = fzsTrierMatchs(matchs.map(g => ({ g, miens: fzsMesJoueursDuMatch(g), pts: points.get(String(g.id)) })));
+        const tel = fzsMatchsEnVue(liste.length, liste.filter(m => m.pts > 0).length);
+        const pc = liste.length <= FZS_MATCHS_PC + 1 ? liste.length : FZS_MATCHS_PC;
+        const reste = liste.slice(tel);
+        const enVue = fzsTousMatchs ? liste.length : pc;
+        // La dernière case du bureau remplit ce qui reste de sa rangée.
+        const fin = `<li class="fzs-matchs-fin" style="--s2:${2 - enVue % 2};--s3:${3 - enVue % 3}">${pc < liste.length
+            ? `<button type="button" data-fzs-plier="matchs" aria-expanded="${fzsTousMatchs}" class="${fzsTousMatchs ? 'is-ouvert' : ''}">${fzsTousMatchs ? 'Réduire la liste' : `${liste.length - pc} autres matchs`}${fzsIcone('bas', 15)}</button>` : ''}<a href="calendrier.html">Tous les scores${fzsIcone('chevron', 15)}</a></li>`;
+        corps = `<div class="fzs-carte${fzsTousMatchs ? ' is-ouvert' : ''}">
+                <ul class="fzs-matchs">${liste.map((m, i) => fzsMatchHTML(m, `${i >= tel ? 'is-plus-tel' : ''}${i >= pc ? ' is-plus-pc' : ''}`.trim())).join('')}${fin}</ul>
+                ${!reste.length ? '' : fzsTousMatchs ? fzsPlierHTML('matchs', true, 0, 'is-tel')
+                    : `<button type="button" class="fzs-suite" data-fzs-plier="matchs" aria-expanded="false"><b>${reste.length} autres matchs</b><span>${fzsResteMatchs(reste)}</span>${fzsIcone('bas', 16)}</button>`}
+            </div>`;
+    }
+    return `<section class="fzs-part fzs-games" aria-labelledby="fzsGamesTitre">
+            ${fzsEntete('Matchs', 'fzsGamesTitre', `<div class="fzs-soirs" role="group" aria-label="Quels matchs">${onglets}</div>`)}
+            ${corps}
         </section>`;
 }
 
@@ -398,34 +465,48 @@ function fzsStatutMatch(g) {
     return g.startTimeUTC ? `${quand} · ${gameTimeLabel(g.startTimeUTC)}` : quand;
 }
 
-/* Le statut court, pour la pastille d'une carte : le point rouge dit déjà
-   « en direct », et le titre de la section dit déjà le jour. */
+/* Le statut court, dans la rangée d'un match : la période et l'horloge, l'heure
+   de la mise au jeu, ou « Terminé ». Le sélecteur dit déjà le jour. */
 function fzsStatutCarte(g) {
     if (FZS_EN_DIRECT(g)) return fzsPeriode(g) || 'En direct';
-    if (!FZS_FINI(g) && g.startTimeUTC) return gameTimeLabel(g.startTimeUTC);
-    // « Hier · Final · Prol. » déborderait à côté de l'étoile : hier, c'est fini.
-    return fzsStatutMatch(g).replace(/^Hier · Final · /, 'Hier · ');
+    if (FZS_FINI(g)) return g.periodType === 'OT' ? 'Fin prol.' : g.periodType === 'SO' ? 'Fin TB' : 'Terminé';
+    return g.startTimeUTC ? fzsHeure(g.startTimeUTC) : 'Ce soir';
 }
 
-function fzsMatchHTML(g) {
+/** « <b>2e</b> 08:14 » : la période se lit d'abord, l'horloge suit en gris. */
+function fzsStatutCarteHTML(g) {
+    const [moment, ...horloge] = escapeHTML(fzsStatutCarte(g)).split(' · ');
+    return `<b>${moment}</b>${horloge.length ? ` ${horloge.join(' ')}` : ''}`;
+}
+
+/** Le surnom d'un club (« Canadiens »), son sigle à défaut. */
+const fzsNomClub = abbrev => (typeof NHL_TEAM_SHORT !== 'undefined' && NHL_TEAM_SHORT[abbrev]) || abbrev;
+
+/**
+ * Un match : les deux clubs et leur pointage, puis derrière un filet où il en
+ * est et ce qu'il me rapporte. Le perdant ne pâlit qu'une fois le match fini.
+ * Toucher la rangée ouvre la Zone de match.
+ */
+function fzsMatchHTML({ g, miens, pts }, classe = '') {
     const esc = escapeHTML;
     const live = FZS_EN_DIRECT(g);
     const fini = FZS_FINI(g);
     const joue = live || fini;
     const a = Number(g.away.score ?? 0);
     const h = Number(g.home.score ?? 0);
-    const ligne = (club, score, perd) => `<span class="fzs-game-row${perd ? ' is-lose' : ''}">
-                <img src="teams/${esc(club)}.png" alt="" width="24" height="24" loading="lazy" onerror="this.style.visibility='hidden'">
-                <b>${esc(club)}</b>
+    const ligne = (club, score, autre) => `<span class="fzs-game-row${fini && score < autre ? ' is-lose' : fini && score > autre ? ' is-win' : ''}">
+                <img src="teams/${esc(club)}.png" alt="" width="32" height="32" loading="lazy" onerror="this.style.visibility='hidden'">
+                <span>${esc(fzsNomClub(club))}</span>
                 <em>${joue ? esc(score) : ''}</em>
             </span>`;
-    const miens = fzsMesJoueursDuMatch(g);
-    const aMoi = miens ? `${miens} de tes joueurs` : '';
-    const etiquette = `${g.away.abbrev}${joue ? ` ${a}` : ''} contre ${g.home.abbrev}${joue ? ` ${h}` : ''}, ${fzsStatutMatch(g)}${aMoi ? `, ${aMoi}` : ''}`;
-    return `<li><button type="button" class="fzs-game${live ? ' is-live' : fini ? ' is-final' : ' is-up'}" data-id="${esc(g.id ?? '')}" aria-label="${esc(etiquette)}" aria-haspopup="dialog">
-            <span class="fzs-game-haut"><span class="fzs-game-st">${live ? '<i></i>' : ''}<span>${esc(fzsStatutCarte(g))}</span></span>${miens ? `<span class="fzs-game-miens"><i>★</i>${miens}</span>` : ''}</span>
-            ${ligne(g.away.abbrev, a, joue && a < h)}
-            ${ligne(g.home.abbrev, h, joue && h < a)}
+    const compte = !miens ? '' : joue && pts !== undefined
+        ? `<span class="fzs-game-moi${pts > 0 ? ' is-up' : ''}">${pts > 0 ? '+' : ''}${fzsPts(pts)} ${pts >= 2 ? 'pts' : 'pt'}</span>`
+        : `<span class="fzs-game-moi">${fzsPluriel(miens, 'joueur')}</span>`;
+    const aMoi = miens ? `, ${miens} de tes joueurs${joue && pts !== undefined ? `, ${fzsPts(pts)} ${pts >= 2 ? 'points' : 'point'}` : ''}` : '';
+    const etiquette = `${fzsNomClub(g.away.abbrev)}${joue ? ` ${a}` : ''} contre ${fzsNomClub(g.home.abbrev)}${joue ? ` ${h}` : ''}, ${fzsStatutCarte(g)}${aMoi}. Ouvrir la zone de match`;
+    return `<li${classe ? ` class="${classe}"` : ''}><button type="button" class="fzs-game${live ? ' is-live' : fini ? ' is-final' : ' is-up'}" data-id="${esc(g.id ?? '')}" aria-label="${esc(etiquette)}" aria-haspopup="dialog">
+            <span class="fzs-game-clubs">${ligne(g.away.abbrev, a, h)}${ligne(g.home.abbrev, h, a)}</span>
+            <span class="fzs-game-cote"><span class="fzs-game-st">${fzsStatutCarteHTML(g)}</span>${compte}</span>
         </button></li>`;
 }
 
@@ -434,33 +515,27 @@ function fzsMatchHTML(g) {
    nouveau jour les remplace à son arrivée (fzsChargerJour). Au lieu d'un
    squelette qui effaçait des matchs déjà là. Faux quand il n'y a rien à
    garder ou rien à attendre : le dessin habituel suit. */
-let fzsDebutAuRetour = false;
 function fzsPatienterSurPlace(bouton) {
     const filtre = fzsFiltreChoisi;
     if (filtre !== 'hier' && filtre !== 'demain') return false;
     const date = filtre === 'hier' ? fzsHierISO() : fzsDemainISO();
     fzsChargerJour(date);
     if (fzsJourBrut(date) !== null) return false;
-    const rail = document.querySelector('#fzSeasonHome .fzs-games .fzs-rail:not([aria-busy])');
-    if (!rail) return false;
+    const liste = document.querySelector('#fzSeasonHome .fzs-matchs:not([aria-busy])');
+    if (!liste) return false;
     document.querySelectorAll('#fzSeasonHome [data-fzs-jour]')
         .forEach(b => b.setAttribute('aria-pressed', String(b === bouton)));
-    fzsDernierHTML.delete(rail.closest('.fzs-games'));
-    rail.classList.add('fz-patiente');
-    rail.setAttribute('aria-busy', 'true');
-    fzsDebutAuRetour = true;
+    fzsDernierHTML.delete(liste.closest('.fzs-games'));
+    liste.classList.add('fz-patiente');
+    liste.setAttribute('aria-busy', 'true');
     return true;
 }
 
-/** Redessine les cases sur place, sans perdre la position du défilement. */
+/** Redessine les matchs sur place. */
 function fzsActualiserMatchs() {
     const bloc = document.querySelector('#fzSeasonHome .fzs-games');
     if (!bloc) return;
-    const defile = fzsDebutAuRetour ? 0 : (bloc.querySelector('.fzs-rail')?.scrollLeft || 0);
-    fzsDebutAuRetour = false;
     fzsRemplacer(bloc, fzsMatchsHTML(calTonight));
-    const rail = document.querySelector('#fzSeasonHome .fzs-games .fzs-rail');
-    if (rail && defile) rail.scrollLeft = defile;
     fzsActualiserZone();
     // Un match qui commence pendant que l'accueil est ouvert : la soirée se
     // met à se relire seule.
@@ -483,9 +558,9 @@ function fzsTic() {
     const parId = new Map([...(fzsMatchsHier() || []), ...fzsMatchsDuJour(calTonight)].map(g => [String(g.id), g]));
     cartes.forEach(carte => {
         const g = parId.get(carte.dataset.id);
-        const statut = carte.querySelector('.fzs-game-st span');
-        const texte = g && fzsStatutCarte(g);
-        if (statut && texte && statut.textContent !== texte) statut.textContent = texte;
+        const statut = carte.querySelector('.fzs-game-st');
+        const html = g && fzsStatutCarteHTML(g);
+        if (statut && html && statut.innerHTML !== html) statut.innerHTML = html;
     });
     const zone = document.getElementById('fzsZone');
     const g = zone && parId.get(zone.dataset.id);
@@ -651,9 +726,9 @@ document.addEventListener('click', e => {
     const jour = e.target.closest?.('#fzSeasonHome [data-fzs-jour]');
     if (jour) {
         fzsFiltreChoisi = jour.dataset.fzsJour;
+        fzsTousMatchs = false;
         if (fzsPatienterSurPlace(jour)) return;
         fzsActualiserMatchs();
-        document.querySelector('#fzSeasonHome .fzs-games .fzs-rail')?.scrollTo({ left: 0 });
         return;
     }
     const carte = e.target.closest?.('#fzSeasonHome .fzs-game[data-id]');
@@ -764,11 +839,13 @@ function fzsProchainSoir(names) {
     if (!jour) return null;
     const libelle = jour.date === shiftISO(auj, 1) ? 'demain'
         : new Date(`${jour.date}T12:00:00Z`).toLocaleDateString('fr-CA', { weekday: 'long', timeZone: 'UTC' });
-    return { libelle, n: fzsJoueursDuJour(jour, names) };
+    const clubs = new Set(names.map(n => getPlayerStats(n)?.teamAbbrev));
+    const debut = fzsTrierParHeure(jour.games || []).filter(g => clubs.has(g.away.abbrev) || clubs.has(g.home.abbrev))[0];
+    return { libelle, n: fzsJoueursDuJour(jour, names), debut: debut && debut.startTimeUTC };
 }
 
-/** « vs WPG » à domicile, « @ VGK » à l'étranger. */
-const fzsContre = (club, away, home) => (home === club ? `vs ${away}` : `@ ${home}`);
+/** « contre WPG » à domicile, « @ VGK » à l'étranger. */
+const fzsContre = (club, away, home) => (home === club ? `contre ${away}` : `@ ${home}`);
 
 /**
  * Une ligne par joueur : ceux qui jouent, puis ceux dont le match approche —
@@ -795,7 +872,7 @@ function fzsLignesJoueurs(tonight) {
             moment: live ? fzsPeriode(g) || 'En direct' : 'Final',
             pos: fzsPosition(getPlayerStats(p.playerName)?.position || p.position),
             statut: live ? `${match}${fzsPeriode(g) ? ` · ${fzsPeriode(g)}` : ''}`
-                : g.away ? `Final · ${g.away.abbrev} ${g.away.score} – ${g.home.abbrev} ${g.home.score}` : 'Final',
+                : g.away ? `${g.away.abbrev} ${g.away.score} · ${g.home.abbrev} ${g.home.score} · terminé` : 'Terminé',
             stat: gardien ? `${p.saves || 0} ARR · ${p.goalsAgainst || 0} BA` : `${p.goals || 0} B · ${p.assists || 0} A`,
             pts: pts > 0 ? `+${fzsPts(pts)}` : '0', marque: pts > 0
         };
@@ -807,10 +884,10 @@ function fzsLignesJoueurs(tonight) {
         const contre = fzsContre(a.info.teamAbbrev, a.away, a.home);
         return {
             rang: absent ? 3 : 1, tri: Date.parse(a.depart) || 0, live: false, nom: a.name, club: a.info.teamAbbrev,
-            points: 0, saison: saison(a.name), moment: gameTimeLabel(a.depart), contre, absent,
+            points: 0, saison: saison(a.name), moment: fzsHeure(a.depart), contre, absent,
             pos: fzsPosition(a.info.position !== 'N/A' ? a.info.position : ''),
-            statut: absent ? `${absent} · ${contre}` : `${contre} · ${gameTimeLabel(a.depart)}`,
-            stat: '', pts: '—', avenir: true
+            statut: absent ? `${absent} · ${contre}` : `${contre} · ${fzsHeure(a.depart)}`,
+            stat: '', pts: '–', avenir: true
         };
     });
     const ceSoir = soiree.hier ? avenir : [...lignes, ...avenir];
@@ -850,8 +927,7 @@ function fzsNomFamille(nom) {
 /**
  * Une vedette : un bloc du club, dans son ton foncé, d'où la tête du joueur
  * dépasse par le haut ; à gauche les points en gros, dessous le nom et la ligne
- * du match. Un point rouge dit que le match joue ; le moment exact reste dit aux
- * lecteurs d'écran. Sans photo, le logo du club, creusé, prend sa place.
+ * du match ; le moment exact reste dit aux lecteurs d'écran. Sans photo, le logo du club, creusé, prend sa place.
  */
 function fzsVedetteHTML(l) {
     const esc = escapeHTML;
@@ -861,60 +937,158 @@ function fzsVedetteHTML(l) {
     const nom = fzsNomFamille(l.nom);
     const taille = nom.length > 12 ? ' class="is-tres-long"' : nom.length > 9 ? ' class="is-long"' : '';
     // « +12,4 » d'un pool tête-à-tête ne doit pas monter sur le visage.
-    const pts = ['fzs-vedette-pts', l.marque && 'is-up', l.pts.length > 4 ? 'is-tres-long' : l.pts.length > 2 && 'is-long'].filter(Boolean).join(' ');
+    const pts = ['fzs-vedette-pts', l.marque && 'is-up', l.pts.length > 4 ? 'is-tres-long' : l.pts.length > 3 && 'is-long'].filter(Boolean).join(' ');
     return `<li class="fzs-vedette" style="--club:${ton};--bande:${shadeHex(ton, -0.4)}"${fzsAttrsJoueur(l.nom)}>
                 ${logo ? `<img class="fzs-vedette-logo" src="teams/${esc(l.club)}.png" alt="" onerror="this.remove()">` : ''}
                 ${photo ? `<img class="fzs-vedette-photo" src="${esc(photo)}" alt="" data-no-lazy onerror="this.remove()">` : ''}
-                ${l.avenir ? '' : `<b class="${pts}" data-roule="${esc(l.nom)}">${esc(l.pts)}</b>`}
+                ${l.avenir ? '' : `<b class="${pts}" data-roule="${esc(l.nom)}">${fzsDecimale(l.pts)}</b>`}
                 <span class="fzs-vedette-bas">
                     <strong${taille} title="${esc(l.nom)}">${esc(nom)}</strong>
-                    <small>${l.live ? '<i class="fzs-dot"></i>' : ''}${esc(l.avenir ? `${l.moment} · ${l.contre}` : l.stat)}${l.avenir ? '' : `<span class="nav-sr-only">, ${esc(l.moment)}</span>`}</small>
+                    <small>${esc(l.avenir ? `${l.moment} · ${l.contre.replace('contre', 'vs')}` : l.stat)}${l.avenir ? '' : `<span class="nav-sr-only">, ${esc(l.moment)}</span>`}</small>
                 </span>
             </li>`;
 }
 
-/* Au téléphone, au-delà de cinq autres joueurs, la liste s'arrête à quatre —
-   ou au dernier qui a marqué. « Voir les autres » l'ouvre, et elle le reste
-   quand la soirée se relit. Au bureau, tout est là (accueil-season.css). */
+/* Les autres joueurs, repliés : quatre rangées au téléphone, six au bureau, ou
+   jusqu'au dernier qui a marqué. « Voir les autres » ouvre la liste, et elle le
+   reste quand la soirée se relit. Au grand écran, tout est là (accueil-season.css). */
 let fzsTousMesJoueurs = false;
+const fzsEnVue = (total, marqueurs, base, marge) => (total > base + marge ? Math.max(base, marqueurs) : total);
+
+/** Une rangée de joueur : mes autres joueurs et les meilleurs de la ligue. */
+function fzsJoueurHTML({ rang, nom, id, visage, pos, sous, ton, stat, pts, marque, attend }, classe = '') {
+    const esc = escapeHTML;
+    return `<li class="fzs-joueur${classe ? ` ${classe}` : ''}"${fzsAttrsJoueur(nom, id)}>
+                ${rang ? `<span class="fzs-joueur-rang${rang <= 3 ? ' is-podium' : ''}">${rang}</span>` : ''}${visage}
+                <span class="fzs-joueur-txt">
+                    <span class="fzs-joueur-nom">${esc(nom)} <small>${esc(pos)}</small></span>
+                    <span class="fzs-joueur-sous${ton ? ` ${ton}` : ''}">${esc(sous)}</span>
+                </span>
+                ${stat ? `<span class="fzs-joueur-stat">${esc(stat).replace(/( · \d+ ARR)$/, '<i>$1</i>')}</span>` : ''}
+                <span class="fzs-joueur-pts${attend ? ' is-off' : pts === '0' ? ' is-zero' : ''}${marque ? ' is-up' : ''}"${rang ? '' : ` data-roule="${esc(nom)}"`}>${fzsDecimale(pts)}</span>
+            </li>`;
+}
+
+/** Personne ce soir : une phrase, et le prochain soir où l'un d'eux joue. */
+function fzsPersonneHTML(names, activeName) {
+    const p = fzsProchainSoir(names);
+    const suite = p ? `${p.libelle.charAt(0).toUpperCase()}${p.libelle.slice(1)} : ${fzsPluriel(p.n, 'joueur')}${p.debut ? `, dès ${fzsHeure(p.debut)}` : ''}` : 'Aucun match pour eux dans les prochains jours';
+    return `<a class="fzs-carte fzs-personne" href="${escapeHTML(fzdMonEffectifHref(activeName, FZPool.team().name))}">
+                <span><b>Aucun de tes joueurs ce soir</b><small>${escapeHTML(suite)}</small></span>${fzsIcone('chevron', 16)}
+            </a>`;
+}
 
 function fzsJoueursHTML(tonight, activeName) {
-    const esc = escapeHTML;
     const { lignes, total, names, joue, hier } = fzsLignesJoueurs(tonight);
-    const titre = hier ? 'Mes vedettes d’hier' : 'Mes vedettes ce soir';
+    const titre = !lignes.length ? 'Mes vedettes' : hier ? 'Mes vedettes d’hier' : 'Mes vedettes ce soir';
     const { vedettes, autres } = fzsVedettes(lignes);
     let corps;
     if (lignes.length) {
-        const montres = autres.length > 5 ? Math.max(4, autres.filter(l => l.points > 0).length) : autres.length;
-        const caches = autres.length - montres;
+        const marqueurs = autres.filter(l => l.points > 0).length;
+        const tel = fzsEnVue(autres.length, marqueurs, 4, 1);
+        const pc = fzsEnVue(autres.length, marqueurs, 6, 2);
+        const ouvert = fzsTousMesJoueurs;
         corps = `${vedettes.length ? `<ul class="fzs-vedettes">${vedettes.map(fzsVedetteHTML).join('')}</ul>` : ''}${autres.length ? `
-            <div class="fzs-autres${caches && !fzsTousMesJoueurs ? ' is-replie' : ''}"><ul class="fzs-list">${autres.map((l, i) => `
-            <li class="fzs-row${i >= montres ? ' is-plus' : ''}"${fzsAttrsJoueur(l.nom)}>
-                ${offPlayerFaceHTML(l.nom, l.club)}
-                <span class="fzs-row-txt">
-                    <span class="fzs-row-name">${esc(l.nom)} <small>${esc(l.pos)}</small></span>
-                    <span class="fzs-row-sub${l.live ? ' is-live' : ''}${l.absent ? ' is-absent' : ''}">${l.live ? '<i class="fzs-dot"></i>' : ''}${esc(l.statut)}</span>
-                </span>
-                ${l.stat ? `<span class="fzs-row-stat">${esc(l.stat)}</span>` : ''}
-                <span class="fzs-row-pts${l.avenir ? ' is-off' : ''}${l.marque ? ' is-up' : ''}" data-roule="${esc(l.nom)}">${esc(l.pts)}</span>
-            </li>`).join('')}</ul>${caches ? `
-            <button type="button" class="fzs-foot" data-fzs-mes-joueurs aria-expanded="${fzsTousMesJoueurs}">${fzsTousMesJoueurs ? 'Voir moins' : `Voir ${caches > 1 ? `les ${caches} autres` : 'le dernier'}`}</button>` : ''}</div>` : ''}`;
-    } else {
-        const prochain = fzsProchainSoir([...names]);
-        corps = `<p class="fzs-empty">Aucun de tes joueurs ne joue ce soir.${prochain ? ` Prochain match ${esc(prochain.libelle)} · ${fzsPluriel(prochain.n, 'joueur')}.` : ''}</p>`;
-    }
+            <div class="fzs-carte fzs-autres${ouvert ? ' is-ouvert' : ''}"><ul class="fzs-joueurs">${autres.map((l, i) => fzsJoueurHTML({
+                nom: l.nom, visage: offPlayerFaceHTML(l.nom, l.club), pos: l.pos, sous: l.statut, ton: l.absent ? 'is-absent' : '',
+                stat: l.stat, pts: l.pts, marque: l.marque, attend: l.avenir
+            }, `${i >= tel ? 'is-plus-tel' : ''}${i >= pc ? ' is-plus-pc' : ''}`.trim())).join('')}</ul>
+            ${autres.length > tel ? fzsPlierHTML('joueurs', ouvert, autres.length - tel, 'is-tel') : ''}${autres.length > pc ? fzsPlierHTML('joueurs', ouvert, autres.length - pc, 'is-pc') : ''}</div>` : ''}`;
+    } else corps = fzsPersonneHTML([...names], activeName);
     const presents = lignes.filter(l => !l.absent).length;
-    const pastille = joue ? fzsPastille(`${total > 0 ? '+' : ''}${fzsPts(total)} pts`)
+    const pastille = joue ? fzsPastille(`${total > 0 ? '+' : ''}${fzsPts(total)} ${total >= 2 ? 'pts' : 'pt'}`)
         : presents ? fzsPastille(fzsPluriel(presents, 'joueur')) : '';
-    return `<section class="fzs-sec fzs-mine" aria-label="${titre}">
-            ${fzsTete('', titre, pastille)}
+    return `<section class="fzs-part fzs-mine" aria-labelledby="fzsMineTitre">
+            ${fzsEntete(titre, 'fzsMineTitre', pastille)}
             ${corps}
+        </section>`;
+}
+
+/* ---- À toi de répondre ----
+   L'offre d'échange la plus récente, seulement quand il y en a une : ce que je
+   reçois, ce que je donne, qui me l'offre. Une grande carte au téléphone, une
+   rangée mince au bureau ; toute la carte mène à l'offre (trade.html). */
+function fzsMesOffres(activeName) {
+    return (userData.pendingTrades || []).filter(t => t.draftName === activeName)
+        .sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
+}
+
+/** Un joueur ou un club échangé : son nom, son club, sa photo et ses points de la saison. */
+function fzsPiece(item) {
+    const nom = String((typeof item === 'string' ? item : item && item.name) || '');
+    const s = getPlayerStats(nom);
+    if (s && s.teamAbbrev && s.position !== 'T') {
+        const club = fzsClubActuel(s.teamAbbrev);
+        return { nom, court: fzsNomFamille(nom), club, pos: fzsPosition(s.position), photo: offPlayerPhoto(nom, club, s.playerId),
+            pts: s.position === 'G' ? goaliePoolPoints(s) : s.points || 0 };
+    }
+    const fiche = fzsFicheClub(nom);
+    if (fiche) return { nom, court: fzsNomClub(fiche.teamAbbrev), club: fiche.teamAbbrev, pos: 'Club', photo: '', pts: clubPoolPoints(fiche) };
+    return { nom, court: fzsNomFamille(nom), club: '', pos: '', photo: '', pts: 0 };
+}
+
+const fzsTonClub = club => tonsLogoGrave(...(club ? getTeamColors(club) : ['#3A414D', '#FFFFFF'])).em2;
+
+/** Une moitié de la carte : la photo du premier joueur, puis un nom, deux noms, ou « + N autres ». */
+function fzsOffreCoteHTML(pieces, titre, cote) {
+    const esc = escapeHTML;
+    const p = pieces[0];
+    const ton = fzsTonClub(p.club);
+    const total = pieces.reduce((n, x) => n + x.pts, 0);
+    const pts = `${fzsPts(total)} ${total >= 2 ? 'pts' : 'pt'}`;
+    // Un long nom composé se coupe à son trait d'union.
+    const nom = x => (pieces.length > 1 ? `<span${x.court.length > 10 ? ' class="is-serre"' : ''}>${esc(x.court)}</span>`
+        : esc(x.court).replace(/^(.{3,})-(.{3,})$/, (tout, a, b) => (tout.length > 9 ? `${a}-<br>${b}` : tout)));
+    const image = (x, i) => (x.photo ? `<img class="fzs-offre-photo${i ? ' is-second' : ''}" src="${esc(x.photo)}" alt="" loading="lazy" data-no-lazy onerror="this.remove()">`
+        : x.club ? `<img class="fzs-offre-logo" src="teams/${esc(x.club)}.png" alt="" loading="lazy" onerror="this.remove()">` : '');
+    return `<span class="fzs-offre-cote ${cote}${pieces.length > 1 ? ' is-plusieurs' : ''}" style="--club:${ton};--bande:${shadeHex(ton, -0.4)}">
+                ${pieces.slice(0, 2).map(image).reverse().join('')}
+                <span class="fzs-offre-txt"><small>${titre}</small>
+                    <strong${p.court.length > 10 && !(pieces.length === 1 && p.court.includes('-')) ? ' class="is-long"' : ''}>${nom(p)}${pieces.length === 2 ? `<br>${nom(pieces[1])}` : ''}</strong>
+                    ${pieces.length > 2 ? `<span>+ ${pieces.length - 1} autres</span>` : ''}<small>${pieces.length === 1 && p.pos ? `${esc(p.pos)} · ` : ''}${pts}</small></span>
+            </span>`;
+}
+
+/** Le même côté dans la rangée du bureau : un visage, le nom, « Tu reçois · D · 11 pts ». */
+function fzsOffreMinceHTML(pieces, titre) {
+    const p = pieces[0];
+    const reste = pieces.length - 1;
+    const total = pieces.reduce((n, x) => n + x.pts, 0);
+    return `<span class="fzs-offre-mince">${offPlayerFaceHTML(p.nom, p.club)}<span><b>${escapeHTML(p.nom)}${reste ? ` + ${reste}` : ''}</b><small>${titre}${reste || !p.pos ? '' : ` · ${p.pos}`} · ${fzsPts(total)} ${total >= 2 ? 'pts' : 'pt'}</small></span></span>`;
+}
+
+function fzsOffreHTML(activeName) {
+    const esc = escapeHTML;
+    const offres = fzsMesOffres(activeName);
+    const t = offres[0];
+    const recois = ((t && t.offering) || []).map(fzsPiece);
+    const donnes = ((t && t.receiving) || []).map(fzsPiece);
+    if (!recois.length || !donnes.length) return '<section class="fzs-part fzs-offre" hidden></section>';
+    const age = t.date ? relativeTimeFr(t.date) : '';
+    const quand = !age ? '' : /^\d/.test(age) ? `il y a ${age}` : age.toLowerCase();
+    const noms = liste => liste.map(p => p.nom).join(', ');
+    const n = offres.length;
+    const compte = n > 1 ? `<span class="fzs-offre-n">${n} offres</span>` : '';
+    const suite = n > 1 ? `<a class="fzs-offre-suite" href="trade.html?onglet=recus">${n > 2 ? `Voir les ${n - 1} autres offres` : 'Voir l’autre offre'}${fzsIcone('chevron', 15)}</a>` : '';
+    return `<section class="fzs-part fzs-offre" aria-labelledby="fzsOffreTitre">
+            ${fzsEntete('À toi de répondre', 'fzsOffreTitre', compte)}
+            <div class="fzs-carte">
+                <a class="fzs-offre-lien" href="trade.html?trade=${encodeURIComponent(t.id)}" aria-label="${esc(`Offre de ${t.fromTeam} : tu reçois ${noms(recois)}, tu donnes ${noms(donnes)}. Répondre`)}">
+                    <span class="fzs-offre-haut">${fzsOffreCoteHTML(recois, 'Tu reçois', 'is-recu')}${fzsOffreCoteHTML(donnes, 'Tu donnes', 'is-donne')}<span class="fzs-offre-rond">${fzsIcone('echange', 17)}</span></span>
+                    <span class="fzs-offre-bas">
+                        <span class="fzs-offre-qui"><span class="fzs-offre-pc">À toi de répondre${compte}</span><b>${esc(t.fromTeam)}</b><small><span class="fzs-offre-tel">t’offre un échange${quand ? ', ' : ''}</span><span class="fzs-offre-pc">${esc(t.fromTeam)}${quand ? ' · ' : ''}</span>${esc(quand)}</small></span>
+                        ${fzsOffreMinceHTML(recois, 'Tu reçois')}<span class="fzs-offre-fleche">${fzsIcone('echange', 18)}</span>${fzsOffreMinceHTML(donnes, 'Tu donnes')}
+                        <span class="fzs-bouton">Répondre</span>
+                    </span>
+                </a>
+                ${suite}
+            </div>
         </section>`;
 }
 
 /* ---- Les offres d'échange ----
    Relues quand le serveur signale un échange, et au retour sur l'onglet
-   après deux minutes : la tuile et l'activité suivent. */
+   après deux minutes : la tuile et la carte de l'offre suivent. */
 const FZS_OFFRES_MS = 2 * 60 * 1000;
 let fzsOffresLues = Date.now();
 let fzsOffresMinuteur = null;
@@ -932,7 +1106,7 @@ async function fzsRelireOffres() {
     await loadPendingTrades();
     if (cles() === avant) return;
     fzsActualiserTuiles();
-    fzsRendreActivite(fzsRangContexte.activeName);
+    fzsRemplacer(document.querySelector('#fzSeasonHome .fzs-offre'), fzsOffreHTML(fzsRangContexte.activeName));
 }
 
 (function fzsEcouterOffres(essai = 0) {
@@ -966,7 +1140,6 @@ function fzsActualiserSoiree(tonight) {
     fzsActualiserTuiles();
     if (fzsRangContexte.h2h) fzsActualiserRang();
     fzsActualiserMatchs();
-    fzsActualiserClassement();
 }
 
 async function fzsRafraichirSoiree() {
@@ -1022,12 +1195,11 @@ document.addEventListener('visibilitychange', () => {
     if (Date.now() - fzsOffresLues > FZS_OFFRES_MS) fzsRelireOffres();
 });
 
-/* ---- Les meilleurs joueurs et les classements par position ----
+/* ---- Les meilleurs joueurs : la lecture ----
    /hot-players-lastNdays (en cache 15 min au serveur), la même lecture que
-   la page Joueurs : 7 jours, 14, 30 ou 6 mois pour les meilleurs joueurs ;
-   la semaine (7 jours) nourrit aussi les classements par position. Les
-   points suivent le barème du pool : au cumulatif, buts + aides (et le
-   barème des gardiens) ; en tête-à-tête, les points fantasy. */
+   la page Joueurs : 7 jours, 14, 30 ou 6 mois. Les points suivent le barème
+   du pool : au cumulatif, buts + aides (et le barème des gardiens) ; en
+   tête-à-tête, les points fantasy. */
 const FZS_SEMAINE_MS = 10 * 60 * 1000;
 const fzsLectures = new Map(); // jours → { data, lu, requete }
 
@@ -1055,8 +1227,6 @@ function fzsChargerFenetre(jours) {
 function fzsLue(jours) {
     return (fzsLectures.get(jours) || {}).data || null;
 }
-
-const fzsChargerSemaine = () => fzsChargerFenetre(7);
 
 function fzsPointsSemaine(p) {
     if (fzdPoolH2H()) return Math.round(p.totalFantasyPoints || 0);
@@ -1088,76 +1258,162 @@ function fzsClubActuel(abbrev) {
     return String(abbrev || '').split(',').pop().trim();
 }
 
-/**
- * Une carte du carrousel, pour les meilleurs joueurs comme pour les meneurs :
- * la photo sur la couleur du club, le rang, « À TOI » si je l'ai, puis le
- * nom, une ligne de stats et le grand chiffre (`chiffre`, déjà échappé).
- */
-function fzsCarteHTML(p, i, ligne, chiffre, mien) {
+/* ---- Classement du pool ----
+   Moi au milieu : trois équipes au téléphone, cinq au bureau, avec les points
+   du soir et le total. En tête-à-tête, la fiche (victoires, défaites, nulles),
+   dans l'ordre de la page Classement. */
+/** Les `n` rangées autour de la mienne ; du haut si je n'y suis pas. */
+function fzsFenetreRang(total, moi, n) {
+    const debut = Math.max(0, Math.min((moi < 0 ? 0 : moi) - Math.floor(n / 2), total - n));
+    return [debut, Math.min(total, debut + n)];
+}
+
+function fzsRangsLignes(activeName) {
+    const pool = (userData.userPools || []).find(p => p.name === activeName);
+    const scores = pool ? buildTeamScores(pool) : [];
+    const prises = scores.filter(t => t.memberCount > 0);
+    const equipes = prises.length ? prises : scores;
+    if (!fzdPoolH2H()) {
+        return equipes.map(t => ({ nom: t.teamName, moi: t.isCurrentUser, soir: t.live || 0, valeur: fzsPts(t.score) }));
+    }
+    const lu = window.FZMemo ? FZMemo.donnee(fzsVersusCle(activeName)) : null;
+    const bilans = (lu && lu.bilans) || {};
+    const diff = b => (b.pointsFor || 0) - (b.pointsAgainst || 0);
+    return equipes.map(t => ({ nom: t.teamName, moi: t.isCurrentUser, soir: 0, b: bilans[t.teamName] || {} }))
+        .sort((x, y) => (y.b.wins || 0) - (x.b.wins || 0) || diff(y.b) - diff(x.b))
+        .map(t => ({ ...t, valeur: `${t.b.wins || 0}-${t.b.losses || 0}-${t.b.ties || 0}` }));
+}
+
+function fzsRangsHTML(activeName) {
     const esc = escapeHTML;
-    const club = fzsClubActuel(p.teamAbbrev);
-    return `
-        <li class="fzs-top-card" style="--club:${esc(fzsCouleurClub(club))}"${fzsAttrsJoueur(p.playerName, p.playerId)}>
-            <span class="fzs-top-img">
-                <img class="fzs-top-logo" src="teams/${esc(club)}.png" alt="" loading="lazy" onerror="this.remove()">
-                <img class="fzs-top-mug" src="${esc(p.headshot || '')}" alt="" loading="lazy" data-no-lazy onerror="this.remove()">
-                <span class="fzs-top-rank">${i + 1}</span>
-                ${mien ? '<span class="fzs-top-mine">À TOI</span>' : ''}
-            </span>
-            <span class="fzs-top-body">
-                <span class="fzs-top-name">${esc(p.playerName)} <small>${esc(fzsPosition(p.position))}</small></span>
-                <span class="fzs-top-line">${esc(ligne)}</span>
-                <strong>${chiffre}</strong>
-            </span>
-        </li>`;
-}
-
-const FZS_CARTES_OS = `<ul class="fzs-rail fzs-top-list" aria-busy="true">${'<li class="fzs-top-card is-bone"></li>'.repeat(3)}</ul>`;
-
-/* ---- Meilleurs joueurs : 7 jours, 14, 30 ou 6 mois ----
-   Les fenêtres de l'ancien onglet « Meneurs » de la page Joueurs. Sans choix
-   de la personne, la plus courte qui a des joueurs (début de saison, pause
-   des Fêtes) ; une fois choisie, la fenêtre tient tant que la page reste
-   ouverte. */
-const FZS_FENETRES = [[7, '7 jours'], [14, '14 jours'], [30, '30 jours'], [180, '6 mois']];
-const fzsMeilleurs = { jours: null, montre: 7, jeton: 0 };
-
-function fzsJoueursFenetre(data) {
-    return fzsTrierSemaine(data && data.topPlayers).filter(p => p.pts > 0).slice(0, 10);
-}
-
-function fzsMeilleursHTML() {
-    const jours = fzsMeilleurs.jours || fzsMeilleurs.montre;
-    const onglets = FZS_FENETRES.map(([j, libelle]) =>
-        `<button type="button" data-fzs-fenetre="${j}" aria-pressed="${j === jours}">${libelle}</button>`).join('');
-    return `<section class="fzs-sec fzs-top" aria-labelledby="fzsTopTitre">
-            <header class="fzs-sh">${fzsIcone('trophee')}<h2 id="fzsTopTitre">Meilleurs joueurs</h2></header>
-            <div class="fzs-jours fzs-fenetres" role="group" aria-label="Période">${onglets}</div>
-            <div class="fzs-top-zone">${FZS_CARTES_OS}</div>
-            ${fzsPied('stats.html', 'Voir tous les joueurs')}
+    const lignes = fzsRangsLignes(activeName);
+    if (!lignes.length) return '<section class="fzs-part fzs-rangs" hidden></section>';
+    const h2h = fzdPoolH2H();
+    const moi = lignes.findIndex(l => l.moi);
+    const [a, b] = fzsFenetreRang(lignes.length, moi, 5);
+    const [ta, tb] = fzsFenetreRang(lignes.length, moi, 3);
+    const soir = lignes.some(l => l.soir);
+    const rangees = lignes.slice(a, b).map((l, i) => {
+        const r = a + i;
+        const club = fzsClubEquipe(l.nom);
+        return `<li class="${[l.moi && 'is-moi', (r < ta || r >= tb) && 'is-loin'].filter(Boolean).join(' ')}"><a href="${esc(fzdMonEffectifHref(activeName, l.nom))}" aria-label="${esc(`${r + 1}. ${l.nom}${l.moi ? ', toi' : ''}, ${h2h ? `fiche ${l.valeur}` : `${l.valeur} points${l.soir ? `, +${fzsPts(l.soir)} ce soir` : ''}`}`)}">
+                <span class="fzs-rangs-n">${r + 1}</span>
+                <span class="fzs-rangs-logo">${club ? `<img src="teams/${esc(club)}.png" alt="" width="32" height="32" loading="lazy" onerror="this.remove()">` : ''}</span>
+                <span class="fzs-rangs-nom">${esc(l.nom)}</span>
+                ${soir ? `<span class="fzs-rangs-soir">${l.soir ? `+${fzsPts(l.soir)}` : ''}</span>` : ''}
+                <b class="fzs-rangs-total">${esc(l.valeur)}</b>
+            </a></li>`;
+    }).join('');
+    return `<section class="fzs-part fzs-rangs" aria-labelledby="fzsRangsTitre">
+            ${fzsEntete('Classement', 'fzsRangsTitre', fzsLien(`classement.html?pool=${encodeURIComponent(activeName)}`, 'Tout voir'))}
+            <div class="fzs-carte${h2h ? ' is-h2h' : ''}">
+                <div class="fzs-rangs-tete" aria-hidden="true">${soir ? '<span>Ce soir</span>' : ''}<span>${h2h ? 'Fiche' : 'Total'}</span></div>
+                <ol>${rangees}</ol>
+            </div>
         </section>`;
 }
 
-/** Les cartes d'une fenêtre, ou une phrase quand elle n'a personne. */
-function fzsMeilleursCartesHTML(joueurs, jours) {
+function fzsActualiserRangs() {
+    const bloc = document.querySelector('#fzSeasonHome .fzs-rangs');
+    if (bloc && fzsRangContexte) fzsRemplacer(bloc, fzsRangsHTML(fzsRangContexte.activeName));
+}
+
+/* ---- Meilleurs joueurs ----
+   Les fenêtres de l'ancien onglet « Meneurs » de la page Joueurs : 7 jours,
+   14, 30 ou 6 mois. Sans choix de la personne, la plus courte qui a des
+   joueurs (début de saison, pause des Fêtes) ; une fois choisie, elle tient
+   tant que la page reste ouverte. Un filtre par position, les recrues et les
+   joueurs libres du pool.
+
+   Au téléphone, le podium en cartes aux couleurs des clubs, puis trois
+   rangées ; au bureau, une liste calme de dix. */
+const FZS_FENETRES = [[7, '7 jours'], [14, '14 jours'], [30, '30 jours'], [180, '6 mois']];
+const FZS_FILTRES_JOUEURS = [
+    ['tous', 'Tous'], ['libres', 'Libres'], ['att', 'Attaquants'], ['def', 'Défenseurs'], ['gar', 'Gardiens'], ['rec', 'Recrues']
+];
+const fzsMeilleurs = { jours: null, montre: 7, filtre: 'tous', jeton: 0 };
+
+/** Tous les joueurs d'une fenêtre, sans doublon : la liste longue du serveur, ou ses quatre tableaux. */
+function fzsReserve(data) {
+    if (!data) return [];
+    const parId = new Map();
+    [data.tous, data.topPlayers, data.forwards, data.defensemen, data.goalies].forEach(liste =>
+        (liste || []).forEach(p => { const id = String(p.playerId || p.playerName); if (!parId.has(id)) parId.set(id, p); }));
+    return [...parId.values()];
+}
+
+/** Les dix meilleurs d'une fenêtre, au barème du pool, dans le filtre choisi. */
+function fzsJoueursFenetre(data, filtre = fzsMeilleurs.filtre) {
+    const proprios = fzsProprietaires();
+    const garde = {
+        libres: p => !proprios.has(fzsCle(p.playerName)),
+        att: p => p.position !== 'D' && p.position !== 'G',
+        def: p => p.position === 'D',
+        gar: p => p.position === 'G',
+        rec: p => !!(getPlayerStats(p.playerName) || {}).isRookie
+    }[filtre];
+    return fzsTrierSemaine(garde ? fzsReserve(data).filter(garde) : fzsReserve(data)).filter(p => p.pts > 0).slice(0, 10);
+}
+
+const FZS_MEILLEURS_OS = `<ul class="fzs-podium" aria-busy="true">${'<li class="fzs-top-card is-bone"></li>'.repeat(3)}</ul>
+            <div class="fzs-carte"><ul class="fzs-joueurs">${'<li class="fzs-joueur is-bone"><span class="fzd-off-face"></span><span class="fzs-joueur-txt"><span></span><span></span></span></li>'.repeat(3)}</ul></div>`;
+
+function fzsMeilleursHTML() {
+    const jours = fzsMeilleurs.jours || fzsMeilleurs.montre;
+    const puces = FZS_FILTRES_JOUEURS.map(([k, libelle]) =>
+        `<button type="button" class="fzs-puce" data-fzs-filtre="${k}" aria-pressed="${k === fzsMeilleurs.filtre}"><span>${libelle}</span></button>`).join('');
+    return `<section class="fzs-part fzs-top" aria-labelledby="fzsTopTitre">
+            ${fzsEntete('Meilleurs joueurs', 'fzsTopTitre', fzsLien('stats.html', 'Tout voir'))}
+            <div class="fzs-filtres" role="group" aria-label="Période et filtres">
+                <span class="fzs-periode"><select data-fzs-fenetre aria-label="Période">${FZS_FENETRES.map(([j, libelle]) =>
+                    `<option value="${j}"${j === jours ? ' selected' : ''}>${libelle}</option>`).join('')}</select>${fzsIcone('bas', 15)}</span>
+                <i aria-hidden="true"></i>${puces}
+            </div>
+            <div class="fzs-top-zone">${FZS_MEILLEURS_OS}</div>
+        </section>`;
+}
+
+/** Une carte du podium : le bloc du club, la photo qui dépasse, la médaille du rang et l'équipe qui a le joueur. */
+function fzsPodiumHTML(p, i, proprio, mien) {
+    const esc = escapeHTML;
+    const club = fzsClubActuel(p.teamAbbrev);
+    const ton = fzsTonClub(club);
+    const nom = fzsNomFamille(p.playerName);
+    const taille = nom.length > 12 ? ' class="is-tres-long"' : nom.length > 9 ? ' class="is-long"' : '';
+    return `<li class="fzs-top-card" style="--club:${ton};--bande:${shadeHex(ton, -0.4)}"${fzsAttrsJoueur(p.playerName, p.playerId)}>
+                <img class="fzs-top-mug" src="${esc(p.headshot || '')}" alt="" loading="lazy" data-no-lazy onerror="this.remove()">
+                <span class="fzs-top-rank is-${['or', 'argent', 'bronze'][i]}">${i + 1}</span>
+                <b class="fzs-top-pts">${fzsPts(p.pts)}</b>
+                <span class="fzs-vedette-bas"><strong${taille} title="${esc(p.playerName)}">${esc(nom)}</strong><small>${esc(fzsLigneStats(p))}</small><small class="fzs-top-qui">${esc(mien ? 'À toi' : proprio || 'Libre')}</small></span>
+            </li>`;
+}
+
+/** Le podium et la liste d'une fenêtre, ou une phrase quand elle n'a personne. */
+function fzsMeilleursCorpsHTML(joueurs, jours) {
     if (!joueurs.length) {
         const libelle = jours === 180 ? '6 derniers mois' : `${jours} derniers jours`;
-        return `<p class="fzs-empty">Aucun joueur n’a marqué dans les ${libelle}.</p>`;
+        const qui = { libres: 'Aucun joueur libre', att: 'Aucun attaquant', def: 'Aucun défenseur', gar: 'Aucun gardien', rec: 'Aucune recrue' }[fzsMeilleurs.filtre] || 'Aucun joueur';
+        return `<div class="fzs-carte"><p class="fzs-rien">${qui} n’a marqué dans les ${libelle}.</p></div>`;
     }
     const proprios = fzsProprietaires();
     const moi = FZPool.team().name;
-    return `<ul class="fzs-rail fzs-top-list">${joueurs.map((p, i) =>
-        fzsCarteHTML(p, i, fzsLigneStats(p), fzsPts(p.pts), proprios.get(fzsCle(p.playerName)) === moi)).join('')}</ul>`;
+    const qui = p => proprios.get(fzsCle(p.playerName));
+    return `<ul class="fzs-podium">${joueurs.slice(0, 3).map((p, i) => fzsPodiumHTML(p, i, qui(p), qui(p) === moi)).join('')}</ul>
+            <div class="fzs-carte${joueurs.length <= 3 ? ' is-podium-seul' : ''}"><ul class="fzs-joueurs">${joueurs.map((p, i) => fzsJoueurHTML({
+                rang: i + 1, nom: p.playerName, id: p.playerId, visage: offPlayerFaceHTML(p.playerName, fzsClubActuel(p.teamAbbrev), p.playerId, p.headshot),
+                pos: fzsPosition(p.position), sous: qui(p) === moi ? 'À toi' : qui(p) || 'Libre', ton: qui(p) === moi ? 'is-moi' : '',
+                stat: fzsLigneStats(p), pts: fzsPts(p.pts)
+            }, i < 3 ? 'is-podium' : i > 5 ? 'is-plus-tel' : '')).join('')}</ul></div>`;
 }
 
 function fzsRemplirMeilleurs(joueurs, jours) {
     const bloc = document.querySelector('#fzSeasonHome .fzs-top');
     if (!bloc) return;
     fzsMeilleurs.montre = jours;
-    bloc.querySelectorAll('[data-fzs-fenetre]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.fzsFenetre) === jours)));
+    bloc.querySelector('[data-fzs-fenetre]').value = String(jours);
     const zone = bloc.querySelector('.fzs-top-zone');
     zone.classList.remove('fz-patiente');
-    zone.innerHTML = fzsMeilleursCartesHTML(joueurs, jours);
+    zone.innerHTML = fzsMeilleursCorpsHTML(joueurs, jours);
 }
 
 /**
@@ -1170,278 +1426,66 @@ async function fzsRendreMeilleurs() {
     const choisi = fzsMeilleurs.jours;
     const essais = choisi ? [choisi] : FZS_FENETRES.map(([j]) => j);
     for (const jours of essais) {
-        const joueurs = fzsJoueursFenetre(await fzsChargerFenetre(jours));
+        const data = await fzsChargerFenetre(jours);
         if (jeton !== fzsMeilleurs.jeton) return;
-        if (joueurs.length || choisi) { fzsRemplirMeilleurs(joueurs, jours); return; }
+        if (choisi || fzsJoueursFenetre(data, 'tous').length) { fzsRemplirMeilleurs(fzsJoueursFenetre(data), jours); return; }
     }
     const bloc = document.querySelector('#fzSeasonHome .fzs-top');
     if (bloc) bloc.hidden = true;
 }
 
-/** Un onglet de période : la fenêtre déjà lue s'affiche tout de suite ; sinon la liste pâlit le temps de la lire. */
+/** Une période : la fenêtre déjà lue s'affiche tout de suite ; sinon la liste pâlit le temps de la lire. */
 function fzsChoisirFenetre(jours) {
     fzsMeilleurs.jours = jours;
-    const bloc = document.querySelector('#fzSeasonHome .fzs-top');
     const lue = fzsLue(jours);
     if (lue) fzsRemplirMeilleurs(fzsJoueursFenetre(lue), jours);
-    else {
-        bloc?.querySelectorAll('[data-fzs-fenetre]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.fzsFenetre) === jours)));
-        bloc?.querySelector('.fzs-top-zone')?.classList.add('fz-patiente');
-    }
-    bloc?.querySelector('.fzs-rail')?.scrollTo({ left: 0 });
+    else document.querySelector('#fzSeasonHome .fzs-top-zone')?.classList.add('fz-patiente');
     // Relit au besoin (plus de 10 minutes) et redessine ; sans requête si la fenêtre est fraîche.
     fzsRendreMeilleurs();
 }
 
-/* ---- Meneurs de la ligue ----
-   L'ancien onglet « Meneurs » de la page Joueurs, en carrousel sous
-   « Activité de la ligue » : un onglet par position (et les buts, les
-   aides), dix cartes au chiffre de la saison. « Tout », l'onglet de départ,
-   réunit les pointeurs attaquants, défenseurs et recrues.
-   /stats-leaders, qu'accueil.js lit déjà au chargement (userData.statsLeaders),
-   relu au plus toutes les 10 minutes. */
-const FZS_MENEURS = [
-    ['tout', 'Tout', 'points', 'PTS'],
-    ['forwardsPoints', 'Attaquants', 'points', 'PTS'],
-    ['defensePoints', 'Défenseurs', 'points', 'PTS'],
-    ['goalieWins', 'Gardiens', 'wins', 'V'],
-    ['rookiePoints', 'Recrues', 'points', 'PTS'],
-    ['goalsLeaders', 'Buts', 'goals', 'B'],
-    ['assistsLeaders', 'Aides', 'assists', 'A']
-];
-const FZS_MENEURS_MS = 10 * 60 * 1000;
-const fzsMeneurs = { cat: 'tout', data: null, lu: 0, requete: null };
-
-function fzsChargerMeneurs() {
-    if (fzsMeneurs.requete) return fzsMeneurs.requete;
-    if (fzsMeneurs.lu && Date.now() - fzsMeneurs.lu < FZS_MENEURS_MS) return Promise.resolve(fzsMeneurs.data);
-    const deja = typeof userData !== 'undefined' && userData.statsLeaders;
-    if (!fzsMeneurs.lu && deja && Array.isArray(deja.forwardsPoints)) {
-        fzsMeneurs.data = deja;
-        fzsMeneurs.lu = Date.now();
-        return Promise.resolve(deja);
-    }
-    fzsMeneurs.requete = fetch(`${BASE_URL}/stats-leaders`, { cache: 'no-store' })
-        .then(r => (r.ok ? r.json() : null))
-        .catch(() => null)
-        .then(data => {
-            if (data && Array.isArray(data.forwardsPoints)) fzsMeneurs.data = data;
-            fzsMeneurs.lu = Date.now();
-            fzsMeneurs.requete = null;
-            return fzsMeneurs.data;
-        });
-    return fzsMeneurs.requete;
-}
-
-/** La ligne sous le nom : buts, aides et matchs ; les matchs seulement chez les gardiens. */
-function fzsLigneMeneur(p) {
-    const pj = `${p.gamesPlayed || 0} PJ`;
-    return p.position === 'G' ? pj : `${p.goals || 0} B · ${p.assists || 0} A · ${pj}`;
-}
-
-/**
- * Les meneurs d'une catégorie. « Tout » : les pointeurs attaquants,
- * défenseurs et recrues réunis, sans doublon (une recrue est aussi un
- * attaquant ou un défenseur), les dix premiers aux points. Les dix meilleurs
- * de chaque liste suffisent : un des dix premiers patineurs de la ligue est
- * forcément parmi les dix premiers de sa position.
- */
-function fzsMeneursListe(data, cle) {
-    if (cle !== 'tout') return (data[cle] || []).filter(p => p && p.playerName);
-    const parJoueur = new Map();
-    ['forwardsPoints', 'defensePoints', 'rookiePoints'].forEach(c => (data[c] || []).forEach(p => {
-        const id = p && p.playerName ? String(p.playerId || p.playerName) : null;
-        if (id && !parJoueur.has(id)) parJoueur.set(id, p);
-    }));
-    return [...parJoueur.values()]
-        .sort((a, b) => (b.points || 0) - (a.points || 0) || (b.goals || 0) - (a.goals || 0))
-        .slice(0, 10);
-}
-
-function fzsMeneursCartesHTML() {
-    const data = fzsMeneurs.data;
-    if (!data) return fzsMeneurs.lu ? '<p class="fzs-empty">Les meneurs sont indisponibles pour le moment.</p>' : FZS_CARTES_OS;
-    const [cle, , stat, unite] = FZS_MENEURS.find(([k]) => k === fzsMeneurs.cat) || FZS_MENEURS[0];
-    const joueurs = fzsMeneursListe(data, cle);
-    if (!joueurs.length) return '<p class="fzs-empty">Les meneurs apparaîtront après les premiers matchs de la saison.</p>';
-    const proprios = fzsProprietaires();
-    const moi = FZPool.team().name;
-    return `<ul class="fzs-rail fzs-top-list">${joueurs.map((p, i) =>
-        fzsCarteHTML(p, i, fzsLigneMeneur(p), `${fzsPts(p[stat])}<small>${unite}</small>`, proprios.get(fzsCle(p.playerName)) === moi)).join('')}</ul>`;
-}
-
-function fzsMeneursHTML() {
-    const onglets = FZS_MENEURS.map(([cle, libelle]) =>
-        `<button type="button" class="fzs-tab" data-fzs-meneur="${cle}" aria-pressed="${cle === fzsMeneurs.cat}">${libelle}</button>`).join('');
-    return `<section class="fzs-sec fzs-leaders" aria-labelledby="fzsMeneursTitre">
-            <header class="fzs-sh">${fzsIcone('etoile')}<h2 id="fzsMeneursTitre">Meneurs de la ligue</h2>${fzsPastille('Saison')}</header>
-            <div class="fzs-tabs is-defile" role="group" aria-label="Catégorie">${onglets}</div>
-            <div class="fzs-top-zone">${fzsMeneursCartesHTML()}</div>
-        </section>`;
-}
-
-function fzsRemplirMeneurs() {
-    const bloc = document.querySelector('#fzSeasonHome .fzs-leaders');
-    if (!bloc) return;
-    bloc.querySelectorAll('[data-fzs-meneur]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.fzsMeneur === fzsMeneurs.cat)));
-    bloc.querySelector('.fzs-top-zone').innerHTML = fzsMeneursCartesHTML();
-}
-
-async function fzsRendreMeneurs() {
-    await fzsChargerMeneurs();
-    fzsRemplirMeneurs();
-}
-
-/* Classements de la semaine : un onglet par position, et le filtre des
-   joueurs libres. L'état survit aux redessins de la soirée. */
-const FZS_POSITIONS = [['ATT', 'ATT', 'forwards'], ['DEF', 'DÉF', 'defensemen'], ['GAR', 'GAR', 'goalies']];
-const fzsClassement = { pos: 'ATT', libres: false, plus: false };
-
-/** Ce soir pour un club : en jeu, final, l'heure et l'adversaire, ou repos. */
-function fzsCeSoirClub(club, matchs) {
-    const g = matchs.find(m => m.away.abbrev === club || m.home.abbrev === club);
-    if (!g) return 'Repos';
-    if (FZS_EN_DIRECT(g)) return `${fzsContre(club, g.away.abbrev, g.home.abbrev)} · En jeu`;
-    if (FZS_FINI(g)) return `${fzsContre(club, g.away.abbrev, g.home.abbrev)} · Final`;
-    return `${fzsContre(club, g.away.abbrev, g.home.abbrev)} · ${g.startTimeUTC ? gameTimeLabel(g.startTimeUTC) : 'ce soir'}`;
-}
-
-function fzsClassementHTML() {
-    const esc = escapeHTML;
-    const etat = fzsClassement;
-    const data = fzsLue(7);
-    const [, , cle] = FZS_POSITIONS.find(([k]) => k === etat.pos);
-    const proprios = fzsProprietaires();
-    const moi = FZPool.team().name;
-    let joueurs = fzsTrierSemaine(data && data[cle]).map(p => ({ ...p, proprio: proprios.get(fzsCle(p.playerName)) || null }));
-    if (etat.libres) joueurs = joueurs.filter(p => !p.proprio);
-    const visibles = joueurs.slice(0, etat.plus ? 10 : 5);
-    const matchs = fzsMatchsDuJour(calTonight);
-    const onglets = FZS_POSITIONS.map(([k, libelle]) =>
-        `<button type="button" class="fzs-tab" data-fzs-pos="${k}" aria-pressed="${k === etat.pos}">${libelle}</button>`).join('');
-    const lignes = !data ? '<p class="fzs-empty">Chargement…</p>'
-        : visibles.length ? `<ul class="fzs-list">${visibles.map(p => {
-            const mien = p.proprio === moi;
-            const qui = p.proprio ? p.proprio : 'Libre';
-            return `<li class="fzs-rank-row${mien ? ' is-me' : ''}"${fzsAttrsJoueur(p.playerName, p.playerId)}>
-                <span class="fzs-rank-who">
-                    <span class="fzd-off-face">${esc(p.playerName.charAt(0))}${p.headshot ? `<img src="${esc(p.headshot)}" alt="" loading="lazy" data-no-lazy onerror="this.remove()">` : ''}</span>
-                    <span class="fzs-row-txt">
-                        <span class="fzs-row-name">${esc(p.playerName)} <small>${esc(fzsPosition(p.position))}</small></span>
-                        <span class="fzs-row-sub${mien ? ' is-me' : p.proprio ? '' : ' is-free'}">${esc(mien ? `${qui} · toi` : qui)}</span>
-                    </span>
-                </span>
-                <span class="fzs-rank-tonight">${esc(fzsCeSoirClub(p.teamAbbrev, matchs))}</span>
-                <span class="fzs-rank-pts">${fzsPts(p.pts)}</span>
-            </li>`;
-        }).join('')}</ul>`
-        : `<p class="fzs-empty">${etat.libres ? 'Aucun joueur libre à cette position.' : 'Aucun match joué cette semaine.'}</p>`;
-    const plus = joueurs.length > 5
-        ? `<button type="button" class="fzs-foot" data-fzs-plus aria-expanded="${etat.plus}">${etat.plus ? 'Voir moins' : 'Voir plus'}</button>` : '';
-    return `<section class="fzs-sec fzs-ranks" aria-label="Classements de la semaine">
-            ${fzsTete('rangs', 'Classements de la semaine')}
-            <div class="fzs-tabs" role="group" aria-label="Position">${onglets}</div>
-            <button type="button" class="fzs-toggle" data-fzs-libres aria-pressed="${etat.libres}">Joueurs libres seulement<span class="fzs-switch" aria-hidden="true"><i></i></span></button>
-            ${visibles.length ? '<div class="fzs-rank-head" aria-hidden="true"><span>Joueurs</span><span>Ce soir</span><span>Pts</span></div>' : ''}
-            ${lignes}
-            ${plus}
-        </section>`;
-}
-
-function fzsActualiserClassement() {
-    const bloc = document.querySelector('#fzSeasonHome .fzs-ranks');
-    if (bloc) bloc.outerHTML = fzsClassementHTML();
-}
-
-async function fzsRendreSemaine() {
-    fzsRendreMeilleurs();
-    fzsRendreMeneurs();
-    await fzsChargerSemaine();
-    if (!document.getElementById('fzSeasonHome')) return;
-    fzsActualiserClassement();
+/** Un filtre : la même fenêtre, d'autres joueurs, sans requête. */
+function fzsChoisirFiltre(filtre) {
+    fzsMeilleurs.filtre = filtre;
+    document.querySelectorAll('#fzSeasonHome [data-fzs-filtre]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.fzsFiltre === filtre)));
+    const jours = fzsMeilleurs.jours || fzsMeilleurs.montre;
+    const lue = fzsLue(jours);
+    if (lue) fzsRemplirMeilleurs(fzsJoueursFenetre(lue), jours);
 }
 
 /* ---- Créer ou rejoindre un pool ----
    Deux boutons discrets, au style des tuiles Mon équipe / Échanges : on
-   peut lancer ou joindre un autre pool sans passer par le menu. */
+   peut lancer ou joindre un autre pool sans passer par le menu. Au bureau,
+   la barre « Mes pools » les porte déjà. */
 function fzsAutresPoolsHTML() {
     return `<nav class="fzs-pools" aria-label="Créer ou rejoindre un pool">
-            <a class="fzs-pool-btn" href="creer-pool.html">${fzsIcone('plus', 20)}<strong>Créer un pool</strong></a>
-            <a class="fzs-pool-btn" href="rejoindre-pool.html">${fzsIcone('entrer', 20)}<strong>Rejoindre un pool</strong></a>
+            <a class="fzs-pool-btn" href="creer-pool.html">${fzsIcone('plus', 18)}<strong>Créer un pool</strong></a>
+            <a class="fzs-pool-btn" href="rejoindre-pool.html">${fzsIcone('entrer', 18)}<strong>Rejoindre un pool</strong></a>
         </nav>`;
 }
 
-/* ---- Activité de la ligue ----
-   Les offres reçues d'abord (userData.pendingTrades, déjà lues), puis le
-   marché et le fil du pool (fzhChargerLigue, accueil-watch.js) : trois
-   lignes, le reste dans Récents (recents.html). */
-function fzsActiviteHTML() {
-    return `<section class="fzs-sec fzs-activity" aria-label="Activité de la ligue">
-            ${fzsTete('fil', 'Activité de la ligue')}
-            <ul class="fzs-list" aria-busy="true">${'<li class="fzs-row is-bone"><span class="fzd-off-face"></span><span class="fzs-row-txt"><span></span><span></span></span></li>'.repeat(3)}</ul>
-            ${fzsPied('recents.html', 'Tout voir dans Récents')}
+/* ---- Trios LNH ----
+   Une tuile par club, vers son alignement (statsLineup.js) : mes clubs
+   d'abord, ceux où j'ai le plus de joueurs en tête. Deux rangées qui glissent
+   au téléphone, les 32 clubs d'un coup au bureau. */
+function fzsTriosHTML() {
+    const esc = escapeHTML;
+    const clubs = typeof FZH_AL_CLUBS !== 'undefined' ? FZH_AL_CLUBS : [];
+    const url = typeof FZH_LINES_URL !== 'undefined' ? FZH_LINES_URL : 'stats.html?onglet=alignements';
+    const miens = new Map();
+    activeRosterNames().forEach(n => { const c = fzsClubActuel(getPlayerStats(n)?.teamAbbrev); if (c) miens.set(c, (miens.get(c) || 0) + 1); });
+    const ordre = [...clubs].sort((a, b) => (miens.get(b[0]) || 0) - (miens.get(a[0]) || 0) || a[0].localeCompare(b[0]));
+    return `<section class="fzs-part fzs-trios" aria-labelledby="fzsTriosTitre">
+            ${fzsEntete('Trios LNH', 'fzsTriosTitre', fzsLien(url, 'Paires et unités spéciales'))}
+            <ul class="fzs-trios-liste" aria-label="Choisir un club">${ordre.map(([code, nom]) => `
+                <li><a class="fzs-trio" href="${esc(url)}&amp;equipe=${esc(code)}" title="${esc(nom)}" aria-label="Trios : ${esc(nom)}">
+                    <img src="teams/${esc(code)}.png" alt="" width="38" height="38" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(code)}</span>
+                </a></li>`).join('')}
+            </ul>
         </section>`;
 }
 
-const FZS_FIL = {
-    trade_completed: ['Échange conclu', 'is-green'],
-    listing_activated: ['En vente', 'is-gold'],
-    listing_removed: ['Marché', ''],
-    h2h_week_finalized: ['Semaine', ''],
-    draft_complete: ['Repêchage', '']
-};
-
-function fzsActiviteLigneHTML({ nom, tag, ton, quand, texte, cta, href }) {
-    const esc = escapeHTML;
-    const balise = href ? 'a' : 'div';
-    return `<li><${balise} class="fzs-row fzs-act"${href ? ` href="${esc(href)}"` : ''}>
-            ${nom ? offPlayerFaceHTML(nom, '') : `<span class="fzd-off-face is-icon">${fzsIcone('fil', 18)}</span>`}
-            <span class="fzs-row-txt">
-                <span class="fzs-act-tag ${ton || ''}">${esc(tag)}${quand ? ` · ${esc(quand)}` : ''}</span>
-                <span class="fzs-act-text">${esc(texte)}</span>
-            </span>
-            ${cta ? `<span class="fzs-act-cta">${esc(cta)}</span>` : ''}
-        </${balise}></li>`;
-}
-
-async function fzsRendreActivite(activeName) {
-    const donnees = typeof fzhChargerLigue === 'function' ? await fzhChargerLigue(activeName) : null;
-    const bloc = document.querySelector('#fzSeasonHome .fzs-activity');
-    if (!bloc) return;
-    const quand = iso => (iso && typeof relativeTimeFr === 'function' ? relativeTimeFr(iso) : '');
-    const noms = liste => (liste || []).map(p => (typeof p === 'string' ? p : p?.name)).filter(Boolean);
-    const offres = (userData.pendingTrades || []).filter(t => t.draftName === activeName).map(t => ({
-        nom: noms(t.offering)[0], tag: 'Offre reçue', ton: 'is-ink', quand: quand(t.date),
-        texte: `${t.fromTeam} t’offre ${noms(t.offering).join(', ')} pour ${noms(t.receiving).join(', ')}`,
-        cta: 'Voir', href: `trade.html?trade=${encodeURIComponent(t.id)}`
-    }));
-    const marche = ((donnees && donnees.marche) || []).map(a => {
-        const code = typeof fzhCodeCategorie === 'function' ? fzhCodeCategorie(a.category) : '';
-        return {
-            nom: code === 'T' ? '' : a.playerName, tag: 'En vente', ton: 'is-gold', quand: quand(a.createdAt),
-            texte: a.mienne ? `Tu as mis ${a.playerName} sur le marché` : `${a.teamName} met ${a.playerName} sur le marché`,
-            cta: a.mienne ? 'Voir' : 'Offrir',
-            href: a.mienne ? 'trade.html'
-                : `trade.html?withTeam=${encodeURIComponent(a.teamName)}&wantPlayer=${encodeURIComponent(a.playerName)}${code ? `&category=${code}` : ''}`
-        };
-    });
-    // Une annonce ouverte est déjà une ligne « En vente » : son entrée de fil la répéterait.
-    const fil = ((donnees && donnees.fil) || []).filter(e => e.type !== 'listing_activated').map(e => {
-        const [tag, ton] = FZS_FIL[e.type] || ['Pool', ''];
-        const sujet = e.sujet || {};
-        return { nom: noms(sujet.offering)[0] || sujet.playerName || '', tag, ton, quand: quand(e.moment), texte: e.texte || '' };
-    });
-    const lignes = [...offres, ...marche, ...fil].slice(0, 3);
-    const liste = bloc.querySelector('.fzs-list');
-    if (!lignes.length) {
-        liste.outerHTML = '<p class="fzs-empty">Rien de neuf dans la ligue. Mets un joueur en vente depuis ton alignement pour lancer les échanges.</p>';
-        return;
-    }
-    liste.removeAttribute('aria-busy');
-    liste.innerHTML = lignes.map(fzsActiviteLigneHTML).join('');
-}
-
-/* ---- Alignements des 32 clubs ----
+/* ---- Alignements des 32 clubs (accueil du repêchage, accueil-draft.js) ----
    Le choix d'un club ouvre son alignement à l'onglet Alignements des Stats
    (statsLineup.js) ; le dernier club consulté y est retenu, on le marque. */
 function fzsAlignementsHTML() {
@@ -1461,38 +1505,29 @@ function fzsAlignementsHTML() {
         </section>`;
 }
 
-/* ---- Clics délégués : onglets, filtre, « voir plus » et fiches ---- */
+/* ---- Clics délégués : filtres, listes repliées et fiches ---- */
 document.addEventListener('click', e => {
     const root = document.getElementById('fzSeasonHome');
     if (!root || !root.contains(e.target)) return;
-    const fenetre = e.target.closest('[data-fzs-fenetre]');
-    if (fenetre) { fzsChoisirFenetre(Number(fenetre.dataset.fzsFenetre)); return; }
-    const meneur = e.target.closest('[data-fzs-meneur]');
-    if (meneur) {
-        fzsMeneurs.cat = meneur.dataset.fzsMeneur;
-        fzsRemplirMeneurs();
-        root.querySelector('.fzs-leaders .fzs-rail')?.scrollTo({ left: 0 });
-        return;
-    }
-    if (e.target.closest('[data-fzs-mes-joueurs]')) {
-        fzsTousMesJoueurs = !fzsTousMesJoueurs;
-        fzsRemplacer(root.querySelector('.fzs-mine'), fzsJoueursHTML(calTonight, fzsRangContexte.activeName));
-        if (!fzsTousMesJoueurs) root.querySelector('.fzs-mine')?.scrollIntoView({ block: 'nearest' });
-        return;
-    }
-    const pos = e.target.closest('[data-fzs-pos]');
-    if (pos) { fzsClassement.pos = pos.dataset.fzsPos; fzsClassement.plus = false; fzsActualiserClassement(); return; }
-    if (e.target.closest('[data-fzs-libres]')) { fzsClassement.libres = !fzsClassement.libres; fzsActualiserClassement(); return; }
-    if (e.target.closest('[data-fzs-plus]')) {
-        fzsClassement.plus = !fzsClassement.plus;
-        fzsActualiserClassement();
-        if (!fzsClassement.plus) root.querySelector('.fzs-ranks')?.scrollIntoView({ block: 'nearest' });
+    const filtre = e.target.closest('[data-fzs-filtre]');
+    if (filtre) { fzsChoisirFiltre(filtre.dataset.fzsFiltre); return; }
+    const plier = e.target.closest('[data-fzs-plier]');
+    if (plier) {
+        const matchs = plier.dataset.fzsPlier === 'matchs';
+        if (matchs) fzsTousMatchs = !fzsTousMatchs; else fzsTousMesJoueurs = !fzsTousMesJoueurs;
+        const sel = matchs ? '.fzs-games' : '.fzs-mine';
+        fzsRemplacer(root.querySelector(sel), matchs ? fzsMatchsHTML(calTonight) : fzsJoueursHTML(calTonight, fzsRangContexte.activeName));
+        if (!(matchs ? fzsTousMatchs : fzsTousMesJoueurs)) root.querySelector(sel)?.scrollIntoView({ block: 'nearest' });
         return;
     }
     const joueur = e.target.closest('[data-fzs-joueur]');
     if (joueur && !e.target.closest('a') && typeof fzhOpenPlayerCareer === 'function') {
         fzhOpenPlayerCareer(joueur.dataset.fzsJoueur, joueur.dataset.fzsNom);
     }
+});
+document.addEventListener('change', e => {
+    const periode = e.target.closest?.('#fzSeasonHome [data-fzs-fenetre]');
+    if (periode) fzsChoisirFenetre(Number(periode.value));
 });
 document.addEventListener('keydown', e => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -1524,35 +1559,29 @@ function renderSeasonHome({ tonight, movement, activeName }) {
     }
     const estH2H = fzdPoolH2H();
     if (estH2H) fzsRangContexte = { activeName, movement, live: 0, h2h: true };
-    // Au téléphone, une colonne dans l'ordre de la maquette ; au bureau, deux
-    // colonnes (.fzs-col) que la feuille de style aplatit au téléphone. Le
-    // bandeau d'histoires (« histoires ») reste caché ici : on ne lui prend
-    // que son direct, pour les cartes de match. Le calendrier, lui, n'a pas
-    // d'emplacement : son horaire du jour nourrit les matchs et mes joueurs.
+    // Au téléphone, une colonne dans l'ordre de la maquette V19 ; au bureau, une
+    // grille : ma position et les tuiles à gauche, le classement à droite, puis
+    // le reste sur toute la largeur (accueil-season.css). Le bandeau d'histoires
+    // (« histoires ») reste caché ici : on ne lui prend que son direct, pour les
+    // matchs. Le calendrier, lui, n'a pas d'emplacement : son horaire du jour
+    // nourrit les matchs et mes joueurs.
     root.innerHTML = `
-        <div class="fzs-col fzs-col-a">
-            ${estH2H ? fzsVersusHTML(activeName) : fzsHeroHTML(activeName, movement)}
-            ${fzsTuilesHTML(tonight, activeName)}
-            ${fzsJoueursHTML(tonight, activeName)}
-            ${fzsActiviteHTML()}
-        </div>
-        <div class="fzs-col fzs-col-b">
-            ${fzsMatchsHTML(tonight)}
-            ${fzsMeilleursHTML()}
-            ${fzsAutresPoolsHTML()}
-            ${fzsMeneursHTML()}
-            ${fzsClassementHTML()}
-        </div>
-        ${fzsAlignementsHTML()}
-        <div class="fzs-slot fzs-read" data-fz-bloc="actualites"></div>
+        ${estH2H ? fzsVersusHTML(activeName) : fzsHeroHTML(activeName, movement)}
+        ${fzsTuilesHTML(tonight, activeName)}
+        ${fzsJoueursHTML(tonight, activeName)}
+        ${fzsOffreHTML(activeName)}
+        ${fzsMatchsHTML(tonight)}
+        ${fzsRangsHTML(activeName)}
+        ${fzsMeilleursHTML()}
+        ${fzsTriosHTML()}
+        ${fzsAutresPoolsHTML()}
         <div class="fzs-slot" data-fz-bloc="histoires" hidden></div>`;
     fzdPlaceCalendar();
     if (estH2H) fzsChargerVersus(activeName);
     fzsChargerFeuilleHier();
     // Les absents quittent les vedettes dès que la liste des blessés est là.
     fzsChargerBlessures().then(() => { if (fzsRangContexte?.activeName === activeName) fzsActualiserSoiree(calTonight); });
-    fzsRendreSemaine();
-    fzsRendreActivite(activeName);
+    fzsRendreMeilleurs();
     fzsReglerSuiviSoiree(tonight);
     fzsReglerTic();
     return true;
@@ -1561,8 +1590,7 @@ function renderSeasonHome({ tonight, movement, activeName }) {
 /* ---- Versus (tête-à-tête) ----
    Dans un pool tête-à-tête, « Ma position » laisse la place au duel de la
    semaine : mon équipe à gauche, l'adversaire à droite, chacune avec son
-   écusson (le club repêché), son bilan, ses points de la semaine, ses buts,
-   aides et matchs joués. Le duel en cours, sinon le prochain, sinon le
+   écusson (le club repêché) et ses points de la semaine. Le duel en cours, sinon le prochain, sinon le
    dernier joué — la règle vit dans lib/duelAccueil.js.
 
    Le calendrier (/h2h/season-schedule) donne l'adversaire et les bilans ;
@@ -1582,14 +1610,17 @@ let fzsVersusLu = { pool: null, at: 0, enVol: false };
 
 function fzsVersusCle(pool) { return `fzs:versus:${pool}`; }
 
+/** La fiche d'un club nommé au long (« Montréal Canadiens »), ou null. */
+function fzsFicheClub(club) {
+    const utah = c => (c === 'utahmammoth' ? 'utahhockeyclub' : c === 'utahhockeyclub' ? 'utahmammoth' : c);
+    return (club && ((userData.teamsData && userData.teamsData.teams) || [])
+        .find(t => [fzsCle(club), utah(fzsCle(club))].includes(fzsCle(t.teamFullName)))) || null;
+}
+
 /** Le club repêché d'une équipe du pool (son abréviation), ou null. */
 function fzsClubEquipe(nom) {
     const td = (((window.FZPool && FZPool.data()) || {}).teams || {})[nom] || {};
-    const club = (td.teams || [])[0];
-    const utah = c => (c === 'utahmammoth' ? 'utahhockeyclub' : c === 'utahhockeyclub' ? 'utahmammoth' : c);
-    const fiche = club && ((userData.teamsData && userData.teamsData.teams) || [])
-        .find(t => [fzsCle(club), utah(fzsCle(club))].includes(fzsCle(t.teamFullName)));
-    return (fiche && fiche.teamAbbrev) || null;
+    return (fzsFicheClub((td.teams || [])[0]) || {}).teamAbbrev || null;
 }
 
 /** L'écusson d'une équipe : son club repêché, sinon ses initiales. */
@@ -1603,27 +1634,24 @@ function fzsEcussonEquipe(nom) {
 }
 
 /**
- * Les couleurs de la moitié d'une équipe : celles de son club repêché, le
- * même calcul que le tableau d'affichage d'un match (teamBannerTokens,
- * teamColors.js). Un gris neutre sans club.
+ * Les deux couleurs du liseré : la première couleur de chaque club. Deux clubs
+ * presque de la même couleur (Montréal et Colorado) : l'adversaire prend sa
+ * seconde. Un gris sans club. Une couleur presque noire est éclaircie pour se
+ * voir sur la carte sombre.
  */
-function fzsJetonsEquipe(nom, cote) {
-    const abbr = fzsClubEquipe(nom);
-    const j = abbr && typeof teamBannerTokens === 'function'
-        ? teamBannerTokens(abbr)
-        : { surface: '#2c2f36', edge: '#8995a8', trim: '#8995a8', crest: null };
-    // Les lueurs du fond : la couleur principale, et la seconde dans le coin
-    // du bas. Une couleur presque noire est éclaircie pour rester visible
-    // sur le gris de la carte ; une seconde presque noire reprend la première.
-    const lueur = hex => {
+function fzsCouleursDuel(monClub, sonClub) {
+    const GRIS = ['#6B7378', '#8995A8'];
+    const [a] = monClub ? getTeamColors(monClub) : GRIS;
+    const [b1, b2] = sonClub ? getTeamColors(sonClub) : [GRIS[1], GRIS[0]];
+    const rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const ecart = (x, y) => Math.hypot(...rvb(x).map((v, i) => v - rvb(y)[i]));
+    const b = b2 && ecart(a, b1) < 90 && ecart(a, b2) > ecart(a, b1) ? b2 : b1;
+    const visible = hex => {
         let c = hex;
-        for (let i = 0; i < 8 && typeof hexLuminance === 'function' && hexLuminance(c) < 0.05; i++) c = shadeHex(c, 0.14);
-        return [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)).join(', ');
+        for (let i = 0; i < 8 && hexLuminance(c) < 0.05; i++) c = shadeHex(c, 0.14);
+        return c;
     };
-    const prim = j.primary || '#3A414D';
-    const sec = j.secondary && typeof hexLuminance === 'function' && hexLuminance(j.secondary) >= 0.02 ? j.secondary : prim;
-    return `--${cote}-surface:${j.surface};--${cote}-edge:${j.edge};--${cote}-trim:${j.trim};--${cote}-crest:${j.crest ? `url('${j.crest}')` : 'none'}`
-        + `;--${cote}-g1:${abbr ? lueur(prim) : '90, 98, 110'};--${cote}-g2:${abbr ? lueur(sec) : '90, 98, 110'}`;
+    return [visible(a), visible(b)];
 }
 
 /** Les lignes du soir d'une équipe, au barème du tête-à-tête. */
@@ -1729,112 +1757,65 @@ function fzsChancesVersus(duel, mesPoints, sesPoints) {
 }
 
 /**
- * Un côté du haut de la carte : l'écusson et les points de la semaine, avec
- * la projection de fin de semaine dessous. Le côté adverse est en miroir.
- */
-function fzsVersusCoteHTML(cote, moi, opts) {
-    const o = opts || {};
-    const fleche = o.mene == null ? ''
-        : o.mene ? '<i class="is-up" aria-hidden="true">▲</i>' : '<i class="is-down" aria-hidden="true">▼</i>';
-    const proj = o.projete == null ? ''
-        : `<span class="fzs-vs-proj" title="Points projetés à la fin de la semaine">${moi ? '' : fleche}Proj. ${fzsPts(o.projete)}${moi ? fleche : ''}</span>`;
-    return `<span class="fzs-vs-side ${moi ? 'is-me' : 'is-opp'}">
-            ${fzsEcussonEquipe(cote.nom)}
-            <span class="fzs-vs-num">
-                <b class="fzs-vs-score${o.derriere ? ' is-behind' : ''}">${o.score}</b>
-                ${proj}
-            </span>
-        </span>`;
-}
-
-/** Le nom et le bilan d'une équipe, sous les barres. */
-function fzsVersusNomHTML(cote, moi) {
-    const esc = escapeHTML;
-    const bilan = cote.bilan ? `${cote.bilan.wins || 0}-${cote.bilan.losses || 0}-${cote.bilan.ties || 0}` : '';
-    return `<span class="fzs-vs-who ${moi ? 'is-me' : 'is-opp'}">
-            <span class="fzs-vs-name" title="${esc(cote.nom)}"><span>${esc(cote.nom)}</span>${moi ? '<em>Toi</em>' : ''}</span>
-            ${bilan ? `<span class="fzs-vs-rec" title="Bilan : victoires-défaites-nulles">${bilan}</span>` : ''}
-        </span>`;
-}
-
-const FZS_VS_FLECHE = '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>';
-
-/**
- * La carte Versus (maquette G2a d'andy, façon ESPN Fantasy) : de chaque côté
- * l'écusson du club repêché et le gros pointage de la semaine, la projection
- * dessous ; une barre verte de chances par équipe ; les noms et bilans ; un
- * pied « Voir le duel ». Les lueurs du fond viennent des couleurs des deux
- * clubs. Toute la carte est le bouton. Sombre dans les deux thèmes.
+ * La carte du duel (maquette V22, 3E « Liseré ») : les écussons des clubs
+ * repêchés en miroir, le pointage de la semaine au centre, mes chances de
+ * gagner dans une pastille dessous, les noms en bas, et un filet aux couleurs
+ * des deux clubs. Toute la carte est le bouton. Suit le thème de la page.
  * Tirée de la mémoire ; un squelette avant la première lecture.
  */
 function fzsVersusHTML(activeName) {
+    const esc = escapeHTML;
     const href = `classement.html?pool=${encodeURIComponent(activeName)}&amp;h2h=duel`;
     const lu = window.FZMemo ? FZMemo.donnee(fzsVersusCle(activeName)) : null;
     const monNom = (FZPool.team() || {}).name || '';
-    const pied = (statut) => `<span class="fzs-vs-foot">${statut ? `<span class="fzs-vs-when">${statut}</span>` : ''}<span class="fzs-vs-go">Voir le duel${FZS_VS_FLECHE}</span></span>`;
+    const monClub = fzsClubEquipe(monNom);
+    const carte = ({ classe = '', aria, sonClub = null, moi, centre, lui }) => {
+        const [a, b] = fzsCouleursDuel(monClub, sonClub);
+        return `<a class="fzs-hero fzs-vs${classe}" href="${href}" aria-label="${esc(aria)}" style="--vs-a:${a};--vs-b:${b}">
+            <span class="fzs-vs-cote">${moi}</span>
+            <span class="fzs-vs-centre">${centre}</span>
+            <span class="fzs-vs-cote is-opp">${lui}</span>
+        </a>`;
+    };
+    const nom = n => `<span class="fzs-vs-nom${n.length > 14 ? ' is-long' : ''}">${esc(n)}</span>`;
     if (!lu || !lu.duel) {
-        const vide = lu && lu.vide;
-        if (vide) {
+        if (lu && lu.vide) {
             return `<a class="fzs-hero fzs-vs is-empty" href="${href}" aria-label="Voir les duels">
                 <span class="fzs-vs-empty">Le calendrier des duels sera prêt une fois le repêchage terminé.</span>
             </a>`;
         }
-        return `<a class="fzs-hero fzs-vs is-loading" href="${href}" aria-label="Voir le duel" style="${fzsJetonsEquipe(monNom, 'a')}">
-            <span class="fzs-vs-body">
-                <span class="fzs-vs-top">
-                    <span class="fzs-vs-side is-me">${fzsEcussonEquipe(monNom)}<span class="fz-bone fzs-vs-bone"></span></span>
-                    <span class="fzs-vs-side is-opp"><span class="fz-bone fzs-vs-bone"></span><span class="fzs-vs-logo fz-bone"></span></span>
-                </span>
-                <span class="fzs-vs-names">
-                    <span class="fzs-vs-who is-me"><span class="fz-bone fzs-vs-bone is-name"></span></span>
-                    <span class="fzs-vs-who is-opp"><span class="fz-bone fzs-vs-bone is-name"></span></span>
-                </span>
-            </span>
-            ${pied('')}
-        </a>`;
+        return carte({
+            classe: ' is-loading', aria: 'Voir le duel', moi: fzsEcussonEquipe(monNom) + nom(monNom),
+            centre: '<span class="fz-bone fzs-vs-os"></span><span class="fz-bone fzs-vs-os is-puce"></span>',
+            lui: '<span class="fzs-vs-logo fz-bone"></span><span class="fz-bone fzs-vs-os is-nom"></span>'
+        });
     }
     const duel = lu.duel;
     const direct = lu.direct || {};
-    const bilans = lu.bilans || {};
     const enCours = duel.mode === 'encours';
     const avenir = duel.mode === 'avenir';
-    const cote = (nom, points, joueurs) => ({
-        nom, bilan: bilans[nom] || null,
-        ...FZDuelAccueil.coteVersus(points, joueurs, enCours ? fzsSoirEquipe(nom) : [])
-    });
+    const cote = (n, points, joueurs) => ({ nom: n, ...FZDuelAccueil.coteVersus(points, joueurs, enCours ? fzsSoirEquipe(n) : []) });
     const moi = cote(duel.moi.nom, direct.moi != null ? direct.moi : duel.moi.points, direct.mesJoueurs);
     const lui = cote(duel.adversaire.nom, direct.adversaire != null ? direct.adversaire : duel.adversaire.points, direct.sesJoueurs);
 
-    // Les chances et la projection viennent du même calcul (lib/duelAccueil.js).
-    // Sans chances (semaine finie, horaire pas encore lu), ni barres ni projection.
-    const chances = fzsChancesVersus(duel, moi.points, lui.points);
-    const pj = chances && chances.projetes;
-    const jeMene = pj ? pj.moi >= pj.lui : null;
-    const perd = c => !avenir && c.points < (c === moi ? lui : moi).points;
-    const score = c => (avenir ? '–' : fzsPts(c.points));
-
+    // La pastille : mes chances pendant la semaine ; avant, le jour où elle
+    // commence ; après, son résultat.
+    const chances = enCours ? fzsChancesVersus(duel, moi.points, lui.points) : null;
+    const score = c => `<b class="${!avenir && c.points < (c === moi ? lui : moi).points ? 'is-behind' : ''}">${avenir ? '–' : fzsDecimale(fzsPts(c.points))}</b>`;
     const issue = { victoire: 'Victoire', defaite: 'Défaite', nulle: 'Nulle' }[duel.issue] || 'Terminé';
-    const statut = enCours ? ''
-        : avenir ? `Sem. ${duel.semaine} · dès le ${fzsJourCourt(duel.debut)}`
-            : `Sem. ${duel.semaine} · <b class="${duel.issue === 'victoire' ? 'is-win' : ''}">${issue}</b>${duel.finalise ? '' : ' · provisoire'}`;
+    const bon = chances ? chances.moi >= 50 : !avenir && !enCours && duel.issue === 'victoire';
+    const texte = chances ? `${chances.moi}&nbsp;%` : avenir ? `dès le ${fzsJourCourt(duel.debut)}`
+        : enCours ? `Sem. ${duel.semaine}` : `${issue}${duel.finalise ? '' : ' · provisoire'}`;
+    const puce = `<span class="fzs-vs-puce${bon ? ' is-bon' : ''}"${chances ? ' title="Tes chances de gagner"' : ''}>${texte}</span>`;
     const resume = avenir ? `Semaine ${duel.semaine} contre ${lui.nom}, à venir`
         : `Semaine ${duel.semaine} : ${fzsPts(moi.points)} à ${fzsPts(lui.points)} contre ${lui.nom}`
-            + (chances ? `. Chances de gagner : ${chances.moi} %` : '');
-    const barre = (pct, droite) => `<span class="fzs-vs-chance${droite ? ' is-opp' : ''}">
-            ${droite ? '' : `<b>${pct}&nbsp;%</b>`}<span class="fzs-vs-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>${droite ? `<b>${pct}&nbsp;%</b>` : ''}
-        </span>`;
-    return `<a class="fzs-hero fzs-vs" href="${href}" aria-label="${escapeHTML(`${resume} · voir le duel`)}"
-            style="${fzsJetonsEquipe(moi.nom, 'a')};${fzsJetonsEquipe(lui.nom, 'b')}">
-            <span class="fzs-vs-body">
-                <span class="fzs-vs-top">
-                    ${fzsVersusCoteHTML(moi, true, { score: score(moi), derriere: perd(moi), projete: pj ? pj.moi : null, mene: jeMene })}
-                    ${fzsVersusCoteHTML(lui, false, { score: score(lui), derriere: perd(lui), projete: pj ? pj.lui : null, mene: jeMene == null ? null : !jeMene })}
-                </span>
-                ${chances ? `<span class="fzs-vs-odds" title="Chances de gagner">${barre(chances.moi, false)}${barre(chances.lui, true)}</span>` : ''}
-                <span class="fzs-vs-names">${fzsVersusNomHTML(moi, true)}${fzsVersusNomHTML(lui, false)}</span>
-            </span>
-            ${pied(statut)}
-        </a>`;
+            + (chances ? `. Chances de gagner : ${chances.moi} %` : enCours ? '' : `. ${issue}`);
+    return carte({
+        aria: `${resume}. Voir le duel`, sonClub: fzsClubEquipe(lui.nom),
+        moi: fzsEcussonEquipe(moi.nom) + nom(moi.nom),
+        centre: `<span class="fzs-vs-score">${score(moi)}<i>:</i>${score(lui)}</span>${puce}`,
+        lui: fzsEcussonEquipe(lui.nom) + nom(lui.nom)
+    });
 }
 
 function fzsRedessinerVersus(activeName) {
@@ -1876,7 +1857,7 @@ async function fzsChargerVersus(activeName) {
             }
         }
         if (window.FZMemo) FZMemo.ecrire(fzsVersusCle(activeName), duel ? { duel, bilans, direct } : { vide: true });
-        if (fzsRangContexte && fzsRangContexte.activeName === activeName) fzsRedessinerVersus(activeName);
+        if (fzsRangContexte && fzsRangContexte.activeName === activeName) { fzsRedessinerVersus(activeName); fzsActualiserRangs(); }
     } finally {
         fzsVersusLu.enVol = false;
     }

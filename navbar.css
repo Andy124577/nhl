@@ -21,32 +21,6 @@ html[data-theme="light"] .navbar-logo {
     filter: drop-shadow(0 0 6px rgba(var(--primary-rgb),0.7));
 }
 
-.nav-icon-img {
-    display: inline-flex;
-    width: 20px;
-    height: 20px;
-    color: var(--text-secondary);
-    transition: color 0.3s ease, transform 0.3s ease, filter 0.3s ease;
-}
-.nav-icon-img svg { width: 100%; height: 100%; }
-
-.nav-link:hover .nav-icon-img {
-    color: var(--primary-text);
-    filter: drop-shadow(0 0 6px rgba(var(--primary-rgb), 0.6));
-    transform: scale(1.1);
-}
-
-.nav-link.active .nav-icon-img {
-    color: var(--primary-text);
-    filter: drop-shadow(0 0 8px rgba(var(--primary-rgb), 0.8));
-}
-
-@media (max-width: 768px) {
-    .nav-icon-img {
-        display: none;
-    }
-}
-
 /* Pastille de repêchage : un simple point, sans compte à porter (un seul
    repêchage à la fois) — contrairement à celle des échanges, qui affiche
    un nombre et garde donc sa taille normale. */
@@ -243,19 +217,6 @@ html[data-theme="light"] .theme-toggle-icon.is-moon { opacity: 1; transform: non
         padding: 7px 12px;
         font-size: 0.78rem;
     }
-}
-
-/* ============================================================ */
-/* PENDING TRADE BADGE — stronger pull (Zeigarnik / Von Restorff) */
-/* ============================================================ */
-@keyframes trade-badge-pull {
-    0%, 100% { transform: scale(1); box-shadow: 0 2px 8px rgba(var(--primary-rgb),0.4); }
-    50%      { transform: scale(1.18); box-shadow: 0 0 14px rgba(var(--primary-rgb),0.85); }
-}
-
-#desktopTradeBadge,
-#bottomTradeBadge {
-    animation: trade-badge-pull 1.6s ease-in-out infinite;
 }
 
 /* ==================== PIED DE PAGE LÉGAL ==================== */
@@ -609,47 +570,50 @@ html[data-theme="light"] .theme-switch-thumb {
     .theme-toggle-icon, .theme-switch-thumb, .theme-switch-opt { transition: none; }
 }
 
-/* ==================== DENSITÉ DE LA BARRE (grand écran) ====================
-   Hauteur identique sur toutes les pages : une barre qui changerait de
-   taille d'une page à l'autre serait déroutante à la navigation. */
+/* ==================== BARRE DU HAUT (maquette V19) ====================
+   À même la page : ni filet ni verre. Au bureau, des liens en mots, le choisi
+   dans une pastille grise ; au téléphone, le ☰, le nom du pool, la cloche et
+   l'avatar, dans des ronds de 40 px. Même hauteur sur toutes les pages
+   (--fz-nav-h, poolNav.css). Ces règles arrivent après la version minifiée en
+   tête de fichier : à spécificité égale, la dernière gagne. */
+.navbar {
+    background: var(--s-bg, var(--navbar-bg));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom: 0;
+}
+.navbar-desktop .user-avatar { width: 40px; height: 40px; }
 @media (min-width: 769px) {
-    .navbar-desktop { height: 60px; padding: 0 26px; }
+    .navbar-desktop { height: 64px; padding: 0 24px; }
+    .navbar-desktop:not(.navbar-guest) { max-width: none; }
+    .navbar-left { gap: 28px; }
     .navbar-logo { height: 27px; }
-    .nav-link { padding: 8px 13px; font-size: .88rem; min-height: 38px; }
-    .nav-links { gap: 3px; }
-    .user-avatar { width: 38px; height: 38px; }
+    .nav-links { gap: 2px; }
+    .nav-link {
+        min-height: 44px; padding: 0 14px; border-radius: 22px;
+        font: 500 16px/1 'Saira', system-ui, sans-serif;
+        color: var(--s-mute, var(--text-secondary));
+        transition: background-color .15s, color .15s;
+    }
+    .nav-text { font-weight: inherit; }
+    .nav-link:hover { background: none; color: var(--s-ink, var(--text-main)); transform: none; }
+    .nav-link.active, .nav-link.active:hover { background: #2C302F; color: #F3F1EE; font-weight: 600; }
+    html[data-theme="light"] .nav-link.active, html[data-theme="light"] .nav-link.active:hover { background: #E4E2DD; color: #141416; }
+    .nav-link.active::before { content: none; }
+    .nav-link .notif-badge { top: 8px; right: 4px; border-color: var(--s-bg, var(--navbar-bg)); }
     .theme-toggle-btn { width: 38px; height: 38px; }
     .pool-selector { min-width: 158px; font-size: .86rem; padding: 7px 11px; }
 }
-
-/* ============================================================
-   SIX ONGLETS — « Pools » s'ajoute aux cinq sections d'origine.
-   Repêchage se masque une fois le repêchage terminé et Échanges quand le
-   pool les interdit : la barre pouvait alors ne plus offrir aucun chemin
-   vers ses pools. Le lien est permanent, il faut donc que six libellés
-   tiennent là où cinq suffisaient — d'où ce resserrement, appliqué aux
-   seules largeurs où la place manque vraiment.
-   ============================================================ */
-@media (max-width:1024px) and (min-width:769px){
-    .navbar-left{gap:14px}
-    .nav-links{gap:2px}
-    .nav-link{padding:8px 9px;font-size:.85rem;gap:6px}
+/* Tablette : le ☰ prend une place, les mots se serrent. */
+@media (min-width: 769px) and (max-width: 940px) {
+    .navbar-desktop { padding: 0 16px; }
+    .navbar-left { gap: 12px; }
+    .nav-link { padding: 0 10px; font-size: 14px; }
 }
-@media (max-width:768px){
+@media (max-width: 768px) {
+    .navbar-desktop:not(.navbar-guest) { height: 60px; padding: 0 12px; }
+    .navbar-desktop .navbar-left { gap: 10px; min-width: 0; }
     .bottom-nav-item{padding:8px 2px}
-    .bottom-nav-label{font-size:.68rem;letter-spacing:0;white-space:nowrap}
-}
-@media (max-width:400px){
-    .bottom-nav-label{font-size:.6rem}
-    .bottom-nav-icon{font-size:1.2rem}
-}
-
-@media (max-width: 1280px) and (min-width: 769px) {
-    /* Sept onglets ne tiennent pas sous 1280px à côté du logo, de la cloche
-       et de l'avatar : les libellés cèdent la place aux icônes, qui gardent
-       leur nom en infobulle (title) et pour les lecteurs d'écran
-       (aria-label, posés par navbar.js). */
-    .nav-links .nav-link .nav-text { display: none; }
 }
 
 /* ============================================================

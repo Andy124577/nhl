@@ -36,36 +36,65 @@ html.fz-home-pending .fz-home-sk { display: block; }
 .ask-row-l2 { width: var(--w); height: 10px; }
 
 /* ==================== SAISON ====================
-   La charpente de accueil-season.css : une colonne au téléphone, deux au
-   bureau ; la carte de position, des rails de cartes et des listes. */
+   La charpente de accueil-season.css : une colonne au téléphone ; au bureau,
+   le classement à droite de ma position et des tuiles. Mêmes mesures, mêmes
+   seuils (la largeur du contenu, pas celle de l'écran). */
+.ask-saison { container: ask / inline-size; }
+.ask-a { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; padding: 8px 10px calc(96px + env(safe-area-inset-bottom)); }
+.ask-a .ask-panel { padding: 0; border: 0; border-radius: 16px; }
+.ask-a .ask-a-hero { display: flex; flex-direction: column; justify-content: space-between; height: 183px; box-sizing: border-box; padding: 22px 18px 20px; border-radius: 24px; }
+.ask-a-rang { display: flex; align-items: center; gap: 16px; }
+.ask-a-rank { flex: none; width: 76px; height: 66px; border-radius: 12px; }
+.ask-a-big { width: 40%; height: 34px; border-radius: 6px; }
+.ask-a-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.ask-a-tuiles .ask-panel { display: flex; flex-direction: column; justify-content: space-between; height: 84px; box-sizing: border-box; padding: 16px 14px; }
+.ask-a-part { min-width: 0; margin-top: 22px; }
+.ask-a-part h2 { height: 36px; margin: 0 0 8px; padding: 0 8px; font: 800 18px/36px 'Saira Condensed', sans-serif; letter-spacing: .4px; }
+.ask-a-vedettes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.ask-a-vedettes > span { height: 110px; border-radius: 16px; }
+.ask-a .ask-row { height: 64px; box-sizing: border-box; padding: 0 16px; }
+.ask-a .ask-row-av { width: 40px; height: 40px; }
+.ask-s-pts { flex: none; width: 26px; height: 16px; }
+.ask-m { display: flex; align-items: center; gap: 16px; height: 104px; box-sizing: border-box; padding: 0 16px; border-bottom: 1px solid var(--fzh-border); }
+.ask-m > span:first-child { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.ask-m-club { display: flex; align-items: center; gap: 12px; }
+.ask-m-club > :first-child { width: 30px; height: 30px; }
+.ask-m-club > :last-child { width: 96px; height: 13px; }
+.ask-m-st { width: 58px; height: 12px; }
+.ask-a-matchs > :nth-child(n + 3) { display: none; }
+@media (min-width: 769px) {
+    .ask-a { box-sizing: border-box; max-width: calc(1240px + 2 * clamp(24px, 3.4vw, 44px)); margin: 0 auto; padding: 10px clamp(24px, 3.4vw, 44px) 56px; gap: 0 24px; }
+    .ask-a-tuiles { gap: 20px; margin-top: 20px; }
+    .ask-a-part { margin-top: 26px; }
+    .ask-a-vedettes { gap: 12px; margin-bottom: 12px; }
+    .ask-a-vedettes > span { height: 122px; }
+}
+@container ask (min-width: 730px) {
+    .ask-a-mine .ask-panel, .ask-a-matchs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ask-a-matchs > :nth-child(n + 3) { display: flex; }
+}
+@container ask (min-width: 870px) {
+    .ask-a { grid-template-columns: minmax(0, 1.88fr) minmax(0, 1fr); }
+    .ask-a > * { grid-column: 1 / -1; order: 1; }
+    .ask-a > .ask-a-hero { grid-area: 1 / 1; height: 188px; }
+    .ask-a > .ask-a-tuiles { grid-area: 2 / 1; }
+    .ask-a > .ask-a-rangs { grid-area: 1 / 2 / span 2; margin: 0; }
+    .ask-a-rangs .ask-row { height: 49px; }
+    .ask-a-rangs .ask-row-av { width: 28px; height: 28px; }
+    .ask-a-rangs .ask-row-l2 { display: none; }
+}
+
+/* ==================== REPÊCHAGE ET LISTES ==================== */
 .ask-s { display: flex; flex-direction: column; gap: 14px; padding: 8px 10px calc(96px + env(safe-area-inset-bottom)); }
 .ask-s-col { display: contents; }
-.ask-s-hero { order: 1; display: flex; flex-direction: column; gap: 16px; min-height: 183px; box-sizing: border-box; padding: 18px; border-radius: 24px; }
-.ask-s-rang { display: flex; align-items: center; gap: 16px; }
-.ask-s-tuiles { order: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 2px; }
-.ask-s-tuiles .ask-panel { display: flex; flex-direction: column; justify-content: space-between; min-height: 84px; box-sizing: border-box; padding: 12px 14px; border-radius: 16px; }
-.ask-s-mine { order: 3; min-height: 457px; }
-.ask-s-games { order: 4; }
-.ask-s-top { order: 5; min-height: 360px; }
-.ask-s-act { order: 6; min-height: 323px; }
-.ask-s-rank { flex: none; width: 76px; height: 66px; border-radius: 12px; }
-.ask-s-big { width: 40%; height: 34px; border-radius: 6px; }
-.ask-s-vedettes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 6px 12px 8px; }
-.ask-s-vedettes > span { height: 94px; margin-top: 16px; border-radius: 16px; }
 .ask-s-sec { padding: 0; border-radius: 18px; }
 .ask-s-head { display: flex; align-items: center; gap: 10px; padding: 18px 16px 8px; }
-.ask-s-head h2 { font: 800 18px/20px 'Saira Condensed', sans-serif; letter-spacing: .8px; }
 .ask-s-ico { flex: none; width: 22px; height: 22px; border-radius: 6px; }
 .ask-s .ask-row { padding: 10px 16px; border-color: var(--fzh-border); }
 .ask-s .ask-row-av { width: 38px; height: 38px; }
-.ask-s-pts { flex: none; width: 26px; height: 16px; }
-.ask-s-rail { display: flex; gap: 10px; overflow: hidden; padding: 12px 16px 16px; }
-.ask-s-card { flex: none; width: 224px; height: 125px; border-radius: 18px; }
-.ask-s-top .ask-s-card { width: 168px; height: 214px; border-radius: 16px; }
 @media (min-width: 769px) {
     .ask-s { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; max-width: 1240px; margin: 0 auto; padding: 24px 24px 56px; }
     .ask-s-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-    .ask-s-games { min-height: 239px; }
 }
 
 /* ==================== REPÊCHAGE ====================
@@ -103,7 +132,9 @@ html.fz-home-pending .fz-home-sk { display: block; }
 .ask-feature-copy { display: flex; flex-direction: column; gap: 8px; padding: 14px; }
 .ask-feature-copy > span { width: var(--w); }
 .ask-paths,
-.ask-features { opacity: 0; animation: fzOsMonte .35s ease-out forwards; animation-delay: calc(var(--i, 0) * 60ms); }
+.ask-features,
+.ask-a-part,
+.ask-a-tuiles { opacity: 0; animation: fzOsMonte .35s ease-out forwards; animation-delay: calc(var(--i, 0) * 60ms); }
 
 @media (min-width: 769px) {
     .ask-d-hero, .ask-d-sec { border-radius: 18px; }
@@ -125,5 +156,7 @@ html.fz-home-pending .fz-home-sk { display: block; }
 @media (prefers-reduced-motion: reduce) {
     .ask-panel,
     .ask-paths,
-    .ask-features { opacity: 1; animation: none; }
+    .ask-features,
+    .ask-a-part,
+    .ask-a-tuiles { opacity: 1; animation: none; }
 }
