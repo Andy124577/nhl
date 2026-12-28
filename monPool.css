@@ -246,6 +246,13 @@ html[data-theme="light"] body.fz-pool-page {
     text-decoration: none;
 }
 .pp-page a.mp-cta:hover { background: #303433; }
+/* La carte reste sombre dans les deux thèmes : couleurs fixes, comme ci-dessus. */
+.pp-page a.mp-essai {
+    display: flex; align-items: center; justify-content: center; min-height: 44px;
+    border: 1px solid rgba(255, 255, 255, .16); border-radius: 13px;
+    font: 600 13px/1 'Saira', sans-serif; color: #D6D3CF; text-decoration: none;
+}
+.pp-page a.mp-essai:hover { background: rgba(255, 255, 255, .06); }
 
 /* ---- Aperçu : les équipes en une ligne chacune ---- */
 .mp-rows li + li { border-top: 1px solid var(--s-line); }

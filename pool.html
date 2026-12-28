@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="navbar.css?v=20261223d">
     <link rel="stylesheet" href="fzDialog.css?v=20261205a">
     <!-- Fenêtres de dialogue (fzAlert, fzConfirm) : avant tout script de page. -->
-    <script src="fzDialog.js?v=20261228d"></script>
+    <script src="fzDialog.js?v=20261228e"></script>
     <link rel="stylesheet" href="poolNav.css?v=20261223d">
     <link rel="stylesheet" href="fzSquelette.css?v=20261003a">
     <link rel="stylesheet" href="fzReactif.css?v=20261220a">
@@ -41,11 +41,11 @@
     <link rel="stylesheet" href="index.css?v=20261116a">
     <link rel="stylesheet" href="poolPage.css?v=20261115b">
     <!-- Mon pool (maquette « Fantazy Pool ») : après poolPage.css. -->
-    <link rel="stylesheet" href="invitation.css?v=20261228d">
-    <link rel="stylesheet" href="monPool.css?v=20261228d">
+    <link rel="stylesheet" href="invitation.css?v=20261228e">
+    <link rel="stylesheet" href="monPool.css?v=20261228e">
     <script src="icons.js" defer></script>
     <!-- Contexte de pool actif : doit précéder tout script de page. -->
-    <script defer src="activePool.js?v=20261228d"></script>
+    <script defer src="activePool.js?v=20261228e"></script>
     <script defer src="fzReactif.js?v=20261223d"></script>
     <!-- Premier affichage : pas avant que les deux barres soient construites. -->
     <link rel="expect" href="#fzBarres" blocking="render">
@@ -56,7 +56,7 @@
          avant le premier rendu (navbar.js, construireBarres). Différées, la
          page s'affichait d'abord sans elles quand ses scripts n'étaient pas
          encore en cache : la barre du bas disparaissait au changement de page. -->
-    <script src="navbar.js?v=20261228d"></script>
+    <script src="navbar.js?v=20261228e"></script>
     <i id="fzBarres" hidden></i>
 
     <!-- Squelettes de la page, le temps que FZPool lise les pools : celui de
@@ -109,18 +109,18 @@
     </main>
 
     <script defer src="/socket.io/socket.io.js"></script>
-    <script defer src="installerApp.js?v=20261228d"></script>
+    <script defer src="installerApp.js?v=20261228e"></script>
     <script defer src="avatars.js?v=20261026a"></script>
-    <script defer src="profanity.js?v=20261228d"></script>
+    <script defer src="profanity.js?v=20261228e"></script>
     <!-- lib/scoring.js : le barème des Règles se lit à la source du pointage. -->
-    <script defer src="lib/scoring.js?v=20261228d"></script>
+    <script defer src="lib/scoring.js?v=20261228e"></script>
     <script defer src="lib/quotasPool.js?v=20261023a"></script>
-    <script defer src="lib/series.js?v=20261228d"></script>
-    <script defer src="lib/reglagesPool.js?v=20261228d"></script>
-    <script defer src="invitation.js?v=20261228d"></script>
-    <script defer src="poolSettings.js?v=20261228d"></script>
+    <script defer src="lib/series.js?v=20261228e"></script>
+    <script defer src="lib/reglagesPool.js?v=20261228e"></script>
+    <script defer src="invitation.js?v=20261228e"></script>
+    <script defer src="poolSettings.js?v=20261228e"></script>
     <script defer src="poolNav.js?v=20261223d"></script>
-    <script defer src="poolInvites.js?v=20261228d"></script>
-    <script defer src="notifications.js?v=20261228d"></script>
+    <script defer src="poolInvites.js?v=20261228e"></script>
+    <script defer src="notifications.js?v=20261228e"></script>
 </body>
 </html>

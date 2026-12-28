@@ -935,6 +935,7 @@
                     ${instantane ? barre : blocTuiles(pool, etat, jeSuisCreateur, createur)}
                     ${rendreInscrits(pool, etat, createur)}
                     ${attente}
+                    ${instantane ? '' : `<a class="rp-essai" href="essai-repechage.html?pool=${encodeURIComponent(pool.name)}">Te pratiquer : repêchage d’essai</a>`}
                 </section>
                 ${depart}
                 ${inviterParNom ? blocInviter(pool) : ''}

@@ -887,6 +887,7 @@
                         <span class="mp-stat"><strong class="${classe || ''}">${echapper(valeur)}</strong><small>${etiquette}</small></span>`).join('')}
                 </span>
                 ${action}
+                ${['pret', 'attente'].includes(etat.etat) ? `<a class="mp-essai" href="${lien('essai-repechage.html')}">Te pratiquer : repêchage d’essai</a>` : ''}
             </section>`;
     }
 

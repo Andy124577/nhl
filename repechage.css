@@ -741,3 +741,10 @@ html[data-theme="light"] .rp-date-champ { color-scheme: light; }
     .rp-roue-btn:active:not(:disabled),
     .rp-invite-btn:active:not(:disabled) { transform: none; }
 }
+
+/* Se pratiquer avant le vrai repêchage : très secondaire, un contour. */
+.rp-essai {
+    display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 12px;
+    border: 1px solid var(--s-btn-line, rgba(140, 140, 140, .3)); border-radius: 13px;
+    font: 600 13px/1 'Saira', system-ui, sans-serif; color: var(--s-ink2, inherit); text-decoration: none;
+}
