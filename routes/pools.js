@@ -63,7 +63,7 @@ function refusNomEquipe(nomEquipe) {
     }
     if (!NOM_VALIDE.test(nomEquipe)) return "Nom d'équipe invalide. Caractères non autorisés.";
     if (contientGrossierete(nomEquipe)) {
-        return "Ce nom d'équipe contient un terme inapproprié. Choisissez-en un autre.";
+        return "Ce nom d'équipe contient un terme inapproprié. Choisis-en un autre.";
     }
     return null;
 }
@@ -144,7 +144,7 @@ function monter(app, ctx) {
         // n'a aucun pool. Mieux vaut un refus franc, que la page réessaie.
         if (req.authIndisponible) {
             res.setHeader('Retry-After', '2');
-            return res.status(503).json({ message: 'Session momentanément invérifiable, réessayez.' });
+            return res.status(503).json({ message: 'Session momentanément invérifiable, réessaie.' });
         }
         // Dit à la page si la requête était bien connectée : un nom en
         // mémoire locale sans session valide (cookie expiré) n'est pas un
@@ -212,7 +212,7 @@ function monter(app, ctx) {
             const enveloppe = await store.lire(req.params.clanName);
             if (!enveloppe) return res.status(404).json({ message: "Pool introuvable." });
             if (!req.auth.isAdmin && !authz.estMembre(enveloppe.data, req.auth.username)) {
-                return res.status(403).json({ message: "Vous n'êtes pas membre de ce pool." });
+                return res.status(403).json({ message: "Tu n'es pas membre de ce pool." });
             }
             res.json({ draftOrder: enveloppe.data.draftOrder || [], revision: enveloppe.revision });
         } catch (erreur) {
@@ -304,7 +304,7 @@ function monter(app, ctx) {
                 return res.status(400).json({ message: "Nom invalide. Caractères non autorisés." });
             }
             if (contientGrossierete(nom)) {
-                return res.status(400).json({ message: "Ce nom de pool contient un terme inapproprié. Choisissez-en un autre." });
+                return res.status(400).json({ message: "Ce nom de pool contient un terme inapproprié. Choisis-en un autre." });
             }
 
             // Le mot de passe du pool est vérifié comme celui d'un compte :
@@ -327,8 +327,11 @@ function monter(app, ctx) {
             const mode = poolMode === 'head-to-head' ? 'head-to-head' : 'cumulative';
             // Un plafond, pas un quota : le repêchage peut partir avant qu'il
             // soit atteint. Borné comme le formulaire, 2 à 20.
-            const plafond = Math.min(poolOps.PARTICIPANTS_MAX,
+            let plafond = Math.min(poolOps.PARTICIPANTS_MAX,
                 Math.max(2, parseInt(maxPlayers, 10) || poolOps.PARTICIPANTS_PAR_DEFAUT));
+            // Les duels se jouent à deux : le formulaire n'offre que des
+            // nombres pairs, et un impair envoyé autrement monte d'une place.
+            if (mode === 'head-to-head' && plafond % 2 !== 0) plafond += 1;
 
             // Chaque position est bornée par ce que la réserve de joueurs peut
             // fournir à un pool de cette taille (lib/quotasPool.js), là même où
@@ -401,7 +404,7 @@ function monter(app, ctx) {
 
             logger.log(`🆕 Pool créé : ${nom} par ${username}`);
             res.json({
-                message: `Pool « ${nom} » créé avec votre équipe « ${nomEquipe} ».`,
+                message: `Pool « ${nom} » créé avec ton équipe « ${nomEquipe} ».`,
                 teamName: nomEquipe,
                 poolName: nom,
                 revision: valeur.revision,
@@ -482,7 +485,7 @@ function monter(app, ctx) {
 
             const dejaMembre = authz.estMembre(enveloppe.data, username);
             if (dejaMembre) {
-                return res.status(400).json({ message: "Vous êtes déjà dans ce pool.", teamName: authz.equipeDe(enveloppe.data, username) });
+                return res.status(400).json({ message: "Tu es déjà dans ce pool.", teamName: authz.equipeDe(enveloppe.data, username) });
             }
             if (enveloppe.data.passwordHash) {
                 const fourni = req.body?.password;
@@ -516,7 +519,7 @@ function monter(app, ctx) {
             diffusion.poolMisAJour(nom, frais.data, frais.revision);
 
             res.json({
-                message: `Vous avez rejoint ${nom} avec l'équipe « ${valeur.teamName} ».`,
+                message: `Tu as rejoint ${nom} avec l'équipe « ${valeur.teamName} ».`,
                 teamName: valeur.teamName,
                 revision: valeur.revision,
                 pool: authz.vueMembre(nom, frais.data, frais.revision)
@@ -580,8 +583,8 @@ function monter(app, ctx) {
 
             res.json({
                 message: valeur.deja
-                    ? `Vous êtes déjà membre de ${nom}.`
-                    : `Vous avez rejoint ${nom} avec l'équipe « ${valeur.teamName} ».`,
+                    ? `Tu es déjà membre de ${nom}.`
+                    : `Tu as rejoint ${nom} avec l'équipe « ${valeur.teamName} ».`,
                 teamName: valeur.teamName,
                 revision: valeur.revision,
                 pool: authz.vueMembre(nom, frais.data, frais.revision)
@@ -604,7 +607,7 @@ function monter(app, ctx) {
                 userId: req.auth.userId,
                 appliquer: async ({ data }) => {
                     if (!authz.estMembre(data, username)) {
-                        throw new ErreurMetier(403, "Vous n'êtes membre d'aucune équipe de ce pool.");
+                        throw new ErreurMetier(403, "Tu n'es membre d'aucune équipe de ce pool.");
                     }
                     const resultat = poolOps.rejoindreEquipe(data, { username, teamName });
                     if (!resultat.ok) throw refus(resultat);
@@ -615,7 +618,7 @@ function monter(app, ctx) {
             const frais = await store.lire(nom);
             diffusion.poolMisAJour(nom, frais.data, frais.revision);
 
-            res.json({ message: `Vous avez rejoint ${valeur.teamName}.`, teamName: valeur.teamName, revision: valeur.revision });
+            res.json({ message: `Tu as rejoint ${valeur.teamName}.`, teamName: valeur.teamName, revision: valeur.revision });
         } catch (erreur) {
             repondreErreur(res, erreur, '/change-team');
         }
@@ -642,7 +645,7 @@ function monter(app, ctx) {
             await diffusion.resynchroniserUtilisateur(username);
             diffusion.poolMisAJour(nom, frais.data, frais.revision);
 
-            res.json({ message: `Vous avez quitté ${valeur.teamName}.`, revision: valeur.revision });
+            res.json({ message: `Tu as quitté ${valeur.teamName}.`, revision: valeur.revision });
         } catch (erreur) {
             repondreErreur(res, erreur, '/leave-team');
         }
@@ -663,7 +666,7 @@ function monter(app, ctx) {
                 return res.status(400).json({ message: "Nom invalide. Caractères non autorisés." });
             }
             if (contientGrossierete(propose)) {
-                return res.status(400).json({ message: "Ce nom d'équipe contient un terme inapproprié. Choisissez-en un autre." });
+                return res.status(400).json({ message: "Ce nom d'équipe contient un terme inapproprié. Choisis-en un autre." });
             }
 
             const { valeur } = await store.muterPool(nom, {
@@ -720,7 +723,7 @@ function monter(app, ctx) {
                 return res.status(400).json({ message: "Nom invalide. Caractères non autorisés." });
             }
             if (contientGrossierete(propose)) {
-                return res.status(400).json({ message: "Ce nom de pool contient un terme inapproprié. Choisissez-en un autre." });
+                return res.status(400).json({ message: "Ce nom de pool contient un terme inapproprié. Choisis-en un autre." });
             }
 
             const membres = await ctx.renommerPool({

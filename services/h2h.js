@@ -241,7 +241,7 @@ function creerServiceH2H({ store, db, pointage, diffusion, saisonCourante, logge
         if (!scoring.finalisable({ completude: calcul.ingestion.completude })) {
             throw new ErreurMetier(503,
                 `Semaine ${numero} non finalisée : les feuilles de match sont incomplètes. ` +
-                `Elles arrivent par lots ; réessayez plus tard.`,
+                `Elles arrivent par lots ; réessaie plus tard.`,
                 {
                     code: 'donnees_incompletes',
                     completude: calcul.ingestion.completude,

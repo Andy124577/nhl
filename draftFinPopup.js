@@ -414,7 +414,7 @@
     if (!picks.length) {
       grid.innerHTML = vue && vue !== me
         ? '<div class="fz-end-empty">Cette équipe n\'a encore aucun choix.</div>'
-        : '<div class="fz-end-empty">Vous suiviez ce repêchage sans y participer :' +
+        : '<div class="fz-end-empty">Tu suivais ce repêchage sans y participer :' +
           ' il n\'y a pas d\'alignement à afficher.</div>';
     } else {
       grid.innerHTML = picks.map(cardHTML).join("");
@@ -436,7 +436,7 @@
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
-        notify("Vos choix ont été copiés dans le presse-papiers.", "success");
+        notify("Tes choix ont été copiés dans le presse-papiers.", "success");
       }).catch(function () {
         notify("Impossible de copier automatiquement.", "error");
       });

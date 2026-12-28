@@ -1,0 +1,34 @@
+/* ============================================================
+   INVITE TES AMIS — la feuille d'invitation (invitation.js), posée dans
+   une fenêtre fzDialog. Jetons de couleurs.css.
+   ============================================================ */
+.is-invitation .fzd-head .fzd-icon { display: none; }
+.is-invitation .fzd-actions { padding-top: 18px; }
+
+.fzi-places { margin: 14px 0 16px; }
+.is-invitation .fzi-places p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 8px; color: var(--s-mute); font-size: var(--fs-small, 13px); }
+.fzi-places strong { font: 700 24px/1 'Saira Condensed', 'Saira', sans-serif; color: var(--s-ink); font-variant-numeric: tabular-nums; }
+.fzi-places strong span { color: var(--s-mute); font-weight: 600; }
+.fzi-barre { display: flex; gap: 3px; }
+.fzi-barre i { flex: 1; height: 5px; border-radius: 3px; background: var(--s-line); }
+.fzi-barre i.is-on { background: var(--s-green); }
+
+.fzi-partager {
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    width: 100%; min-height: 50px; padding: 0 18px;
+    border: 0; border-radius: 12px; background: var(--s-red-fill); color: var(--s-on-red);
+    font: 700 16px/1 'Saira', sans-serif; cursor: pointer;
+}
+.fzi-partager:hover { filter: brightness(.93); }
+.fzi-partager:focus-visible { outline: 2px solid var(--s-red-ink); outline-offset: 2px; }
+/* Un seul bouton rouge : quand « Envoyer le lien » est là, fermer est neutre. */
+.is-invitation:has(.fzi-partager) .fzd-btn--primary,
+.is-invitation:has(.fzi-partager) .fzd-btn--primary:hover:not(:disabled) { background: var(--s-fill); color: var(--s-on-fill); }
+
+.is-invitation .fzd-copy { margin-top: 10px; }
+.is-invitation .fzd-body .fzi-note { margin: 12px 0 0; color: var(--s-mute); font-size: var(--fs-small, 13px); text-align: left; }
+
+.fzi-code { display: flex; align-items: center; gap: 16px; margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--s-line); text-align: left; }
+.fzi-code[hidden] { display: none; }
+.fzi-code svg { display: block; width: 112px; height: 112px; border-radius: 10px; }
+.fzi-code figcaption { color: var(--s-mute); font-size: var(--fs-small, 13px); line-height: 1.45; }

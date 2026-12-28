@@ -11,11 +11,25 @@
         ? 'http://localhost:3000'
         : window.location.origin;
 
+    /**
+     * Où aller une fois connecté : au pool d'où l'on vient par un lien
+     * d'invitation (posé par equipes.js), sinon à l'accueil. Lu une seule
+     * fois, et toujours une page du site : seul le nom du pool est gardé.
+     */
+    function pageApresConnexion() {
+        let nom = null;
+        try {
+            nom = sessionStorage.getItem('fzInvitation');
+            sessionStorage.removeItem('fzInvitation');
+        } catch { /* stockage refusé */ }
+        return nom ? `rejoindre-pool.html?q=${encodeURIComponent(nom)}` : 'index.html';
+    }
+
     /** Motifs de retour posés par le serveur dans `?google=`. */
     const MESSAGES = {
         annule: "Connexion Google annulée.",
-        expire: "La connexion Google a expiré. Réessayez.",
-        erreur: "La connexion avec Google a échoué. Réessayez.",
+        expire: "La connexion Google a expiré. Réessaie.",
+        erreur: "La connexion avec Google a échoué. Réessaie.",
         indisponible: "La connexion Google n'est pas disponible pour le moment."
     };
 
@@ -73,5 +87,5 @@
         else localStorage.removeItem('isAdmin');
     }
 
-    window.fzGoogle = { BASE, MESSAGES, codeRetour, preparerBouton, memoriser };
+    window.fzGoogle = { BASE, MESSAGES, codeRetour, preparerBouton, memoriser, pageApresConnexion };
 })();

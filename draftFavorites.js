@@ -190,7 +190,7 @@ function fzBuildSelectButton(nom, code) {
    4. COLONNE ACTION DU TABLEAU
    ------------------------------------------------------------
    draftActif.js met un bouton de sélection dans la cellule quand c'est
-   votre tour, et la laisse vide sinon. On ne touche jamais à ce bouton :
+   ton tour, et la laisse vide sinon. On ne touche jamais à ce bouton :
    on ajoute l'étoile à côté, quel que soit le tour.
 
    Elle y était réservée aux tours des autres, ce qui était l'inverse de

@@ -24,7 +24,7 @@ describe('classement — fiche d’équipe en direct', () => {
             ['statsDeRangee', 'statsRangeeHTML'], { seasonStat, goaliePoolPoints, clubPoolPoints, seasonStarted: true });
 
         const patineur = statsDeRangee({ type: 'player', stats: { gamesPlayed: 4, goals: 3, assists: 2, points: 5 } });
-        assert.deepEqual({ ...patineur }, { gp: 4, stat1: 3, stat1Label: 'B', stat2: 2, stat2Label: 'P', points: 5 });
+        assert.deepEqual({ ...patineur }, { gp: 4, stat1: 3, stat1Label: 'B', stat2: 2, stat2Label: 'A', points: 5 });
 
         const gardien = statsDeRangee({ type: 'goalie', stats: { gamesPlayed: 3, wins: 2, shutouts: 1, otLosses: 1 } });
         assert.equal(gardien.points, goaliePoolPoints({ wins: 2, shutouts: 1, otLosses: 1 }));
@@ -36,7 +36,7 @@ describe('classement — fiche d’équipe en direct', () => {
 
         const html = statsRangeeHTML({ ...patineur, stat2: 0 });
         assert.match(html, /<span class="rr-v">3<\/span><span class="rr-l">B<\/span>/);
-        assert.match(html, /rr-stat is-zero"><span class="rr-v">0<\/span><span class="rr-l">P/, 'un zéro s’efface');
+        assert.match(html, /rr-stat is-zero"><span class="rr-v">0<\/span><span class="rr-l">A/, 'un zéro s’efface');
     });
 
     test('le rang de l’équipe dans l’en-tête', () => {

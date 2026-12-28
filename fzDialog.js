@@ -128,6 +128,7 @@
      *   wide, dismissible (Échap, clic à côté, croix — vrai par défaut),
      *   password / confirmation (champ à remplir), fields (plusieurs champs :
      *   [{ name, type ('text' | 'password' | 'email'), label, autocomplete, value }]), copyValue (lien à copier),
+     *   afterHTML (HTML de confiance, sous le lien),
      *   onSubmit(valeur) -> message d'erreur ou rien : la fenêtre reste
      *   ouverte tant qu'il y a une erreur.
      *
@@ -164,10 +165,10 @@
                 </div>` : '',
             opts.password ? `
                 <input type="password" class="fzd-input" autocomplete="current-password"
-                       placeholder="Votre mot de passe" aria-label="Mot de passe">` : '',
+                       placeholder="Ton mot de passe" aria-label="Mot de passe">` : '',
             opts.confirmation ? `
                 <input type="text" class="fzd-input" autocomplete="off" autocapitalize="off"
-                       spellcheck="false" placeholder="Votre nom d’utilisateur" aria-label="Nom d’utilisateur">` : '',
+                       spellcheck="false" placeholder="Ton nom d’utilisateur" aria-label="Nom d’utilisateur">` : '',
             champs.map(c => `
                 <input type="${c.type === 'password' || c.type === 'email' ? c.type : 'text'}" class="fzd-input"
                        name="${echapper(c.name)}" autocomplete="${echapper(c.autocomplete || 'off')}"
@@ -180,6 +181,7 @@
                            aria-label="${echapper(opts.copyLabel || 'Lien')}">
                     <button type="button" class="fzd-copy-btn" data-fzd="copy">${ICONES.copy}<span>Copier</span></button>
                 </div>` : '',
+            opts.afterHTML || '',
             champ ? '<div class="fzd-error" aria-live="polite"></div>' : ''
         ].join('');
 
@@ -239,7 +241,7 @@
                 if (champs.length) {
                     const vide = Array.from(overlay.querySelectorAll('.fzd-input[name]')).find(el => !el.value);
                     if (vide) {
-                        erreur.textContent = 'Veuillez remplir tous les champs.';
+                        erreur.textContent = 'Remplis tous les champs.';
                         vide.focus();
                         return;
                     }
@@ -249,8 +251,8 @@
                     : (champ ? (saisie.value || '') : true);
                 if (champ && !champs.length && !valeur) {
                     erreur.textContent = opts.password
-                        ? 'Veuillez saisir votre mot de passe.'
-                        : 'Veuillez saisir votre nom d’utilisateur.';
+                        ? 'Saisis ton mot de passe.'
+                        : 'Saisis ton nom d’utilisateur.';
                     saisie.focus();
                     return;
                 }

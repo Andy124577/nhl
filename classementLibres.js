@@ -612,9 +612,7 @@ function reactiverDepuisIR(nom) {
 }
 
 async function libererDepuisIR(nom) {
-    const ok = typeof fzConfirm === 'function'
-        ? await fzConfirm({ title: `Libérer ${nom} ?`, message: 'Il quitte ta liste IR et devient agent libre : une autre équipe pourra le prendre.', confirmLabel: 'Libérer', danger: true })
-        : window.confirm(`Libérer ${nom} ?`);
+    const ok = await fzConfirm({ title: `Libérer ${nom} ?`, message: 'Il quitte ta liste IR et devient agent libre : une autre équipe pourra le prendre.', confirmLabel: 'Libérer', danger: true });
     if (!ok) return;
     const resultat = await envoyerMouvement('/h2h/ir/liberer', { joueur: nom });
     benchMessageEnAttente = resultat.message;

@@ -74,7 +74,7 @@ function monter(app, ctx) {
             const maintenant = horloge();
             const dernier = derniersEssais.get(req.auth.username) || 0;
             if (maintenant - dernier < INTERVALLE_ESSAI_MS) {
-                return res.status(429).json({ message: "Un essai vient de partir. Patientez quelques secondes." });
+                return res.status(429).json({ message: "Un essai vient de partir. Patiente quelques secondes." });
             }
             derniersEssais.set(req.auth.username, maintenant);
 
@@ -83,7 +83,7 @@ function monter(app, ctx) {
                 return res.status(404).json({ message: "Aucun appareil n’est abonné aux alertes pour ce compte.", ...bilan });
             }
             if (bilan.envoyes === 0) {
-                return res.status(502).json({ message: "L’essai n’a pas pu être livré. Réactivez les alertes sur cet appareil.", ...bilan });
+                return res.status(502).json({ message: "L’essai n’a pas pu être livré. Réactive les alertes sur cet appareil.", ...bilan });
             }
             res.json({ message: "Essai envoyé.", ...bilan });
         } catch (erreur) {

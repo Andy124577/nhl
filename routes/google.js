@@ -27,8 +27,8 @@ const { ECHEC_CONNEXION } = require('./identity.js');
 const { refuserTropDeTentatives } = require('../lib/limiteTentatives.js');
 const { normaliserCourriel, erreurCourriel } = require('../lib/courriel.js');
 
-const ATTENTE_EXPIREE = "Votre connexion Google a expiré. Recommencez.";
-const NOM_GROSSIER = "Ce nom d'utilisateur contient un terme inapproprié. Choisissez-en un autre.";
+const ATTENTE_EXPIREE = "Ta connexion Google a expiré. Recommence.";
+const NOM_GROSSIER = "Ce nom d'utilisateur contient un terme inapproprié. Choisis-en un autre.";
 const NOM_PRIS = "Ce nom d'utilisateur est déjà pris.";
 
 function monter(app, ctx) {

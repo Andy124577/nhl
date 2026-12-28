@@ -146,16 +146,16 @@
             <img src="${echapper(image)}" class="pi-img" alt="" onerror="this.src='Icons/grayGroup.png'">
             <p class="pi-label">Invitation</p>
             <h2 class="pi-title" id="piTitre">
-                <strong>${echapper(inv.invitedBy || 'On')}</strong> vous invite à rejoindre
+                <strong>${echapper(inv.invitedBy || 'On')}</strong> t’invite à rejoindre
                 <strong>${echapper(inv.poolName)}</strong>
             </h2>
             <p class="pi-facts" id="piFaits">${echapper(faits)}</p>
             ${inv.complet ? `
-                <p class="pi-note">Ce pool est complet pour l’instant. Vous pourrez entrer si une place se libère.</p>` : `
-                <label class="pi-field-label" for="piEquipe">Nom de votre équipe</label>
+                <p class="pi-note">Ce pool est complet pour l’instant. Tu pourras entrer si une place se libère.</p>` : `
+                <label class="pi-field-label" for="piEquipe">Nom de ton équipe</label>
                 <input type="text" id="piEquipe" class="ps-input pi-input" maxlength="20" autocomplete="off"
                        value="${echapper(inv.nomSuggere || utilisateur())}">
-                <p class="pi-note">Vous pourrez le changer plus tard. Pas besoin du mot de passe du pool.</p>`}
+                <p class="pi-note">Tu pourras le changer plus tard. Pas besoin du mot de passe du pool.</p>`}
             <p class="pi-msg${estErreur ? ' is-error' : ''}" id="piMsg" role="alert" ${message ? '' : 'hidden'}>${echapper(message || '')}</p>
             <div class="pi-actions">
                 <button type="button" class="ps-primary" id="piAccepter" ${inv.complet ? 'disabled' : ''}>Rejoindre le pool</button>
@@ -236,7 +236,7 @@
         if (nom.length === 0 || nom.length > 20) { message('Le nom doit contenir entre 1 et 20 caractères.', true); return; }
         if (!/^[\p{L}\p{N}\s'\-_]+$/u.test(nom)) { message('Lettres, chiffres, espaces, tirets et apostrophes seulement.', true); return; }
         if (typeof contientGrossierete === 'function' && contientGrossierete(nom)) {
-            message('Ce nom d’équipe contient un terme inapproprié. Choisissez-en un autre.', true);
+            message('Ce nom d’équipe contient un terme inapproprié. Choisis-en un autre.', true);
             return;
         }
 

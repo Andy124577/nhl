@@ -851,11 +851,11 @@ describe('navbar — l’onglet qu’une page allume', () => {
         }
     });
 
-    test('les scores n’ont plus d’onglet dans la barre du bas', () => {
+    test('les onglets de la barre du bas, Classement au milieu', () => {
         const source = require('fs').readFileSync(require('path').join(__dirname, '../../navbar.js'), 'utf8');
         const barre = source.slice(source.indexOf('function buildBottomNav'), source.indexOf('BARRE DU BAS : LE TOUCHER'));
         const onglets = [...barre.matchAll(/\$\{onglet\('([a-z]+)'/g)].map(m => m[1]);
-        assert.deepEqual(onglets, ['accueil', 'repechage', 'recents', 'classement', 'stats']);
+        assert.deepEqual(onglets, ['accueil', 'repechage', 'recents', 'classement', 'calendrier', 'stats']);
         // Récents et Classement suivent la fin du repêchage ; Repêchage, l’inverse.
         const { NAV_ONGLETS_CONDITIONNELS } = chargerFonctions('navbar.js', ['NAV_ONGLETS_CONDITIONNELS']);
         assert.ok(NAV_ONGLETS_CONDITIONNELS.repechage.includes('bottomDraftLink'));

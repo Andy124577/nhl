@@ -50,7 +50,7 @@ function monter(app, ctx) {
         if (erreur.code === '55P03' || erreur.code === '40P01' || erreur.code === '40001') {
             logger.error(`Verrou indisponible (${contexte}) :`, erreur.message);
             return res.status(503).json({
-                message: "La file est momentanément occupée. Réessayez dans un instant.",
+                message: "La file est momentanément occupée. Réessaie dans un instant.",
                 code: 'verrou_indisponible',
                 retryable: true
             });
@@ -268,7 +268,7 @@ function monter(app, ctx) {
                     formatVersion: instantDraft.VERSION_FORMAT
                 });
                 const cree = await tx.creerPool(nom, data);
-                if (!cree) throw new ErreurMetier(409, "La file est occupée. Réessayez.", { retryable: true });
+                if (!cree) throw new ErreurMetier(409, "La file est occupée. Réessaie.", { retryable: true });
 
                 return {
                     poolName: nom,
@@ -286,14 +286,14 @@ function monter(app, ctx) {
             const restantes = salon ? salon.placesRestantes : 0;
 
             const message = valeur.started
-                ? "Votre repêchage est déjà en cours. On vous y ramène."
+                ? "Ton repêchage est déjà en cours. On t’y ramène."
                 : valeur.created
                     ? `Nouveau pool rapide ouvert. En attente de ${restantes} joueur${restantes > 1 ? 's' : ''}.`
                     : valeur.joined
                         ? (restantes > 0
-                            ? `Vous avez rejoint ${valeur.poolName}. Il manque ${restantes} joueur${restantes > 1 ? 's' : ''}.`
-                            : `Vous avez rejoint ${valeur.poolName}. Le salon est complet.`)
-                        : `Vous êtes déjà dans ${valeur.poolName}.`;
+                            ? `Tu as rejoint ${valeur.poolName}. Il manque ${restantes} joueur${restantes > 1 ? 's' : ''}.`
+                            : `Tu as rejoint ${valeur.poolName}. Le salon est complet.`)
+                        : `Tu es déjà dans ${valeur.poolName}.`;
 
             res.json({ ...valeur, salon, message });
         } catch (erreur) {
@@ -327,7 +327,7 @@ function monter(app, ctx) {
                             "Le repêchage a déjà commencé : impossible de quitter maintenant.",
                             { poolName: enCours, action: 'reprendre' });
                     }
-                    throw new ErreurMetier(400, "Vous n'êtes dans aucun repêchage instantané.");
+                    throw new ErreurMetier(400, "Tu n'es dans aucun repêchage instantané.");
                 }
 
                 const verrouille = await tx.verrouillerPool(nomPool);
@@ -379,8 +379,8 @@ function monter(app, ctx) {
             res.json({
                 ...valeur,
                 message: valeur.deleted
-                    ? "Vous avez quitté la file. Le salon s'est refermé, personne n'y attendait plus."
-                    : `Vous avez quitté ${valeur.poolName}.`
+                    ? "Tu as quitté la file. Le salon s'est refermé, personne n'y attendait plus."
+                    : `Tu as quitté ${valeur.poolName}.`
             });
         } catch (erreur) {
             repondreErreur(res, erreur, '/leave-instant-draft');

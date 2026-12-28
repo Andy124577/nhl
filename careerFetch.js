@@ -52,7 +52,7 @@
             // Cause la plus fréquente en développement : la page est servie
             // depuis un autre port (Live Server) ou par 127.0.0.1, et
             // BASE_URL ne pointe alors pas sur le serveur Node.
-            throw echec(`Impossible de joindre le serveur${base ? ` (${base})` : ''}. Vérifiez qu'il est démarré.`);
+            throw echec(`Impossible de joindre le serveur${base ? ` (${base})` : ''}. Vérifie qu'il est démarré.`);
         }
 
         if (!reponse.ok) {
@@ -63,7 +63,7 @@
                 throw echec(`Joueur introuvable dans les données de la LNH (identifiant ${playerId}).`);
             }
             if (reponse.status >= 500) {
-                throw echec(`Le serveur n'a pas pu obtenir la fiche auprès de la LNH (erreur ${reponse.status}). Réessayez dans un moment.`);
+                throw echec(`Le serveur n'a pas pu obtenir la fiche auprès de la LNH (erreur ${reponse.status}). Réessaie dans un moment.`);
             }
             throw echec(`Le serveur a répondu ${reponse.status} ${reponse.statusText || ''}`.trim() + '.');
         }

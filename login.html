@@ -360,7 +360,7 @@
 
             hideMessages();
 
-            if (!username || !password) { showError("Veuillez remplir tous les champs."); return; }
+            if (!username || !password) { showError("Remplis tous les champs."); return; }
             if (username.length < 3) { showError("Entre ton nom d'utilisateur ou ton courriel."); return; }
             if (password.length < 4) { showError("Le mot de passe doit contenir au moins 4 caractères."); return; }
 
@@ -391,14 +391,14 @@
                     localStorage.setItem("avatarUrl", result.avatarUrl || '');
                     if (result.isAdmin || isAdminLogin) localStorage.setItem("isAdmin", "true");
                     showSuccess("Connexion réussie ! Redirection…");
-                    setTimeout(() => { window.location.href = "index.html"; }, 500);
+                    setTimeout(() => { window.location.href = fzGoogle.pageApresConnexion(); }, 500);
                 } else {
                     showError(result.message || "Identifiants incorrects.");
                 }
             } catch (error) {
-                if (error.name === 'AbortError') showError("La connexion a pris trop de temps. Réessayez.");
-                else if (!navigator.onLine) showError("Pas de connexion internet. Vérifiez votre réseau.");
-                else showError("Impossible de joindre le serveur. Réessayez.");
+                if (error.name === 'AbortError') showError("La connexion a pris trop de temps. Réessaie.");
+                else if (!navigator.onLine) showError("Pas de connexion internet. Vérifie ton réseau.");
+                else showError("Impossible de joindre le serveur. Réessaie.");
             } finally {
                 isSubmitting = false;
                 const btn = document.getElementById("loginBtn");
@@ -434,7 +434,7 @@
                 const session = await response.json();
                 if (session.authenticated) {
                     fzGoogle.memoriser(session);
-                    window.location.replace("index.html");
+                    window.location.replace(fzGoogle.pageApresConnexion());
                     return;
                 }
             } catch { /* message ci-dessous */ }
@@ -454,7 +454,7 @@
                 const session = await response.json();
                 if (!session.authenticated) return;
                 fzGoogle.memoriser(session);
-                window.location.replace("index.html");
+                window.location.replace(fzGoogle.pageApresConnexion());
             } catch { /* le formulaire reste là */ }
         }
 
@@ -470,7 +470,7 @@
             else sessionDejaOuverte();
         });
     </script>
-    <script defer src="authGoogle.js?v=20260925"></script>
+    <script defer src="authGoogle.js?v=20261228a"></script>
 </head>
 <body>
 
@@ -486,7 +486,7 @@
         <div class="auth-card">
             <p class="card-eyebrow">Bienvenue</p>
             <h1 class="card-title">Connexion</h1>
-            <p class="card-subtitle">Connectez-vous pour accéder à votre ligue fantasy.</p>
+            <p class="card-subtitle">Connecte-toi pour accéder à ta ligue fantasy.</p>
 
             <div id="errorMsg" class="msg msg-error" role="alert"></div>
             <div id="successMsg" class="msg msg-success" role="status"></div>
@@ -509,7 +509,7 @@
                     <label class="form-label" for="password">Mot de passe</label>
                     <a class="forgot-link" href="motdepasse.html">Mot de passe oublié ?</a>
                 </div>
-                <input class="form-input" type="password" id="password" placeholder="Votre mot de passe" autocomplete="current-password" required>
+                <input class="form-input" type="password" id="password" placeholder="Ton mot de passe" autocomplete="current-password" required>
             </div>
 
             <button id="loginBtn" class="btn-submit" onclick="login()">Se connecter</button>

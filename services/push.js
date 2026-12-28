@@ -93,7 +93,7 @@ function messageDe(notification) {
 const MESSAGE_ESSAI = {
     charge: {
         titre: 'Les alertes fonctionnent',
-        corps: 'Vous serez averti ici à votre tour de repêcher et quand une offre d’échange arrive.',
+        corps: 'Tu seras averti ici à ton tour de repêcher et quand une offre d’échange arrive.',
         url: 'index.html',
         tag: 'fz-essai',
         urgent: false

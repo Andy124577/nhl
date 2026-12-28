@@ -221,9 +221,9 @@ test("plus rien à prendre : le tour passe, et au dernier tour il est consommé"
 
 test("l'alerte de tour dit la limite, et le choix automatique se raconte", () => {
     const tour = evenements.presenter({ type: evenements.NOTIFICATION.VOTRE_TOUR, subject: { limiteMs: LIMITE } });
-    assert.equal(tour.detail, 'Vous avez 3 minutes, sinon Fantazy choisira pour vous.');
+    assert.equal(tour.detail, 'Tu as 3 minutes, sinon Fantazy choisira pour toi.');
     assert.equal(evenements.presenter({ type: evenements.NOTIFICATION.VOTRE_TOUR, subject: {} }).detail,
-        'Les autres équipes attendent votre choix.');
+        'Les autres équipes attendent ton choix.');
 
     const auto = {
         type: evenements.NOTIFICATION.CHOIX_AUTO,
@@ -231,14 +231,14 @@ test("l'alerte de tour dit la limite, et le choix automatique se raconte", () =>
         subject: { poolName: 'Ligue', player: 'Connor McDavid', pickIndex: 4 }
     };
     const vue = evenements.vueNotification(auto);
-    assert.equal(vue.titre, 'Fantazy a choisi pour vous');
-    assert.equal(vue.detail, 'Le temps était écoulé : Connor McDavid rejoint votre équipe.');
+    assert.equal(vue.titre, 'Fantazy a choisi pour toi');
+    assert.equal(vue.detail, 'Le temps était écoulé : Connor McDavid rejoint ton équipe.');
     assert.equal(vue.urgent, false);
     assert.equal(vue.href, 'draftActif.html?pool=Ligue');
     assert.equal(vue.id, 'autopick:Ligue:4');
-    assert.match(evenements.presenter({ ...auto, subject: {} }).detail, /votre tour est passé/);
+    assert.match(evenements.presenter({ ...auto, subject: {} }).detail, /ton tour est passé/);
     assert.equal(evenements.presenter({ ...auto, subject: { ...auto.subject, parCreateur: true } }).detail,
-        'Votre tour traînait : Connor McDavid rejoint votre équipe.');
+        'Ton tour traînait : Connor McDavid rejoint ton équipe.');
     assert.equal(evenements.clesNotification.choixAuto(7, 4), evenements.clesNotification.choixAuto(7, 4));
     assert.notEqual(evenements.clesNotification.choixAuto(7, 4), evenements.clesNotification.votreTour(7, 4));
 });

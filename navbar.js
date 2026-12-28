@@ -538,7 +538,7 @@ function buildLoggedInNavbar(username, isAdmin, currentPage) {
                                 <span class="dropdown-icon">${NAV_ICON.key}</span>
                                 <span class="dropdown-text">
                                     <span class="dropdown-title">Changer mon mot de passe</span>
-                                    <span class="dropdown-hint">Déconnecte vos autres appareils</span>
+                                    <span class="dropdown-hint">Déconnecte tes autres appareils</span>
                                 </span>
                             </button>
                         </div>
@@ -808,7 +808,7 @@ async function uploadUserAvatar(input) {
         // Close dropdown
         document.getElementById('userDropdownMenu')?.classList.remove('show');
     } catch (e) {
-        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' });
+        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' });
     }
     // Clear the input so the same file can be re-selected
     input.value = '';
@@ -912,7 +912,7 @@ async function loadAdminUsers() {
 // L'écran des photos téléversées ne sert qu'à l'administration : son code
 // (adminPhotos.js) n'est téléchargé qu'au premier clic, pas sur chaque page
 // de chaque membre. Changer adminPhotos.js/.css demande d'avancer ce tampon.
-const ADMIN_PHOTOS_VERSION = '20260929';
+const ADMIN_PHOTOS_VERSION = '20261228a';
 let _adminPhotosChargement = null;
 
 async function ouvrirPhotosAdmin() {
@@ -938,7 +938,7 @@ async function ouvrirPhotosAdmin() {
     }
     _adminPhotosChargement
         .then(() => window.fzAdminPhotos.ouvrir())
-        .catch(() => fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' }));
+        .catch(() => fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' }));
 }
 
 // ==================== BASCULE D'ADMINISTRATION ====================
@@ -993,7 +993,7 @@ async function proposerRetourPourPhotos(pilote) {
     const visite = localStorage.getItem('username') || '';
     const ok = await fzConfirm({
         title: `Revenir à ${pilote} ?`,
-        message: `Vous naviguez en ce moment en tant que ${visite}. Les photos se vérifient depuis votre compte administrateur : on y revient, puis l’écran s’ouvre.`,
+        message: `Tu navigues en ce moment en tant que ${visite}. Les photos se vérifient depuis ton compte administrateur : on y revient, puis l’écran s’ouvre.`,
         confirmLabel: `Revenir à ${pilote}`,
         icon: 'swap'
     });
@@ -1020,7 +1020,7 @@ async function switchToUser(username) {
         }
     } catch (error) {
         console.error('Error switching user:', error);
-        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' });
+        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' });
     }
 }
 
@@ -1335,7 +1335,7 @@ async function changerMotDePasse() {
     const change = await fzModal({
         title: 'Changer mon mot de passe',
         bodyHTML: `<p>Au moins 8 caractères, et pas un mot de passe trop courant.
-            Vos autres appareils seront déconnectés.</p>`,
+            Tes autres appareils seront déconnectés.</p>`,
         confirmLabel: 'Changer',
         icon: 'lock',
         align: 'start',
@@ -1368,7 +1368,7 @@ async function changerMotDePasse() {
     await fzAlert({
         type: 'success',
         title: 'Mot de passe changé',
-        message: 'Vos autres appareils ont été déconnectés.'
+        message: 'Tes autres appareils ont été déconnectés.'
     });
 }
 
@@ -1575,12 +1575,12 @@ async function exportMyData() {
     await fzModal({
         title: 'Télécharger mes données',
         bodyHTML: `
-            <p>Vous obtiendrez un fichier <strong>JSON</strong> contenant votre compte
-            et vos participations aux pools.</p>
-            <p>Votre mot de passe n'est jamais inclus dans l'export.</p>
+            <p>Tu obtiendras un fichier <strong>JSON</strong> contenant ton compte
+            et tes participations aux pools.</p>
+            <p>Ton mot de passe n'est jamais inclus dans l'export.</p>
             <p>${motDePasse
-                ? 'Confirmez votre mot de passe pour continuer :'
-                : "Saisissez votre nom d'utilisateur pour continuer :"}</p>`,
+                ? 'Confirme ton mot de passe pour continuer :'
+                : "Saisis ton nom d'utilisateur pour continuer :"}</p>`,
         confirmLabel: 'Télécharger',
         icon: 'download',
         align: 'start',
@@ -1626,13 +1626,13 @@ async function deleteMyAccount() {
         bodyHTML: `
             <p>Cette action est <strong>irréversible</strong>. Elle entraîne :</p>
             <ul>
-                <li>la suppression de votre compte et de votre photo de profil ;</li>
-                <li>votre retrait de tous vos pools.</li>
+                <li>la suppression de ton compte et de ta photo de profil ;</li>
+                <li>ton retrait de tous tes pools.</li>
             </ul>
-            <p>Vos sélections passées restent visibles dans l'historique des pools,
-            dissociées de votre compte, pour ne pas fausser le classement des autres
+            <p>Tes sélections passées restent visibles dans l'historique des pools,
+            dissociées de ton compte, pour ne pas fausser le classement des autres
             participants.</p>
-            <p>Vous pouvez d'abord utiliser <strong>« Télécharger mes données »</strong>
+            <p>Tu peux d'abord utiliser <strong>« Télécharger mes données »</strong>
             pour en conserver une copie.</p>`,
         confirmLabel: 'Continuer',
         icon: 'trash',
@@ -1646,8 +1646,8 @@ async function deleteMyAccount() {
     const supprime = await fzModal({
         title: 'Confirmer la suppression',
         bodyHTML: motDePasse
-            ? '<p>Saisissez votre mot de passe pour supprimer définitivement votre compte.</p>'
-            : "<p>Saisissez votre nom d'utilisateur pour supprimer définitivement votre compte.</p>",
+            ? '<p>Saisis ton mot de passe pour supprimer définitivement ton compte.</p>'
+            : "<p>Saisis ton nom d'utilisateur pour supprimer définitivement ton compte.</p>",
         confirmLabel: 'Supprimer définitivement',
         icon: 'lock',
         danger: true,
@@ -1674,7 +1674,7 @@ async function deleteMyAccount() {
     await fzAlert({
         type: 'success',
         title: 'Compte supprimé',
-        message: "Votre compte a été supprimé. Merci d'avoir utilisé Fantazy.",
+        message: "Ton compte a été supprimé. Merci d'avoir utilisé Fantazy.",
         confirmLabel: "Retour à l'accueil"
     });
     localStorage.clear();

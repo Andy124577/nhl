@@ -25,10 +25,11 @@ function charger({ stockage, draft, url = 'http://127.0.0.1/index.html' }) {
         addEventListener() {}
     };
     const contexte = {
-        window, localStorage, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, console, URL, URLSearchParams, setTimeout, clearTimeout,
+        window, localStorage, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, console, URL, URLSearchParams, clearTimeout,
+        setTimeout: (f, ms) => { const minuterie = setTimeout(f, ms); minuterie.unref(); return minuterie; },
         setInterval: () => 0,
         document: { readyState: 'complete', hidden: false, addEventListener() {} },
-        fetch: async () => ({ ok: true, status: 200, text: async () => JSON.stringify(draft), json: async () => draft })
+        fetch: async () => ({ ok: true, status: 200, headers: { get: () => '1' }, text: async () => JSON.stringify(draft), json: async () => draft })
     };
     contexte.globalThis = contexte;
     vm.createContext(contexte);

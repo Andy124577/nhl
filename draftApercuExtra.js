@@ -302,7 +302,7 @@ function fzRenderRecentPicksFeed() {
         if (favoris.has(pick.player)) {
             const retire = document.createElement('span');
             retire.className = 'recent-feed-removed';
-            retire.textContent = ' · Retiré de vos favoris';
+            retire.textContent = ' · Retiré de tes favoris';
             meta.appendChild(retire);
         }
         texte.appendChild(meta);
@@ -874,7 +874,7 @@ function fzRenderSelectedPlayerCard() {
     const manquants = fzGroupesManquants();
     const groupe = typeof fzGroupKeyFor === 'function' ? fzGroupKeyFor(code, kind) : '';
     const phrases = [];
-    if (manquants[groupe]) phrases.push(`Comble votre poste ${fzDe(libellePos.toLowerCase())}.`);
+    if (manquants[groupe]) phrases.push(`Comble ton poste ${fzDe(libellePos.toLowerCase())}.`);
     const fait = typeof fzStatBlurb === 'function' ? fzStatBlurb(rec, kind) : '';
     if (fait) phrases.push(fait.charAt(0).toUpperCase() + fait.slice(1) + ' cette saison.');
     blurb.textContent = phrases.join(' ');
@@ -920,7 +920,7 @@ function fzRenderSelectedPlayerCard() {
     if (auMoinsUn) {
         const titreManque = document.createElement('div');
         titreManque.className = 'selected-player-needs-title';
-        titreManque.textContent = 'Il vous manque';
+        titreManque.textContent = 'Il te manque';
         corps.appendChild(titreManque);
         corps.appendChild(manqueListe);
     }

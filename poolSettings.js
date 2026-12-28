@@ -751,10 +751,10 @@
             <header class="mp-sh">${mpIcone('ajout', 22)}<h2>Inviter</h2></header>
             <div class="mp-card mp-invite">
                 <span class="mp-invite-txt">
-                    <small>Lien d’invitation</small>
-                    <strong>${echapper(nom)}</strong>
+                    <small>${etat.inscrits} / ${etat.max} participants</small>
+                    <strong>Invite tes amis</strong>
                 </span>
-                <button type="button" class="mp-copy" id="mpCopierLien">${mpIcone('copier', 18)}<span>Copier</span></button>
+                <button type="button" class="mp-copy" id="mpInviter">${mpIcone('ajout', 18)}<span>Envoyer le lien</span></button>
             </div>
             <button type="button" class="mp-more" data-aller="inviter">${enAttente}${mpIcone('droite', 18)}</button>`;
     }
@@ -896,7 +896,7 @@
         if (localStorage.getItem('isLoggedIn') !== 'true') {
             cible.innerHTML = `
                 <section class="pp-empty">
-                    <h1 class="pp-title">Connectez-vous</h1>
+                    <h1 class="pp-title">Connecte-toi</h1>
                     <p>La page du pool montre ses équipes, ses règles et son repêchage aux membres.</p>
                     <div class="pp-empty-actions">
                         <a class="ps-primary" href="login.html">Se connecter</a>
@@ -920,7 +920,7 @@
         cible.innerHTML = `
             <section class="pp-hub">
                 <h1 class="pp-title">Pools</h1>
-                ${donnees ? '' : '<p class="pp-sub">Vous n’êtes dans aucun pool pour l’instant.</p>'}
+                ${donnees ? '' : '<p class="pp-sub">Tu n’es dans aucun pool pour l’instant.</p>'}
                 <div class="pp-hub-actions">
                     ${bouton('creer-pool.html',
                         `<span class="pp-hub-icon" aria-hidden="true">${icone('plus', 24)}</span>`,
@@ -1079,8 +1079,7 @@
             });
         });
 
-        const copier = document.getElementById('mpCopierLien');
-        if (copier) copier.addEventListener('click', () => copierLien(copier));
+        document.getElementById('mpInviter')?.addEventListener('click', ouvrirInvitation);
 
         corps.querySelectorAll('[data-mdp]').forEach(bouton => {
             bouton.addEventListener('click', () => actionMotDePasse(bouton.dataset.mdp, bouton));
@@ -1126,28 +1125,12 @@
         if (fichier) fichier.addEventListener('change', () => televerserImage(fichier));
     }
 
-    /**
-     * Le lien de la page Rejoindre, filtrée sur ce pool, dans le
-     * presse-papiers ; refusé (page non sécurisée, permission), il
-     * s'affiche avec son propre bouton Copier.
-     */
-    async function copierLien(bouton) {
-        const lien = new URL(`rejoindre-pool.html?q=${encodeURIComponent(poolOuvert)}`, window.location.href).href;
-        try {
-            await navigator.clipboard.writeText(lien);
-        } catch (erreur) {
-            if (typeof fzCopy === 'function') {
-                fzCopy({ title: 'Lien d’invitation', message: 'Envoie ce lien : il mène directement à ton pool.', value: lien });
-            }
-            return;
-        }
-        bouton.classList.add('is-done');
-        bouton.innerHTML = `${mpIcone('coche', 18)}<span>Copié</span>`;
-        clearTimeout(bouton._retour);
-        bouton._retour = setTimeout(() => {
-            bouton.classList.remove('is-done');
-            bouton.innerHTML = `${mpIcone('copier', 18)}<span>Copier</span>`;
-        }, 1500);
+    /** Le lien, le partage et le code QR (invitation.js). */
+    function ouvrirInvitation() {
+        const donnees = donneesDuPool(poolOuvert);
+        if (!donnees) return;
+        const etat = FZPool.draftState(donnees);
+        FZInvite.ouvrir({ nom: poolOuvert, inscrits: etat.inscrits, max: etat.max, motDePasse: !!donnees.hasPassword });
     }
 
     function message(id, texte, estErreur) {
@@ -1210,7 +1193,7 @@
                 await navigator.clipboard.writeText(etat.password || '');
                 etat.message = 'Mot de passe copié.';
             } catch {
-                etat.message = 'Copie impossible : sélectionnez le mot de passe pour le copier.';
+                etat.message = 'Copie impossible : sélectionne le mot de passe pour le copier.';
                 etat.erreur = true;
             }
             rendre();
@@ -1445,7 +1428,7 @@
             return;
         }
         if (typeof contientGrossierete === 'function' && contientGrossierete(propre)) {
-            fzAlert({ type: 'warning', title: 'Nom refusé', message: "Ce nom d'équipe contient un terme inapproprié. Choisissez-en un autre." });
+            fzAlert({ type: 'warning', title: 'Nom refusé', message: "Ce nom d'équipe contient un terme inapproprié. Choisis-en un autre." });
             return;
         }
 
@@ -1471,7 +1454,7 @@
             rendre();
         } catch (erreur) {
             console.error('Erreur /rename-team :', erreur);
-            fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' });
+            fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' });
         }
     }
 

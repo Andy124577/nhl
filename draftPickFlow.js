@@ -109,7 +109,7 @@ function remplirPickConfirm(nom, code) {
     const index = Number.isInteger(donnees.currentPickIndex) ? donnees.currentPickIndex : 0;
     const ronde = typeof fzRondeDe === 'function' ? fzRondeDe(index, donnees) : 0;
     const repere = ronde ? `ronde ${ronde}, choix ${index + 1}` : `choix ${index + 1}`;
-    note.textContent = `Ce choix est définitif et occupera votre ${repere}.`;
+    note.textContent = `Ce choix est définitif et occupera ton ${repere}.`;
   }
 }
 

@@ -137,7 +137,7 @@ function monter(app, ctx) {
             if (!enveloppe) return res.status(404).json({ message: 'Pool introuvable.' });
             const poolData = enveloppe.data;
             const monEquipe = authz.equipeDe(poolData, req.auth.username);
-            if (!monEquipe) return res.status(404).json({ message: 'Aucune équipe à votre nom dans ce pool.' });
+            if (!monEquipe) return res.status(404).json({ message: 'Aucune équipe à ton nom dans ce pool.' });
 
             const fenetre = fenetreSaison ? await fenetreSaison() : null;
             if (saisonCommencee && !saisonCommencee(fenetre)) {

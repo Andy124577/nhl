@@ -113,7 +113,7 @@
         if (contientGrossierete(texte)) {
             return {
                 ok: false,
-                message: `${quoi || 'Ce nom'} contient un terme inapproprié. Choisissez-en un autre.`
+                message: `${quoi || 'Ce nom'} contient un terme inapproprié. Choisis-en un autre.`
             };
         }
         return { ok: true };

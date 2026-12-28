@@ -856,7 +856,7 @@ function creerPoolStore({ db, usePostgres, draftFile, logger = console, confianc
 
             if (revisionAttendue != null && Number(revisionAttendue) !== verrouille.revision) {
                 throw new ErreurConflit(
-                    "Ce pool a changé depuis votre dernier chargement. Rafraîchissez avant de réessayer.",
+                    "Ce pool a changé depuis ton dernier chargement. Rafraîchis avant de réessayer.",
                     { revision: verrouille.revision, revisionAttendue: Number(revisionAttendue) }
                 );
             }

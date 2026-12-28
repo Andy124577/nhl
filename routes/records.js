@@ -45,7 +45,7 @@ function monter(app, ctx) {
         const enveloppe = await store.lire(nomPool);
         if (!enveloppe) { res.status(404).json({ message: "Pool introuvable." }); return null; }
         if (!req.auth.isAdmin && !authz.estMembre(enveloppe.data, req.auth.username)) {
-            res.status(403).json({ message: "Vous n'êtes pas membre de ce pool." });
+            res.status(403).json({ message: "Tu n'es pas membre de ce pool." });
             return null;
         }
         return enveloppe;
@@ -115,7 +115,7 @@ function monter(app, ctx) {
             const enveloppe = await poolMembre(req, res, nomPool);
             if (!enveloppe) return;
             const nomEquipe = authz.equipeDe(enveloppe.data, req.auth.username);
-            if (!nomEquipe) return res.status(404).json({ message: "Aucune équipe à votre nom dans ce pool." });
+            if (!nomEquipe) return res.status(404).json({ message: "Aucune équipe à ton nom dans ce pool." });
 
             const fenetre = fenetreSaison ? await fenetreSaison() : null;
             if (saisonCommencee && !saisonCommencee(fenetre)) {

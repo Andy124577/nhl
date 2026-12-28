@@ -189,7 +189,7 @@ test('les alertes de date mènent à la salle d’attente et disent quand', () =
     };
     const vueManque = evenements.vueNotification(manque);
     assert.match(vueManque.titre, /n'a pas démarré/);
-    assert.match(vueManque.detail, /^Il faut au moins 2 équipes\. Lancez-le/);
+    assert.match(vueManque.detail, /^Il faut au moins 2 équipes\. Lance-le/);
     assert.equal(vueManque.href, 'repechage.html?pool=Ligue');
     assert.equal(vueManque.id, 'draftmissed:Ligue:2026-10-04T00:00:00.000Z');
     assert.match(evenements.presenter({ ...manque, subject: {} }).detail, /^Il manquait des équipes\./);

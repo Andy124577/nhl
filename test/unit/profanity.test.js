@@ -117,6 +117,6 @@ describe('verifierNom', () => {
     });
 
     test('le message invite à en choisir un autre', () => {
-        assert.match(verifierNom('merde').message, /Choisissez-en un autre\.$/);
+        assert.match(verifierNom('merde').message, /Choisis-en un autre\.$/);
     });
 });

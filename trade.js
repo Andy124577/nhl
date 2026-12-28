@@ -232,7 +232,7 @@ async function loadForSaleListings() {
  * l'effectif du partenaire.
  */
 const MARCHE_RAISONS = {
-    propre_equipe: 'Votre annonce',
+    propre_equipe: 'Ton annonce',
     aucun_joueur_compatible: 'Aucun joueur de la même catégorie à offrir'
 };
 
@@ -357,7 +357,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     currentUsername = localStorage.getItem('username');
 
     if (!currentUsername) {
-        showNotification('⛔ Vous devez être connecté pour accéder à cette page !', 'error');
+        showNotification('⛔ Tu dois être connecté pour accéder à cette page !', 'error');
         setTimeout(() => {
             window.location.href = 'login.html';
         }, 2000);
@@ -456,7 +456,7 @@ function applyActivePool() {
     };
 
     if (!pool) {
-        showEmpty('Aucun pool actif. Créez un pool ou rejoignez-en un pour échanger.');
+        showEmpty('Aucun pool actif. Crée un pool ou rejoins-en un pour échanger.');
         return;
     }
 
@@ -479,7 +479,7 @@ function applyActivePool() {
     // refuses the next one, so don't let anyone build it.
     const lastTrade = (selectedPoolData.echangesConclus || {})[myTeamName];
     if (lastTrade && tradeMonthOf(lastTrade) === tradeMonthOf(Date.now())) {
-        showEmpty(`Votre échange du mois est fait. Prochain échange possible le ${nextTradeMonthLabel()}.`);
+        showEmpty(`Ton échange du mois est fait. Prochain échange possible le ${nextTradeMonthLabel()}.`);
         return;
     }
 
@@ -771,7 +771,7 @@ function handleMyPick(name, category, playerData) {
         draftGive = null;
     } else {
         if (draftGet && draftGet.category !== category) {
-            showNotification(`⚠️ Position invalide ! Vous devez échanger ${getCategoryLabel(draftGet.category)} ↔ ${getCategoryLabel(draftGet.category)}`, 'error');
+            showNotification(`⚠️ Position invalide ! Tu dois échanger ${getCategoryLabel(draftGet.category)} ↔ ${getCategoryLabel(draftGet.category)}`, 'error');
             return;
         }
         draftGive = { name, category, data: playerData, type: getCategoryType(category) };
@@ -794,7 +794,7 @@ function handlePartnerPick(name, category, playerData) {
         draftGet = null;
     } else {
         if (draftGive && draftGive.category !== category) {
-            showNotification(`⚠️ Position invalide ! Vous devez échanger ${getCategoryLabel(draftGive.category)} ↔ ${getCategoryLabel(draftGive.category)}`, 'error');
+            showNotification(`⚠️ Position invalide ! Tu dois échanger ${getCategoryLabel(draftGive.category)} ↔ ${getCategoryLabel(draftGive.category)}`, 'error');
             return;
         }
         draftGet = { name, category, data: playerData, type: getCategoryType(category) };
@@ -995,7 +995,7 @@ function showTradeConfirm(detailHtml) {
 // ============================================================
 async function proposeTrade() {
     if (pairs.length === 0) {
-        showNotification('Veuillez compléter au moins une paire 1 pour 1', 'error');
+        showNotification('Complète au moins une paire 1 pour 1', 'error');
         return;
     }
 
@@ -1223,7 +1223,7 @@ function startCounterOffer(tradeId) {
     switchTradeTab('propose');
     if (!trade || !selectedPoolData || !selectedPoolData.teams[trade.fromTeam]) {
         resetTrade();
-        showNotification("Cette proposition n'est plus disponible. Rechargez la page.", 'error');
+        showNotification("Cette proposition n'est plus disponible. Recharge la page.", 'error');
         return;
     }
 
@@ -1447,7 +1447,7 @@ async function declineTradeProposal(tradeId) {
         danger: true,
         icon: 'swap',
         title: 'Refuser cet échange ?',
-        message: 'L’autre équipe sera avisée de votre refus.',
+        message: 'L’autre équipe sera avisée de ton refus.',
         confirmLabel: 'Refuser',
         cancelLabel: 'Revenir'
     });

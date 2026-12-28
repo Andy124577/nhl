@@ -252,14 +252,14 @@
                 titre: equipe ? 'Être averti de sa réponse ?' : 'Activer les alertes ?',
                 sous: equipe
                     ? `Une alerte dès que ${echapper(equipe)} répond, même Fantazy fermé.`
-                    : 'Votre tour au repêchage et les offres d’échange, même Fantazy fermé.',
+                    : 'Ton tour au repêchage et les offres d’échange, même Fantazy fermé.',
                 principal: 'Activer'
             };
         }
         return {
             etiquette: 'Installer Fantazy',
             icone: '<img class="fz-installer-icone" src="Icons/app-192.png" alt="" width="44" height="44">',
-            titre: 'Fantazy sur votre écran d’accueil',
+            titre: 'Fantazy sur ton écran d’accueil',
             sous: estIOS
                 ? 'En plein écran, et c’est ce qui permet les alertes sur iPhone.'
                 : 'En plein écran, ouvert d’un toucher comme une application.',
@@ -375,7 +375,7 @@
             el.classList.add('is-fait');
             el.querySelector('.fz-invite-ico').innerHTML = COCHE;
             el.querySelector('.fz-installer-titre').textContent = 'Alertes activées';
-            el.querySelector('.fz-installer-sous').textContent = 'Cet appareil vous préviendra. Le réglage est dans la cloche.';
+            el.querySelector('.fz-installer-sous').textContent = 'Cet appareil te préviendra. Le réglage est dans la cloche.';
             el.querySelector('.fz-installer-outils').remove();
             setTimeout(() => retirer('alertes'), 2200);
             return;
@@ -389,7 +389,7 @@
         if (a.etat() !== 'inactif') { retirer('alertes'); return; }
         // Fenêtre du navigateur fermée sans répondre, ou échec de l'abonnement.
         el.querySelector('.fz-installer-sous').textContent =
-            'Ça n’a pas fonctionné cette fois. Vous pourrez réessayer depuis la cloche.';
+            'Ça n’a pas fonctionné cette fois. Tu pourras réessayer depuis la cloche.';
         boutons.forEach(b => { b.disabled = false; });
         const principal = el.querySelector('[data-fz-invite="activer"]');
         if (principal) principal.remove();
@@ -414,17 +414,17 @@
     const GUIDES = {
         ios: {
             etapes: [
-                `Touchez le bouton <strong>Partager</strong> ${PARTAGER} du navigateur. Dans Safari, il est au bas de l’écran, ou dans le menu <strong>•••</strong> selon votre version.`,
-                'Faites défiler et choisissez <strong>Sur l’écran d’accueil</strong>. Si l’option <strong>Ouvrir en tant qu’app web</strong> paraît, laissez-la activée.',
-                'Touchez <strong>Ajouter</strong>, puis ouvrez Fantazy depuis sa nouvelle icône.'
+                `Touche le bouton <strong>Partager</strong> ${PARTAGER} du navigateur. Dans Safari, il est au bas de l’écran, ou dans le menu <strong>•••</strong> selon ta version.`,
+                'Fais défiler et choisis <strong>Sur l’écran d’accueil</strong>. Si l’option <strong>Ouvrir en tant qu’app web</strong> paraît, laisse-la activée.',
+                'Touche <strong>Ajouter</strong>, puis ouvre Fantazy depuis sa nouvelle icône.'
             ],
-            note: 'Ouverte depuis l’icône, Fantazy a sa propre session, à part de Safari : connectez-vous-y une fois. Vous pourrez ensuite y activer les alertes.'
+            note: 'Ouverte depuis l’icône, Fantazy a sa propre session, à part de Safari : connecte-toi là aussi, une fois. Tu pourras ensuite y activer les alertes.'
         },
         android: {
             etapes: [
-                'Ouvrez le menu du navigateur : <strong>⋮</strong> en haut à droite dans Chrome, <strong>≡</strong> en bas dans Samsung Internet.',
-                'Choisissez <strong>Installer l’application</strong> ou <strong>Ajouter à l’écran d’accueil</strong>.',
-                'Confirmez, puis ouvrez Fantazy depuis sa nouvelle icône.'
+                'Ouvre le menu du navigateur : <strong>⋮</strong> en haut à droite dans Chrome, <strong>≡</strong> en bas dans Samsung Internet.',
+                'Choisis <strong>Installer l’application</strong> ou <strong>Ajouter à l’écran d’accueil</strong>.',
+                'Confirme, puis ouvre Fantazy depuis sa nouvelle icône.'
             ],
             note: null
         }

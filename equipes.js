@@ -109,14 +109,23 @@ $(document).ready(function() {
     if (!isLoggedIn) {
         // La redirection attend la fermeture : sinon la fenêtre disparaîtrait
         // avant d'avoir été lue.
-        fzAlert({
-            type: 'warning',
+        // Un lien d'invitation (?q=NOM) reste en mémoire : login.html et
+        // signup.html y ramènent au lieu de l'accueil.
+        const invite = new URLSearchParams(location.search).get('q');
+        if (invite) {
+            try { sessionStorage.setItem('fzInvitation', invite); } catch { /* stockage refusé */ }
+        }
+        fzModal({
+            type: 'info',
             icon: 'user',
-            title: 'Connexion requise',
-            message: 'Connectez-vous pour créer ou rejoindre un pool.',
-            confirmLabel: 'Se connecter',
+            title: invite ? 'Tu es invité dans un pool' : 'Connexion requise',
+            message: invite
+                ? `Connecte-toi ou crée ton compte gratuit pour rejoindre « ${invite} ».`
+                : 'Connecte-toi pour créer ou rejoindre un pool.',
+            confirmLabel: invite ? 'Créer un compte' : 'Se connecter',
+            cancelLabel: invite ? 'Se connecter' : null,
             dismissible: false
-        }).then(() => { window.location.href = "login.html"; });
+        }).then(cree => { window.location.href = invite && cree ? "signup.html" : "login.html"; });
     } else {
         loadClans(); // 🔄 Charge les clans uniquement si l'utilisateur est connecté
     }
@@ -139,24 +148,17 @@ async function loadClans() {
     }
 }
 
-// 🔄 Update pool mode warning when mode or max players changes
+/**
+ * Le tête-à-tête montre son banc et son rappel. Le nombre de participants,
+ * lui, devient pair tout seul (poolForm.js, majParite) : plus rien à refuser
+ * au moment de créer.
+ */
 function updatePoolModeInfo() {
-    const mode = $('input[name="poolMode"]:checked').val();
-    const maxPlayers = parseInt($("#maxPlayers").val());
-    const warning = $("#h2h-warning");
-    $("#benchGroup").toggle(mode === 'head-to-head');
-
-    if (mode === 'head-to-head' && maxPlayers % 2 !== 0) {
-        warning.show();
-    } else {
-        warning.hide();
-    }
+    const duels = $('input[name="poolMode"]:checked').val() === 'head-to-head';
+    $("#benchGroup").toggle(duels);
+    $("#h2h-warning").toggle(duels);
+    document.dispatchEvent(new CustomEvent('fz-mode-pool', { detail: { duels } }));
 }
-
-// Listen to changes on max players selector
-$(document).ready(function() {
-    $("#maxPlayers").on('change', updatePoolModeInfo);
-});
 
 /**
  * Quand repêcher : « À une date précise » dévoile le champ de date. Le champ
@@ -232,19 +234,19 @@ async function createClan() {
     };
 
     if (!clanName || !maxPlayers) {
-        return refuser('Formulaire incomplet', 'Donnez un nom au pool et choisissez le nombre maximum de participants.',
+        return refuser('Formulaire incomplet', 'Donne un nom au pool et choisis le nombre maximum de participants.',
             clanName ? '#maxPlayers' : '#clanName');
     }
 
     if (!teamName) {
-        return refuser('Nom d’équipe manquant', 'Donnez un nom à votre équipe.', '#teamName');
+        return refuser('Nom d’équipe manquant', 'Donne un nom à ton équipe.', '#teamName');
     }
     if (teamName.length > 20 || !/^[\p{L}\p{N}\s'\-_]+$/u.test(teamName)) {
         return refuser('Nom d’équipe invalide',
             'De 1 à 20 caractères : lettres, chiffres, espaces, tirets ou apostrophes.', '#teamName');
     }
     if (typeof contientGrossierete === 'function' && contientGrossierete(teamName)) {
-        return refuser('Nom d’équipe refusé', 'Ce nom contient un terme inapproprié. Choisissez-en un autre.', '#teamName');
+        return refuser('Nom d’équipe refusé', 'Ce nom contient un terme inapproprié. Choisis-en un autre.', '#teamName');
     }
 
     // Validation des valeurs
@@ -270,7 +272,7 @@ async function createClan() {
     }
 
     if (typeof contientGrossierete === 'function' && contientGrossierete(clanName)) {
-        return refuser('Nom de pool refusé', 'Ce nom contient un terme inapproprié. Choisissez-en un autre.', '#clanName');
+        return refuser('Nom de pool refusé', 'Ce nom contient un terme inapproprié. Choisis-en un autre.', '#clanName');
     }
 
     // Le serveur rejetterait de toute façon, mais autant le dire avant
@@ -284,19 +286,12 @@ async function createClan() {
     if (aDateRepechage) {
         const instant = valeurDate ? new Date(valeurDate).getTime() : NaN;
         if (!Number.isFinite(instant)) {
-            return refuser('Date manquante', 'Choisissez la date et l’heure du repêchage, ou « Quand je le décide ».', '#draftDate');
+            return refuser('Date manquante', 'Choisis la date et l’heure du repêchage, ou « Quand je le décide ».', '#draftDate');
         }
         if (instant < Date.now()) {
-            return refuser('Date passée', 'Choisissez une date et une heure à venir pour le repêchage.', '#draftDate');
+            return refuser('Date passée', 'Choisis une date et une heure à venir pour le repêchage.', '#draftDate');
         }
         draftScheduledAt = new Date(instant).toISOString();
-    }
-
-    // Head-to-Head : le plafond reste pair, pour qu'un pool plein puisse
-    // toujours partir. Le serveur vérifie la parité des équipes au départ.
-    if (poolMode === 'head-to-head' && maxPlayers % 2 !== 0) {
-        return refuser('Nombre pair requis',
-            'En tête-à-tête, les duels se jouent à deux : choisissez un maximum pair, de 2 à 20.', '#maxPlayers');
     }
 
     const poolConfig = {
@@ -349,27 +344,19 @@ async function createClan() {
                 }
             }
 
-            // La suite logique est d'inviter : la page du repêchage, où
-            // l'on arrive en fermant, porte la recherche de participants.
-            const esc = fzDialog.escape;
+            // La suite logique est d'inviter : le lien, le partage et le code
+            // QR tout de suite (invitation.js), puis la salle d'attente.
             const quand = draftScheduledAt && window.FZPool ? FZPool.draftDate(draftScheduledAt) : '';
-            await fzAlert({
-                type: 'success',
-                title: 'Votre pool est créé !',
-                bodyHTML: `<p><strong>${esc(clanName)}</strong> est prêt. Vous y participez avec
-                    l’équipe <strong>${esc(teamName)}</strong>.</p>`,
-                note: {
-                    icon: 'users',
-                    title: 'Prochaine étape',
-                    text: draftAuto
-                        ? (quand
-                            ? `Invitez vos amis : le ${quand}, Fantazy repêchera automatiquement pour toutes les équipes inscrites.`
-                            : 'Invitez vos amis : dès qu’il y aura 2 équipes, lancez le repêchage et Fantazy choisira pour tout le monde.')
-                        : quand
-                        ? `Invitez vos amis : le repêchage commencera le ${quand}. Sur la page suivante, « Ajouter au calendrier » vous donne un lien de rappel à leur envoyer.`
-                        : 'Invitez vos amis : le repêchage pourra commencer dès qu’il y aura 2 équipes.'
-                },
-                confirmLabel: 'Inviter des participants'
+            await FZInvite.ouvrir({
+                nom: clanName,
+                inscrits: 1,
+                max: maxPlayers,
+                motDePasse: !!poolPassword,
+                titre: 'Ton pool est créé !',
+                intro: quand
+                    ? `Invite tes amis : le repêchage ${draftAuto ? 'automatique ' : ''}commence le ${quand}.`
+                    : 'Invite tes amis : le repêchage peut partir dès 2 équipes.',
+                confirmLabel: 'Aller à la salle d’attente'
             });
 
             // Clear form
@@ -406,13 +393,13 @@ async function createClan() {
             fzAlert({
                 type: 'error',
                 title: 'Création impossible',
-                message: error.message || 'Le pool n’a pas pu être créé. Réessayez dans un instant.'
+                message: error.message || 'Le pool n’a pas pu être créé. Réessaie dans un instant.'
             });
         }
 
     } catch (error) {
         console.error("❌ Erreur lors de la création du clan :", error);
-        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' });
+        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' });
     }
 }
 
@@ -538,6 +525,7 @@ function updateUI(draftData) {
     // La liste vient d'être reconstruite : le filtre en cours doit s'y
     // réappliquer, sinon un rafraîchissement socket le ferait oublier.
     filtrerPoolsDisponibles();
+    ouvrirInvitationRecue();
 }
 
 // ============================================================
@@ -546,6 +534,23 @@ function updateUI(draftData) {
 // Tout se passe côté client : /draft renvoie déjà l'ensemble des pools
 // ouverts, il n'y a rien à demander de plus au serveur.
 // ============================================================
+
+/**
+ * Arrivé par un lien d'invitation (?q=NOM exact) : la fenêtre du pool
+ * s'ouvre toute seule, une fois. La liste filtrée reste derrière, pour qui
+ * la referme.
+ */
+let invitationRecueOuverte = false;
+function ouvrirInvitationRecue() {
+    if (invitationRecueOuverte) return;
+    const nom = new URLSearchParams(location.search).get('q');
+    if (!nom) return;
+    const bouton = [...document.querySelectorAll('#available-clans-list [data-rejoindre-pool]')]
+        .find(b => b.dataset.rejoindrePool === nom && !b.disabled);
+    if (!bouton) return;
+    invitationRecueOuverte = true;
+    joinClan(nom);
+}
 
 let filtreAcces = 'tous';
 
@@ -695,7 +700,7 @@ function cmValiderNomEquipe(nom) {
     if (!propre || propre.length > 20) return "Le nom d'équipe doit contenir entre 1 et 20 caractères.";
     if (!/^[\p{L}\p{N}\s'\-_]+$/u.test(propre)) return "Lettres, chiffres, espaces, tirets et apostrophes seulement.";
     if (typeof contientGrossierete === 'function' && contientGrossierete(propre)) {
-        return "Ce nom d'équipe contient un terme inapproprié. Choisissez-en un autre.";
+        return "Ce nom d'équipe contient un terme inapproprié. Choisis-en un autre.";
     }
     return null;
 }
@@ -765,7 +770,7 @@ async function viewClanTeams(clanName) {
                                 <span>${cmEchapper(m)}</span>
                             </li>`).join('')}</ul>
                     </li>`).join('')}</ul>`
-            : `<p class="cm-empty">Personne pour l'instant — soyez le premier.</p>`;
+            : `<p class="cm-empty">Personne pour l'instant — sois le premier.</p>`;
 
         if (draftStarted) {
             html += `<div class="cm-banner">Le repêchage de ce pool est commencé : il n'accepte plus de participants.</div>`;
@@ -782,7 +787,7 @@ async function viewClanTeams(clanName) {
                     ${vue.hasPassword ? `
                         <label for="cmPassword" class="cm-join-label">Mot de passe du pool</label>
                         <input type="password" id="cmPassword" class="cm-join-input" maxlength="72" autocomplete="off"
-                               placeholder="Demandez-le à ${cmEchapper(vue.creator || 'la personne qui a créé le pool')}">` : ''}
+                               placeholder="Demande-le à ${cmEchapper(vue.creator || 'la personne qui a créé le pool')}">` : ''}
                     <p class="cm-join-error" id="cmJoinError" role="alert" hidden></p>
                     <button type="submit" class="cm-join-btn" id="cmJoinBtn">Rejoindre le pool</button>
                 </form>`;
@@ -808,7 +813,7 @@ async function viewClanTeams(clanName) {
         console.error("❌ Erreur lors de l'affichage du pool :", error);
         $("#clan-members-content").html(`
             <p class="cm-vide">Impossible d'afficher ce pool pour l'instant.
-               Réessayez dans un moment.</p>`);
+               Réessaie dans un moment.</p>`);
     }
 }
 
@@ -873,7 +878,7 @@ async function joinTeam(clanName, teamName, avecMotDePasse) {
 
     const motDePasse = avecMotDePasse ? (document.getElementById('cmPassword')?.value || '').trim() : null;
     if (avecMotDePasse && !motDePasse) {
-        dire('Entrez le mot de passe du pool.');
+        dire('Entre le mot de passe du pool.');
         document.getElementById('cmPassword')?.focus();
         return;
     }

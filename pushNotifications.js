@@ -218,7 +218,7 @@
             changer('actif');
             return true;
         } catch {
-            dire('L’abonnement a échoué dans ce navigateur. Réessayez dans un instant, ou essayez un autre navigateur.', 'erreur');
+            dire('L’abonnement a échoué dans ce navigateur. Réessaie dans un instant, ou essaie un autre navigateur.', 'erreur');
             return false;
         } finally {
             occupe = false;
@@ -256,7 +256,7 @@
             dire(ok ? 'Essai envoyé : l’alerte devrait apparaître dans quelques secondes.'
                     : (donnees.message || 'L’essai n’a pas pu partir.'), ok ? 'ok' : 'erreur');
         } catch {
-            dire('L’essai n’a pas pu partir. Vérifiez votre connexion.', 'erreur');
+            dire('L’essai n’a pas pu partir. Vérifie ta connexion.', 'erreur');
         } finally {
             occupe = false;
             rendre();
@@ -322,12 +322,12 @@
     /** Le pied de la cloche : une ligne, pour activer ou couper sur toutes les pages. */
     function reglage() {
         const vue = {
-            inactif: { texte: '<strong>Alertes sur cet appareil</strong> Votre tour au repêchage et vos offres d’échange.',
+            inactif: { texte: '<strong>Alertes sur cet appareil</strong> Ton tour au repêchage et tes offres d’échange.',
                 outils: bouton('activer', 'Activer', true) },
             actif: { texte: '<strong>Alertes activées</strong> sur cet appareil.',
                 outils: bouton('essai', 'Essai') + bouton('desactiver', 'Désactiver') },
             refuse: { texte: '<strong>Alertes bloquées</strong> dans les réglages de ce navigateur.', outils: '' },
-            'ios-installer': { texte: '<strong>Alertes</strong> Ajoutez Fantazy à l’écran d’accueil pour les recevoir.',
+            'ios-installer': { texte: '<strong>Alertes</strong> Ajoute Fantazy à l’écran d’accueil pour les recevoir.',
                 outils: boutonGuide('Comment', true) }
         }[etat];
         if (!vue) return '';
@@ -353,7 +353,7 @@
      */
     function bande() {
         if (etat !== 'inactif' || bandeMasquee()) return '';
-        const sous = message ? message.texte : 'Être averti à votre tour de repêcher.';
+        const sous = message ? message.texte : 'Être averti à ton tour de repêcher.';
         return `
             <div class="fz-alertes-bande-corps">
                 <span class="fz-alertes-ico" aria-hidden="true">${svg('cloche', 16)}</span>

@@ -55,7 +55,7 @@ function monter(app, ctx) {
             return null;
         }
         if (!req.auth.isAdmin && !authz.estMembre(enveloppe.data, req.auth.username)) {
-            res.status(403).json({ message: "Vous n'êtes pas membre de ce pool." });
+            res.status(403).json({ message: "Tu n'es pas membre de ce pool." });
             return null;
         }
         if (enveloppe.data.poolMode !== 'head-to-head' || !enveloppe.data.h2hData) {
@@ -662,7 +662,7 @@ function monter(app, ctx) {
         if (data.poolMode !== 'head-to-head') throw new ErreurMetier(400, "Les agents libres n'existent qu'en tête-à-tête.");
         if (!checkIfDraftComplete(data)) throw new ErreurMetier(409, "Les agents libres s'ouvrent une fois le repêchage terminé.");
         const nomEquipe = authz.equipeDe(data, req.auth.username);
-        if (!nomEquipe) throw new ErreurMetier(403, "Vous n'êtes dans aucune équipe de ce pool.");
+        if (!nomEquipe) throw new ErreurMetier(403, "Tu n'es dans aucune équipe de ce pool.");
         return nomEquipe;
     }
 
@@ -801,7 +801,7 @@ function monter(app, ctx) {
                         throw new ErreurMetier(409, "Le banc se gère une fois le repêchage terminé.");
                     }
                     const nomEquipe = authz.equipeDe(data, req.auth.username);
-                    if (!nomEquipe) throw new ErreurMetier(403, "Vous n'êtes dans aucune équipe de ce pool.");
+                    if (!nomEquipe) throw new ErreurMetier(403, "Tu n'es dans aucune équipe de ce pool.");
 
                     const equipe = data.teams[nomEquipe];
                     const verrouille = contexte.etats

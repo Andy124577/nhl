@@ -234,7 +234,7 @@ function monter(app, ctx) {
             if (refusNom) return res.status(400).json({ message: refusNom });
             if (contientGrossierete(username)) {
                 return res.status(400).json({
-                    message: "Ce nom d'utilisateur contient un terme inapproprié. Choisissez-en un autre."
+                    message: "Ce nom d'utilisateur contient un terme inapproprié. Choisis-en un autre."
                 });
             }
             // Le courriel est obligatoire : sans lui, un mot de passe oublié
@@ -446,7 +446,7 @@ function monter(app, ctx) {
                 });
             }
             if (typeof actuel !== 'string' || !actuel) {
-                return res.status(400).json({ message: "Saisissez votre mot de passe actuel." });
+                return res.status(400).json({ message: "Saisis ton mot de passe actuel." });
             }
 
             // Le nouveau d'abord : une faute de frappe dans le nouveau mot de
@@ -496,7 +496,7 @@ function monter(app, ctx) {
             }
 
             logger.log(`🔑 Mot de passe changé : ${username}`);
-            res.json({ message: "Mot de passe changé. Vos autres appareils ont été déconnectés." });
+            res.json({ message: "Mot de passe changé. Tes autres appareils ont été déconnectés." });
         } catch (erreur) {
             logger.error('Erreur au changement de mot de passe :', erreur);
             res.status(500).json({ message: "Erreur interne du serveur." });
@@ -941,7 +941,7 @@ function monter(app, ctx) {
     async function refuserPiloteDechu(req, res) {
         if (await piloteEncoreAdmin(req)) return false;
         res.status(403).json({
-            message: "La session d'administration qui a ouvert cette bascule n'est plus valable. Reconnectez-vous.",
+            message: "La session d'administration qui a ouvert cette bascule n'est plus valable. Reconnecte-toi.",
             code: 'bascule_perimee'
         });
         return true;

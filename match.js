@@ -293,7 +293,7 @@
 
     function joueurHTML(id, nom) {
         const moi = id && mesJoueurs.has(Number(id));
-        const etoile = moi ? '<span class="mt-mine" title="Dans votre équipe" aria-label="Dans votre équipe">★</span>' : '';
+        const etoile = moi ? '<span class="mt-mine" title="Dans ton équipe" aria-label="Dans ton équipe">★</span>' : '';
         if (!id) return `<span class="mt-player-name">${echapper(nom)}</span>${etoile}`;
         return `<button type="button" class="mt-player" data-player="${echapper(id)}" data-name="${echapper(nom)}">${echapper(nom)}</button>${etoile}`;
     }
@@ -432,7 +432,7 @@
             const n = compteMiens(c);
             return `<button type="button" class="mt-seg-btn" data-cote="${c}" aria-pressed="${c === cote}">
                         ${logo(f[c].abbrev, 'mt-seg-logo')}<span>${echapper(f[c].name || f[c].abbrev)}</span>
-                        ${n ? `<span class="mt-seg-mine" title="${n} de vos joueurs">★ ${n}</span>` : ''}
+                        ${n ? `<span class="mt-seg-mine" title="${n} de tes joueurs">★ ${n}</span>` : ''}
                     </button>`;
         };
         const tables = tableJoueursHTML('Attaquants', parNumero(t.forwards), COLONNES_PATINEURS)
@@ -662,7 +662,7 @@
         if (erreur.introuvable) {
             return `<div class="mt-empty is-page"><p>Ce match est introuvable.</p><a class="mt-btn" href="calendrier.html">Voir le calendrier</a></div>`;
         }
-        return `<div class="mt-empty is-page"><p>La LNH ne répond pas pour le moment. Réessayez dans un instant.</p><button type="button" class="mt-btn" data-action="reessayer">Réessayer</button></div>`;
+        return `<div class="mt-empty is-page"><p>La LNH ne répond pas pour le moment. Réessaie dans un instant.</p><button type="button" class="mt-btn" data-action="reessayer">Réessayer</button></div>`;
     }
 
     /** Les tableaux défilent à l'horizontale : une relecture en direct ne doit pas les ramener au début. */

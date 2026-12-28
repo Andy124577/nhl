@@ -388,7 +388,7 @@ function imgFilter(req, file, cb) {
     if (ALLOWED_MIME.includes(file.mimetype)) {
         cb(null, true);
     } else {
-        cb(new Error('Type de fichier non autorisé. Utilisez JPEG, PNG ou WebP.'), false);
+        cb(new Error('Type de fichier non autorisé. Utilise JPEG, PNG ou WebP.'), false);
     }
 }
 
@@ -1020,7 +1020,7 @@ app.post("/upload/user-avatar", (req, res, next) => auth.requireAuth(req, res, n
 // Multer error handler (file type / size rejections)
 app.use((err, req, res, next) => {
     if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({ message: "Cette image dépasse 8 Mo. Choisissez-en une plus légère." });
+        return res.status(400).json({ message: "Cette image dépasse 8 Mo. Choisis-en une plus légère." });
     }
     if (err instanceof multer.MulterError || err.message?.includes('non autorisé')) {
         return res.status(400).json({ message: err.message });

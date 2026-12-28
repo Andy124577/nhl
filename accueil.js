@@ -167,7 +167,7 @@ function draftActionFor(pool) {
 
     if (state.etat === 'encours') {
         return state.equipeAuTour === pool.teamName
-            ? { kind: 'your-turn', label: "C'est votre tour", href: href('encours') }
+            ? { kind: 'your-turn', label: "C'est ton tour", href: href('encours') }
             : { kind: 'live', label: `En direct — choix ${state.choixFait}/${state.choixTotal}`, href: href('encours') };
     }
     // « Choisir votre club » vivait ici : le repêchage ne pouvait pas démarrer
@@ -771,7 +771,7 @@ function renderStoriesEmpty() {
         <div class="stories-empty">
             <span class="stories-empty-icon" data-icon="hockey" data-icon-size="22"></span>
             <span class="stories-empty-text">Aucun match en direct pour l’instant.</span>
-            <span class="stories-empty-sub">Revenez pendant un soir de match pour voir les pointages en direct.</span>
+            <span class="stories-empty-sub">Reviens pendant un soir de match pour voir les pointages en direct.</span>
         </div>`;
     if (typeof getIcon === 'function') {
         card.querySelectorAll('[data-icon]').forEach(el => {

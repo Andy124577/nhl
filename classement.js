@@ -295,7 +295,7 @@ window.FZ_POOL_EN_PLACE = true;
 async function loadAllUserPools() {
     const username = localStorage.getItem('username');
     if (!username) {
-        showError('Connexion requise', 'Veuillez vous connecter pour voir vos pools');
+        showError('Connexion requise', 'Connecte-toi pour voir tes pools');
         return;
     }
 
@@ -308,7 +308,7 @@ async function loadAllUserPools() {
 
         if (!pool) {
             showError('Aucun pool actif',
-                'Créez un pool ou rejoignez-en un pour suivre un classement.');
+                'Crée un pool ou rejoins-en un pour suivre un classement.');
             return;
         }
 
@@ -350,7 +350,7 @@ async function loadAllUserPools() {
         ouvrirRecapitulatifDemande(pool);
     } catch (error) {
         console.error('Error loading pools:', error);
-        showError('Erreur', 'Impossible de charger votre pool');
+        showError('Erreur', 'Impossible de charger ton pool');
     }
 }
 
@@ -757,13 +757,13 @@ function evolutionBadgeHTML(move, hasData) {
 function standingsLegendHTML(poolMode) {
     const lignes = poolMode === 'head-to-head'
         ? [
-            ['Classement', 'Selon les victoires, puis le différentiel. Chaque semaine (lundi au dimanche), vous affrontez une équipe : celle qui marque le plus de points fantasy gagne le duel.'],
-            ['V-D-N', 'Victoires, défaites et nulles dans vos duels.'],
+            ['Classement', 'Selon les victoires, puis le différentiel. Chaque semaine (lundi au dimanche), tu affrontes une équipe : celle qui marque le plus de points fantasy gagne le duel.'],
+            ['V-D-N', 'Victoires, défaites et nulles dans tes duels.'],
             ['%V', 'Pourcentage de victoires : une nulle compte pour une demie.'],
-            ['Écart', 'Duels de retard sur le premier : (ses victoires moins les vôtres, plus vos défaites moins les siennes) divisé par deux.'],
-            ['PP · PC', 'Points fantasy marqués (pour) et encaissés (contre) dans tous vos duels : but 3, passe 2, tir 0,5, avantage numérique et désavantage en bonus ; gardiens : victoire 5, blanchissage 3, arrêt 0,2, but accordé −1.'],
+            ['Écart', 'Duels de retard sur le premier : (ses victoires moins les tiennes, plus tes défaites moins les siennes) divisé par deux.'],
+            ['PP · PC', 'Points fantasy marqués (pour) et encaissés (contre) dans tous tes duels : but 3, passe 2, tir 0,5, avantage numérique et désavantage en bonus ; gardiens : victoire 5, blanchissage 3, arrêt 0,2, but accordé −1.'],
             ['Diff.', 'Points pour moins points contre.'],
-            ['Séquence · 5 derniers', 'Résultats de suite (V2 = deux victoires de suite) et vos 5 dernières semaines, la plus récente à gauche.']
+            ['Séquence · 5 derniers', 'Résultats de suite (V2 = deux victoires de suite) et tes 5 dernières semaines, la plus récente à gauche.']
         ]
         : [
             ['Pts', 'Ce qui décide du classement : les points de la saison. Patineurs : 1 par but et 1 par passe. Gardiens : 2 par victoire, 5 pour une victoire par blanchissage (pas 2 + 5), 1 par défaite en prolongation. Clubs de la LNH : 2 par victoire, 1 par défaite en prolongation.'],
@@ -1703,7 +1703,7 @@ function actifsDeLaFiche(roster) {
  * des chiffres. Les longueurs de nom suivent celles des vrais noms.
  */
 function rosterSqueletteHTML(actifs) {
-    const LIBELLES = { player: ['B', 'P'], goalie: ['V', 'BL'], team: ['V', 'DP'] };
+    const LIBELLES = { player: ['B', 'A'], goalie: ['V', 'BL'], team: ['V', 'DP'] };
     const os = (cls, largeur) => `<span class="fz-bone ${cls}"${largeur ? ` style="--w:${largeur}px"` : ''}></span>`;
     const stat = (largeur, libelle) => `<div class="rr-stat">${os('rr-sk-v', largeur)}<span class="rr-l">${libelle}</span></div>`;
     const rangees = actifs.map((a, i) => {
@@ -1887,7 +1887,7 @@ async function setForSale(player, veutVendre) {
         return true;
     } catch (err) {
         console.error('Error toggling trade listing:', err);
-        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' });
+        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' });
         return false;
     }
 }
@@ -1927,7 +1927,7 @@ function openSaleSheet() {
             <div class="ss-head">
                 <h2 class="ss-title" id="ssTitle">Mettre en vente</h2>
                 <button type="button" class="ss-close" data-ss-close aria-label="Fermer">${RH_ICON.close}</button>
-                <p class="ss-hint" id="ssHint">Les autres équipes voient vos joueurs en vente comme disponibles pour un échange.</p>
+                <p class="ss-hint" id="ssHint">Les autres équipes voient tes joueurs en vente comme disponibles pour un échange.</p>
             </div>
             <ul class="ss-list">
                 ${joueurs.map((j, i) => `
@@ -2274,7 +2274,7 @@ function statsDeRangee(player, soiree) {
         return { gp, stat1: wins, stat1Label: 'V', stat2: otLosses, stat2Label: 'DP',
             points: clubPoolPoints({ wins, otLosses }) };
     }
-    return { gp, stat1: s('goals'), stat1Label: 'B', stat2: s('assists'), stat2Label: 'P', points: s('points') };
+    return { gp, stat1: s('goals'), stat1Label: 'B', stat2: s('assists'), stat2Label: 'A', points: s('points') };
 }
 
 function statsRangeeHTML(chiffres) {
@@ -2659,8 +2659,8 @@ function ouvrirAlignement(nom) {
                 <p class="ss-hint" id="alHint">${!avecBanc
                     ? `Remplace ${esc(choisi.name)} par un agent libre${blessure && placeIR ? ', ou mets-le sur la liste IR' : ''}.`
                     : surBanc
-                    ? `Choisissez le partant qui laisse sa place à ${esc(choisi.name)}. Le changement compte tout de suite, ou dès demain si l’un des deux a déjà joué aujourd’hui.`
-                    : `Choisissez le joueur de banc qui entre à la place de ${esc(choisi.name)}. Le changement compte tout de suite, ou dès demain si l’un des deux a déjà joué aujourd’hui.`}</p>
+                    ? `Choisis le partant qui laisse sa place à ${esc(choisi.name)}. Le changement compte tout de suite, ou dès demain si l’un des deux a déjà joué aujourd’hui.`
+                    : `Choisis le joueur de banc qui entre à la place de ${esc(choisi.name)}. Le changement compte tout de suite, ou dès demain si l’un des deux a déjà joué aujourd’hui.`}</p>
             </div>
             <div class="al-corps">
                 <div class="al-section"><span>Partants</span><span>PPts</span></div>
@@ -4341,7 +4341,7 @@ function remplirSelecteurEquipes(poolName, data) {
 
     select.innerHTML = equipes.map(t => {
         const nom = getDisplayName(t.name, t.members);
-        const suffixe = t.name === mienne ? ' (vous)' : '';
+        const suffixe = t.name === mienne ? ' (toi)' : '';
         return `<option value="${escapeAttr(t.name)}"${t.name === h2hSchedTeam ? ' selected' : ''}>${escapeHtmlText(nom + suffixe)}</option>`;
     }).join('');
 }
@@ -4576,7 +4576,7 @@ async function finalizeCurrentWeek() {
 
     } catch (error) {
         console.error('Error finalizing week:', error);
-        fzAlert({ type: 'error', icon: 'offline', title: 'Finalisation impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' });
+        fzAlert({ type: 'error', icon: 'offline', title: 'Finalisation impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' });
     } finally {
         btn.disabled = false;
         btn.textContent = 'Finaliser la semaine';

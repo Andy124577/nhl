@@ -315,7 +315,7 @@ function fzhLigueCarteVente(a) {
             </div>
             <div class="fzd-off-card-stats">
                 <div class="fzd-off-stat">
-                    <span class="fzd-off-stat-lbl">${a.mienne ? 'Votre annonce' : 'Intéressé ?'}</span>
+                    <span class="fzd-off-stat-lbl">${a.mienne ? 'Ton annonce' : 'Intéressé ?'}</span>
                     <span class="fzd-off-stat-val">${a.mienne ? 'En attente d’offres' : 'Faire une offre →'}</span>
                 </div>
             </div>
@@ -363,7 +363,7 @@ async function fzhRenderLigue(panel) {
     track.classList.toggle('is-empty', !cartes.length);
     track.innerHTML = cartes.length
         ? cartes.join('')
-        : '<p class="fzd-off-empty">Rien de neuf dans la ligue pour l’instant. Mettez un joueur en vente depuis votre alignement pour lancer les échanges.</p>';
+        : '<p class="fzd-off-empty">Rien de neuf dans la ligue pour l’instant. Mets un joueur en vente depuis ton alignement pour lancer les échanges.</p>';
     track.scrollLeft = 0;
 
     const args = [track, panel.querySelector('[data-ligue-dots]'), panel.querySelector('[data-ligue-prev]'), panel.querySelector('[data-ligue-next]')];

@@ -450,7 +450,7 @@
             : filtreActif() ? `${affiches.length} sur ${nMatchs(matchs.length)}`
             : nMatchs(matchs.length);
         if (!affiches.length) {
-            zone.innerHTML = `<p class="cal-empty">${matchs.length ? 'Aucun de vos joueurs ne joue ce jour-là.' : 'Aucun match ce jour-là.'}</p>`;
+            zone.innerHTML = `<p class="cal-empty">${matchs.length ? 'Aucun de tes joueurs ne joue ce jour-là.' : 'Aucun match ce jour-là.'}</p>`;
             return;
         }
         // Avant le dessin : une requête qui part dessine ses carrousels en os.

@@ -900,7 +900,7 @@ async function fzhHeroEnvoyerChoix(indice) {
         const donnees = await reponse.json().catch(() => ({}));
         if (!reponse.ok) refus = donnees.message || 'Le choix n’a pas pu être enregistré.';
     } catch (_) {
-        refus = 'Le choix n’a pas pu être envoyé. Vérifiez votre connexion et réessayez.';
+        refus = 'Le choix n’a pas pu être envoyé. Vérifie ta connexion et réessaie.';
     }
     if (fzhHeroCourant === c) { c.envoi = false; c.enAttente = null; }
     if (refus) {

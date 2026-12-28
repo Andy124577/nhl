@@ -116,7 +116,7 @@ describe('« Aujourd’hui » côté navigateur', () => {
 
     test('une rafale d’évènements ne produit qu’une requête', async () => {
         const banc = chargerFZToday();
-        banc.setReponse({ vedette: vedette('a', 'À vous'), secondaires: [], pools: [] });
+        banc.setReponse({ vedette: vedette('a', 'À toi'), secondaires: [], pools: [] });
         await banc.FZToday.demarrer();
         const avant = banc.requetes.length;
 
@@ -133,10 +133,10 @@ describe('« Aujourd’hui » côté navigateur', () => {
         const banc = chargerFZToday();
         const recues = [];
         banc.FZToday.surReponse(charge => recues.push(charge.vedette.id));
-        banc.setReponse({ vedette: vedette('a', 'À vous'), secondaires: [], pools: [] });
+        banc.setReponse({ vedette: vedette('a', 'À toi'), secondaires: [], pools: [] });
         await banc.FZToday.demarrer();
         assert.deepEqual(recues, ['a']);
-        assert.equal(banc.FZToday.vedette().titre, 'À vous');
+        assert.equal(banc.FZToday.vedette().titre, 'À toi');
     });
 
     test('une réponse arrivée après un changement de pool est jetée', async () => {
@@ -160,7 +160,7 @@ describe('« Aujourd’hui » côté navigateur', () => {
 
     test('rien ne tourne pendant que l’onglet est caché', async () => {
         const banc = chargerFZToday();
-        banc.setReponse({ vedette: vedette('a', 'À vous'), secondaires: [], pools: [] });
+        banc.setReponse({ vedette: vedette('a', 'À toi'), secondaires: [], pools: [] });
         await banc.FZToday.demarrer();
 
         await banc.cacherOnglet();
@@ -176,7 +176,7 @@ describe('« Aujourd’hui » côté navigateur', () => {
         const banc = chargerFZToday();
         const recues = [];
         banc.FZToday.surReponse(charge => recues.push(charge.vedette.id));
-        banc.setReponse({ vedette: vedette('a', 'À vous'), secondaires: [], pools: [] });
+        banc.setReponse({ vedette: vedette('a', 'À toi'), secondaires: [], pools: [] });
         await banc.FZToday.demarrer();
 
         const liberer = banc.retenir();

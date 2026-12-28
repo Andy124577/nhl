@@ -194,7 +194,7 @@ function monter(app, ctx) {
             const enveloppe = await store.lire(nomPool);
             if (!enveloppe) return res.status(404).json({ message: "Pool introuvable." });
             if (!req.auth.isAdmin && !authz.estMembre(enveloppe.data, req.auth.username)) {
-                return res.status(403).json({ message: "Vous n'êtes pas membre de ce pool." });
+                return res.status(403).json({ message: "Tu n'es pas membre de ce pool." });
             }
             if (!usePostgres) {
                 return res.json({ disponible: false, raison: 'postgres_requis', evenements: [], suite: null });

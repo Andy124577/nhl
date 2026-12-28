@@ -267,7 +267,7 @@ function monter(app, ctx) {
 
             logger.log(`✅ Invitation acceptée : ${moi} entre dans ${nom}`);
             res.json({
-                message: `Vous avez rejoint ${nom} avec l'équipe « ${valeur.teamName} ».`,
+                message: `Tu as rejoint ${nom} avec l'équipe « ${valeur.teamName} ».`,
                 poolName: nom,
                 teamName: valeur.teamName,
                 revision: valeur.revision,

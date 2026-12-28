@@ -182,7 +182,7 @@ function creerModerateur({
                 return {
                     ok: false,
                     code: 422,
-                    message: `${REFUS_CATEGORIE[verdict.categorie] || REFUS_CATEGORIE.autre} Choisissez-en une autre.`,
+                    message: `${REFUS_CATEGORIE[verdict.categorie] || REFUS_CATEGORIE.autre} Choisis-en une autre.`,
                     categorie: verdict.categorie
                 };
             }
