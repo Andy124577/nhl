@@ -577,7 +577,8 @@ function fzEquipeDuJoueur(poolData, noms) {
         const D = window.FZDetention;
         boite.hidden = true;
         if (!D || poolCumulatif()) return;
-        const joueurs = await joueursDuReleve();
+        const releve = await joueursDuReleve();
+        const joueurs = window.fzStatsDuPool ? fzStatsDuPool(releve) : releve;
         if (String(activeId) !== String(playerId) || poolCumulatif()) return;
         const rang = D.rangAuPoste(joueurs, playerId);
         if (!rang || rang.moyenne == null) return;
@@ -790,7 +791,7 @@ function fzEquipeDuJoueur(poolData, noms) {
         renderSeason(data, playerId);
         updateFavorite();
         el('careerPick').disabled = !canPick();
-        el('careerPick').title = canPick() ? '' : 'Disponible pendant votre tour au repêchage, pour un joueur non sélectionné.';
+        el('careerPick').title = canPick() ? '' : 'Disponible pendant ton tour au repêchage, pour un joueur non sélectionné.';
     }
 
     /*
@@ -1010,7 +1011,7 @@ function fzEquipeDuJoueur(poolData, noms) {
 
     function dessinerMatchs() {
         const boite = el('careerGames');
-        if (matchs.erreur) { boite.innerHTML = '<p class="no-stats-message" role="alert">Impossible de charger les matchs du joueur. Veuillez réessayer.</p>'; return; }
+        if (matchs.erreur) { boite.innerHTML = '<p class="no-stats-message" role="alert">Impossible de charger les matchs du joueur. Réessaie.</p>'; return; }
         const liste = matchs.liste;
         if (!liste) return;
         if (!liste.length) { boite.innerHTML = '<p class="no-stats-message">Aucun match joué cette saison.</p>'; return; }
@@ -1168,7 +1169,7 @@ function fzEquipeDuJoueur(poolData, noms) {
             // Aperçu, sans onglets, avec le message.
             montrerOnglet('careerTabOv');
             el('careerTabs').hidden = true;
-            el('careerError').textContent = error.fzMessage || 'Impossible d’afficher la fiche du joueur. Veuillez réessayer.';
+            el('careerError').textContent = error.fzMessage || 'Impossible d’afficher la fiche du joueur. Réessaie.';
             el('careerError').hidden = false;
             el('careerStatsTable').replaceChildren();
         }

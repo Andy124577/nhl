@@ -77,7 +77,7 @@ function poolH2H(options = {}) {
             currentWeek: options.currentWeek || 1,
             seasonStart: options.seasonStart || DEPART,
             weekStart: options.seasonStart || DEPART,
-            seasonWeeks: 4,
+            seasonWeeks: options.seasonWeeks || 10,
             matchups: options.matchups || [
                 [{ team1: 'Équipe 1', team2: 'Équipe 2', team1Points: 0, team2Points: 0, winner: null, weekNumber: 1 }],
                 [{ team1: 'Équipe 2', team2: 'Équipe 1', team1Points: 0, team2Points: 0, winner: null, weekNumber: 2 }]
@@ -238,6 +238,14 @@ test('le rattrapage ferme toutes les semaines échues, puis s’arrête à la se
     assert.equal(h.lirePool('Ligue').h2hData.currentWeek, 5);
     assert.equal(h.etat.notifications.filter(n => n.type === 'week_new').length, 2,
         'seule la semaine en cours est annoncée');
+});
+
+test('au bout du calendrier, la saison s’arrête : pas de duels tirés tout l’été', async () => {
+    const h = banc({ calendrier: async () => 0, pool: poolH2H({ seasonWeeks: 2 }) });
+    assert.deepEqual(await h.serviceH2H.rattraper('Ligue', { maxSemaines: 16 }), [1, 2]);
+    assert.equal(h.lirePool('Ligue').h2hData.matchups.length, 2);
+    assert.equal(h.etat.notifications.filter(n => n.type === 'week_new').length, 0);
+    await assert.rejects(() => h.serviceH2H.finaliserSemaine('Ligue'), e => e.extra.code === 'saison_terminee');
 });
 
 test('finaliser deux fois n inscrit pas deux victoires', async () => {

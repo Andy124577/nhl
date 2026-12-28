@@ -570,7 +570,7 @@ describe('classement — chaque choix paraît et compte', () => {
     // Le repêchage puise dans la trousse ; la page ne lisait que
     // nhl_filtered_stats.json. Un choix hors de cette liste disparaissait de
     // la fiche de son équipe et de son total.
-    const { cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints } = require('../../lib/scoring.js');
+    const { cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints, ajustementEquipe } = require('../../lib/scoring.js');
 
     const FICHIER_STATS = {
         fullPlayerData: [
@@ -606,7 +606,7 @@ describe('classement — chaque choix paraît et compte', () => {
             currentStats: { players: joueurs },
             currentTeams: { teams: clubs },
             seasonStarted: true,
-            cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints,
+            cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints, ajustementEquipe,
             FZDraftKit: trousse,
             window: { location: { pathname: '/' }, FZDraftKit: trousse, FZ_IDS_ERRONES: [] }
         });
@@ -706,7 +706,7 @@ describe('classement — chaque choix paraît et compte', () => {
             currentStats: { players: [{ playerId: 8474250, playerName: 'Zack Bolduc', points: 0, goals: 0, assists: 0 }, ...releve] },
             currentTeams: { teams: [] },
             seasonStarted: true,
-            cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints,
+            cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints, ajustementEquipe,
             FZDraftKit: trousse,
             window: { location: { pathname: '/' }, FZDraftKit: trousse, FZ_IDS_ERRONES: [8474250] }
         });
@@ -851,11 +851,11 @@ describe('navbar — l’onglet qu’une page allume', () => {
         }
     });
 
-    test('les scores n’ont plus d’onglet dans la barre du bas', () => {
+    test('les onglets de la barre du bas, Classement au milieu', () => {
         const source = require('fs').readFileSync(require('path').join(__dirname, '../../navbar.js'), 'utf8');
         const barre = source.slice(source.indexOf('function buildBottomNav'), source.indexOf('BARRE DU BAS : LE TOUCHER'));
         const onglets = [...barre.matchAll(/\$\{onglet\('([a-z]+)'/g)].map(m => m[1]);
-        assert.deepEqual(onglets, ['accueil', 'repechage', 'recents', 'classement', 'stats']);
+        assert.deepEqual(onglets, ['accueil', 'repechage', 'recents', 'classement', 'calendrier', 'stats']);
         // Récents et Classement suivent la fin du repêchage ; Repêchage, l’inverse.
         const { NAV_ONGLETS_CONDITIONNELS } = chargerFonctions('navbar.js', ['NAV_ONGLETS_CONDITIONNELS']);
         assert.ok(NAV_ONGLETS_CONDITIONNELS.repechage.includes('bottomDraftLink'));

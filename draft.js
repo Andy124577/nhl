@@ -97,7 +97,7 @@ async function switchToUser(event, username) {
         }
     } catch (error) {
         console.error('Error switching user:', error);
-        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' });
+        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' });
     }
 }
 
@@ -121,7 +121,7 @@ async function loadActiveDrafts() {
         const username = localStorage.getItem("username");
 
         if (!username) {
-            await fzAlert({ type: 'warning', icon: 'user', title: 'Connexion requise', message: 'Connectez-vous pour accéder au repêchage.', confirmLabel: 'Se connecter', dismissible: false });
+            await fzAlert({ type: 'warning', icon: 'user', title: 'Connexion requise', message: 'Connecte-toi pour accéder au repêchage.', confirmLabel: 'Se connecter', dismissible: false });
             window.location.href = "login.html";
             return;
         }
@@ -135,7 +135,7 @@ async function loadActiveDrafts() {
         const result = await response.json();
 
         if (!result.activeDrafts || result.activeDrafts.length === 0) {
-            document.getElementById("activeDrafts").innerHTML = "<p>Aucun draft actif pour vous.</p>";
+            document.getElementById("activeDrafts").innerHTML = "<p>Aucun draft actif pour toi.</p>";
             return;
         }
 
@@ -223,7 +223,7 @@ async function joinDraft(clanName) {
         window.location.href = "draftActif.html";
     } catch (error) {
         console.error("Erreur lors de la vérification ou du lancement du draft :", error);
-        fzAlert({ type: 'error', title: 'Repêchage indisponible', message: 'Le repêchage n’a pas pu être préparé. Réessayez dans un instant.' });
+        fzAlert({ type: 'error', title: 'Repêchage indisponible', message: 'Le repêchage n’a pas pu être préparé. Réessaie dans un instant.' });
     }
 }
 
@@ -241,6 +241,6 @@ async function startDraft(clanName) {
         fzAlert({ type: response.ok ? 'success' : 'error', title: response.ok ? 'Repêchage lancé' : 'Démarrage impossible', message: result.message });
     } catch (error) {
         console.error("Erreur lors du démarrage du draft :", error);
-        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' });
+        fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' });
     }
 }

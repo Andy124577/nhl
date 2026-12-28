@@ -245,7 +245,7 @@
                 id: `invite:${inv.poolName}:${inv.invitedAt}`,
                 type: 'invitation', pool: inv.poolName,
                 titre: 'Invitation à un pool',
-                detail: `${inv.invitedBy || 'On'} vous invite à le rejoindre.`,
+                detail: `${inv.invitedBy || 'On'} t’invite à le rejoindre.`,
                 action: 'Voir l’invitation',
                 date: Number.isFinite(date) ? date : Date.now(),
                 href: `index.html?invitation=${encodeURIComponent(inv.poolName)}`,
@@ -267,8 +267,8 @@
             id: 'trade:' + echange.id, type: 'echange', pool: echange.draftName,
             titre: "Nouvelle offre d'échange",
             detail: recus && donnes
-                ? `${echange.fromTeam} vous offre ${recus} contre ${donnes}. Votre réponse est attendue.`
-                : `${echange.fromTeam} vous propose un échange. Votre réponse est attendue.`,
+                ? `${echange.fromTeam} t’offre ${recus} contre ${donnes}. Ta réponse est attendue.`
+                : `${echange.fromTeam} te propose un échange. Ta réponse est attendue.`,
             equipes: echange.fromTeam && echange.toTeam ? [echange.fromTeam, echange.toTeam] : null,
             resolue: false,
             action: 'Voir l’offre',
@@ -293,7 +293,7 @@
                 });
                 if (etat.equipeAuTour === pool.teamName) liste.push({
                     id: `turn:${pool.name}:${etat.choixFait}`, type: 'repechage', pool: pool.name,
-                    titre: "C'est à votre tour de choisir",
+                    titre: "C'est à ton tour de choisir",
                     detail: `Choix ${etat.choixFait + 1} sur ${etat.choixTotal}. Les autres équipes attendent.`,
                     action: 'Choisir un joueur', date: Date.now(),
                     href: `draftActif.html?${lienPool(pool.name)}`, urgent: true
@@ -454,7 +454,7 @@
     function nomEquipe(nom, pool) {
         let moi = null;
         try { moi = (FZPool.mine().find(p => p.name === pool) || {}).teamName; } catch { /* sans pools */ }
-        return nom === moi ? 'Vous' : nom;
+        return nom === moi ? 'Toi' : nom;
     }
 
     function resume(el) {
@@ -504,7 +504,7 @@
         // le panneau se passe d'explication.
         const aide = erreurStockage
             ? 'La lecture ne peut pas être enregistrée dans ce navigateur pour le moment.'
-            : erreurReseau ? 'Mise à jour indisponible. Vos notifications sont conservées ; nouvel essai automatique.'
+            : erreurReseau ? 'Mise à jour indisponible. Tes notifications sont conservées ; nouvel essai automatique.'
             : '';
         parId('fzNotifHelp').textContent = aide;
         parId('fzNotifHelp').hidden = !aide;
@@ -568,8 +568,8 @@
 
     function vide() {
         const [titre, detail] = filtreNonLues && elements.length
-            ? ['Vous êtes à jour', 'Aucune notification non lue.']
-            : ['Aucune notification', 'Vos invitations, offres d’échange et repêchages apparaîtront ici.'];
+            ? ['Tu es à jour', 'Aucune notification non lue.']
+            : ['Aucune notification', 'Tes invitations, offres d’échange et repêchages apparaîtront ici.'];
         return `<li class="fz-notif-empty"><strong>${titre}</strong><span>${detail}</span></li>`;
     }
 
@@ -657,7 +657,7 @@
     function annoncerNouveaux(arrives) {
         const texte = arrives.length === 1
             ? `${arrives[0].titre}. ${arrives[0].pool}. ${arrives[0].action}.`
-            : `${arrives.length} nouvelles notifications. Ouvrez les notifications pour les consulter.`;
+            : `${arrives.length} nouvelles notifications. Ouvre les notifications pour les consulter.`;
         parId('fzNotifLive').textContent = texte;
         if (!parId('fzNotifPanel').hidden) return;
         // Une seule carte et un accès au reste du groupe, jamais une pile
@@ -950,7 +950,7 @@
         try {
             if (window.FZAlertes || document.querySelector('script[data-fz-alertes-script]')) return;
             const script = document.createElement('script');
-            script.src = 'pushNotifications.js?v=20261113a';
+            script.src = 'pushNotifications.js?v=20261228a';
             script.defer = true;
             script.dataset.fzAlertesScript = '';
             (document.head || document.body).appendChild(script);

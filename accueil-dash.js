@@ -544,7 +544,7 @@ function renderDayHead() {
 
     el.innerHTML = `
         <span class="fzd-cal-dayname">${escapeHTML(label)}</span>
-        ${mine ? `<span class="fzd-cal-daysub">${mine} de vos joueur${mine > 1 ? 's' : ''} à l'horaire</span>` : ''}`;
+        ${mine ? `<span class="fzd-cal-daysub">${mine} de tes joueur${mine > 1 ? 's' : ''} à l'horaire</span>` : ''}`;
 }
 
 function renderDayGames() {
@@ -826,7 +826,7 @@ function gameCardHTML(gameHoraire, rosterCounts) {
                 ${teamRow(game.home, game.away)}
                 ${gameGoalsHTML(game, isFinal)}
             </div>
-            <div class="fzd-game-roster-count${rosterCount ? ' has-players' : ''}">${rosterCount ? `★ ${rosterCount} de vos joueurs` : 'Aucun de vos joueurs'}</div>
+            <div class="fzd-game-roster-count${rosterCount ? ' has-players' : ''}">${rosterCount ? `★ ${rosterCount} de tes joueurs` : 'Aucun de tes joueurs'}</div>
             ${gamePlayersHTML(game)}
         </article>`;
 }
@@ -994,7 +994,7 @@ function gamePlayersHTML(game) {
     return `
         <footer class="fzd-game-players">
             <div class="fzd-gp-head">
-                <span class="fzd-gp-title">Vos joueurs</span>
+                <span class="fzd-gp-title">Tes joueurs</span>
                 <span class="fzd-gp-sub">${sub}</span>
             </div>
             <div class="fzd-gp-track">${rows.map(r => playerCardHTML(r.name, r.info, r.live)).join('')}</div>
@@ -1341,7 +1341,10 @@ function fzdPoolH2H() {
  */
 function fzdPointsCeSoir(ligne) {
     if (!ligne) return 0;
-    return Number(fzdPoolH2H() ? ligne.fantasyPointsTonight : ligne.pointsTonight) || 0;
+    if (!fzdPoolH2H()) return Number(ligne.pointsTonight) || 0;
+    const bareme = (FZPool.data() || {}).bareme;
+    if (cleBareme(bareme) !== BAREME_PAR_DEFAUT) return pointsFeuilleDeMatch(ligne, bareme);
+    return Number(ligne.fantasyPointsTonight) || 0;
 }
 
 async function fetchRankMovement(poolName) {
@@ -1409,7 +1412,7 @@ function gameLineFor(playerLine, games) {
 
 function renderPlayersList(container, myLines, games) {
     if (!myLines.length) {
-        container.innerHTML = `<p class="fzd-players-empty">Aucun de vos joueurs n'est à l'horaire aujourd'hui.</p>`;
+        container.innerHTML = `<p class="fzd-players-empty">Aucun de tes joueurs n'est à l'horaire aujourd'hui.</p>`;
         return;
     }
 
@@ -1474,7 +1477,7 @@ function renderPregame(container) {
     const upcoming = (today?.games || []).filter(g => g.state === 'FUT' || g.state === 'PRE');
 
     if (!upcoming.length) {
-        container.innerHTML = `<p class="fzd-live-empty">Aucun match à votre horaire aujourd'hui.</p>`;
+        container.innerHTML = `<p class="fzd-live-empty">Aucun match à ton horaire aujourd'hui.</p>`;
         return;
     }
 
@@ -1487,7 +1490,7 @@ function renderPregame(container) {
     container.innerHTML = `
         <div class="fzd-pregame-lbl">Prochains matchs</div>
         <div class="fzd-pregame-clock fzd-display">${countdownLabel(next.startTimeUTC)}</div>
-        <div class="fzd-pregame-sub">Avant la mise au jeu${rosterPlayersToday ? ` · ${rosterPlayersToday} de vos joueurs sont à l'horaire` : ''}</div>
+        <div class="fzd-pregame-sub">Avant la mise au jeu${rosterPlayersToday ? ` · ${rosterPlayersToday} de tes joueurs sont à l'horaire` : ''}</div>
         <div class="fzd-pregame-list">
             ${upcoming.map(g => {
                 const count = rosterCountForGame(counts, g);
@@ -1873,8 +1876,8 @@ function fzdHeroHTML(state, mobile = false) {
         for (let i = idx; i < draftOrder.length; i++) {
             if (draftOrder[i] === team.name) { away = i - idx; break; }
         }
-        const eyebrow = away === 0 ? "C'est votre tour"
-            : away > 0 ? `Votre tour dans ${away} choix`
+        const eyebrow = away === 0 ? "C'est ton tour"
+            : away > 0 ? `Ton tour dans ${away} choix`
             : 'Repêchage en cours';
 
         return `
@@ -1903,7 +1906,7 @@ function fzdHeroHTML(state, mobile = false) {
             <span class="fzd-hero-shield" aria-hidden="true">F</span>
             <div class="fzd-hero-copy">
                 <div class="fzd-hero-eyebrow">${fait ? `Repêchage terminé · ${escapeHTML(fzdLibelleSaison(state.target))}` : escapeHTML(fzdPrecisionCamp(state))}</div>
-                <h2 class="fzd-hero-headline">${fait ? 'Votre équipe est au complet' : escapeHTML(fzdLibelleSaison(state.target))}</h2>
+                <h2 class="fzd-hero-headline">${fait ? 'Ton équipe est au complet' : escapeHTML(fzdLibelleSaison(state.target))}</h2>
             </div>
             <div class="fzd-hero-stats">${fzdCountdownStatsHTML(state.target)}</div>
             ${fait ? fzdCtasRepechageFini(state.activeName) : `
@@ -1946,7 +1949,7 @@ function fzdHeroHTML(state, mobile = false) {
             <span class="fzd-hero-shield" aria-hidden="true">F</span>
             <div class="fzd-hero-copy">
                 <div class="fzd-hero-eyebrow">Repêchage terminé</div>
-                <h2 class="fzd-hero-headline">Votre équipe est au complet</h2>
+                <h2 class="fzd-hero-headline">Ton équipe est au complet</h2>
             </div>
             <div class="fzd-hero-stats">
                 <div class="fzd-hero-stat"><span class="fzd-hero-stat-lbl">Choix</span><span class="fzd-hero-stat-val">${state.picks}</span></div>
@@ -1959,7 +1962,7 @@ function fzdHeroHTML(state, mobile = false) {
         <span class="fzd-hero-shield" aria-hidden="true">F</span>
         <div class="fzd-hero-copy">
             <div class="fzd-hero-eyebrow"><span class="fzd-hero-live-dot" aria-hidden="true"></span>En direct</div>
-            <h2 class="fzd-hero-headline">${state.liveCount} de vos joueurs ${state.liveCount > 1 ? 'sont' : 'est'} sur la glace</h2>
+            <h2 class="fzd-hero-headline">${state.liveCount} de tes joueurs ${state.liveCount > 1 ? 'sont' : 'est'} sur la glace</h2>
         </div>
         <div class="fzd-hero-stats">
             <div class="fzd-hero-stat"><span class="fzd-hero-stat-lbl">Points</span><span class="fzd-hero-stat-val">${state.totalPts > 0 ? '+' : ''}${state.totalPts}</span></div>
@@ -2086,7 +2089,7 @@ function renderMyPoolsList() {
     if (seeAll) seeAll.textContent = pools.length > 1 ? `Voir les ${pools.length} pools →` : (pools.length === 1 ? 'Voir mon pool →' : '');
 
     if (!pools.length) {
-        container.innerHTML = `<p class="fzd-players-empty">Vous n'êtes dans aucun pool.</p>`;
+        container.innerHTML = `<p class="fzd-players-empty">Tu n'es dans aucun pool.</p>`;
         return;
     }
 

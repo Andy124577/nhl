@@ -21,6 +21,7 @@
 'use strict';
 
 const authz = require('../lib/authz.js');
+const series = require('../lib/series.js');
 const dates = require('../lib/dates.js');
 const scoring = require('../lib/scoring.js');
 const { generateSeasonSchedule } = require('../lib/h2h.js');
@@ -32,7 +33,7 @@ const { checkIfDraftComplete } = require('../lib/draft.js');
 function monter(app, ctx) {
     const { auth, store, db, pointage, serviceH2H, saisonCourante,
             fenetreSaison, usePostgres, logger = console,
-            matchsDuJour = null, statsJoueurs = null, rapportBlesses = null } = ctx;
+            matchsDuJour = null, statsJoueurs = null, rapportBlesses = null, relevesSaison = null } = ctx;
     const { ErreurMetier } = store;
 
     function repondreErreur(res, erreur, contexte) {
@@ -55,7 +56,7 @@ function monter(app, ctx) {
             return null;
         }
         if (!req.auth.isAdmin && !authz.estMembre(enveloppe.data, req.auth.username)) {
-            res.status(403).json({ message: "Vous n'êtes pas membre de ce pool." });
+            res.status(403).json({ message: "Tu n'es pas membre de ce pool." });
             return null;
         }
         if (enveloppe.data.poolMode !== 'head-to-head' || !enveloppe.data.h2hData) {
@@ -137,7 +138,9 @@ function monter(app, ctx) {
             if (!fenetre || duels.length === 0) {
                 return res.json({
                     currentWeek: numero,
-                    weekStatus: fenetre ? 'no_matchups' : 'awaiting_draft_completion',
+                    weekStatus: h2h.seasonWeeks && numero > Number(h2h.seasonWeeks) ? 'season_over'
+                        : fenetre ? 'no_matchups' : 'awaiting_draft_completion',
+                    champion: (h2h.series && h2h.series.champion) || null,
                     weekStart: fenetre ? fenetre.debut : null,
                     weekEnd: fenetre ? fenetre.fin : null,
                     matchups: [],
@@ -158,7 +161,7 @@ function monter(app, ctx) {
 
             const contexte = {
                 debut: fenetre.debut, fin: finEffective, saison,
-                mode: 'head-to-head', baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
+                mode: 'head-to-head', bareme: enveloppe.data.bareme, baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
             };
             const ingestion = await etatIngestion(contexte);
 
@@ -175,6 +178,7 @@ function monter(app, ctx) {
                 weekEnd: fenetre.fin,
                 weekLastDay: fenetre.dernierJour,
                 weekStatus: etat,
+                etape: series.etapeDeSemaine(enveloppe.data, numero),
                 scoredThrough: finEffective,
                 completude: ingestion.completude,
                 // Le calendrier reste lisible sans PostgreSQL ; les points, non.
@@ -229,6 +233,7 @@ function monter(app, ctx) {
             egalite: points1 === points2,
             ecart,
             winner: duel.winner || null,
+            serie: duel.serie || null,
             team1Players: p1.detail?.joueurs || [],
             team2Players: p2.detail?.joueurs || [],
             team1Top: contributeurs(p1),
@@ -274,6 +279,7 @@ function monter(app, ctx) {
                     weekStart: fenetre.debut,
                     weekEnd: fenetre.fin,
                     weekStatus: 'completed',
+                    etape: series.etapeDeSemaine(enveloppe.data, numero),
                     fige: true,
                     revision: archive.revision || 1,
                     scoringVersion: archive.scoringVersion || null,
@@ -293,7 +299,7 @@ function monter(app, ctx) {
 
             const contexte = {
                 debut: fenetre.debut, fin: finEffective, saison,
-                mode: 'head-to-head', baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
+                mode: 'head-to-head', bareme: enveloppe.data.bareme, baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
             };
             const ingestion = await pointage.etatIngestion(contexte);
             const duels = (h2h.matchups || [])[numero - 1] || [];
@@ -315,6 +321,7 @@ function monter(app, ctx) {
                 weekEnd: fenetre.fin,
                 weekLastDay: fenetre.dernierJour,
                 weekStatus: etat,
+                etape: series.etapeDeSemaine(enveloppe.data, numero),
                 fige: false,
                 provisoire: etat === 'ongoing',
                 scoredThrough: finEffective,
@@ -345,7 +352,7 @@ function monter(app, ctx) {
         const duels = archive.matchups || [];
         if (!usePostgres || !pointage.detailEquipe) return duels;
         const teams = poolData.teams || {};
-        const contexte = { debut: fenetre.debut, fin: fenetre.fin, saison, mode: 'head-to-head' };
+        const contexte = { debut: fenetre.debut, fin: fenetre.fin, saison, mode: 'head-to-head', bareme: poolData.bareme };
         try {
             return await Promise.all(duels.map(async duel => {
                 if (!teams[duel.team1] || !teams[duel.team2]) return duel;
@@ -398,7 +405,7 @@ function monter(app, ctx) {
 
             const contexte = {
                 debut: jour, fin: dates.ajouterJours(jour, 1), saison,
-                mode: 'head-to-head', baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
+                mode: 'head-to-head', bareme: enveloppe.data.bareme, baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
             };
             const ingestion = await etatIngestion(contexte);
 
@@ -423,6 +430,7 @@ function monter(app, ctx) {
                 weekEnd: fenetre ? fenetre.fin : null,
                 weekLastDay: fenetre ? fenetre.dernierJour : null,
                 weekStatus: etat,
+                etape: series.etapeDeSemaine(enveloppe.data, numero),
                 completude: ingestion.completude,
                 provisoire: jour >= aujourdhui,
                 matchups: affichage,
@@ -493,12 +501,15 @@ function monter(app, ctx) {
                     weekLastDay: fenetre.dernierJour,
                     status: etatDeSemaine(fenetre, numero, semaineCourante, !!archive),
                     revision: archive ? (archive.revision || 1) : null,
+                    // 'demi' ou 'finale' : ses duels se décident au classement.
+                    etape: series.etapeDeSemaine(frais.data, numero),
                     matchups: source.map(m => ({
                         team1: m.team1,
                         team2: m.team2,
                         team1Points: scoring.arrondi(m.team1Points || 0),
                         team2Points: scoring.arrondi(m.team2Points || 0),
-                        winner: m.winner || null
+                        winner: m.winner || null,
+                        ...(m.serie ? { serie: m.serie } : {})
                     }))
                 };
             });
@@ -550,6 +561,7 @@ function monter(app, ctx) {
                     h2h.matchups.push(duels.map(d => ({ ...d, weekNumber: deja + i + 1 })));
                 });
                 h2h.seasonWeeks = h2h.matchups.length;
+                series.viderSemaines(data);
                 h2h.seasonEnd = h2h.seasonEnd || finSaison;
                 return { valeur: { ajoutees: complement.length } };
             }
@@ -641,8 +653,10 @@ function monter(app, ctx) {
         const prudemment = (lire, ...args) => (typeof lire === 'function'
             ? Promise.resolve().then(() => lire(...args)).catch(() => null)
             : Promise.resolve(null));
-        const [matchs, releve, rapport] = await Promise.all([
-            prudemment(matchsDuJour, aujourdhui), prudemment(statsJoueurs), prudemment(rapportBlesses)
+        const [matchs, releve, rapport, saison] = await Promise.all([
+            prudemment(matchsDuJour, aujourdhui), prudemment(statsJoueurs), prudemment(rapportBlesses),
+            // Les totaux tels que le classement cumulatif les affiche, direct compris.
+            prudemment(relevesSaison)
         ]);
         const index = new Map();
         for (const ligne of (Array.isArray(releve) ? releve : [])) {
@@ -652,17 +666,18 @@ function monter(app, ctx) {
             aujourdhui, maintenant, par: req.auth.username,
             etats: Array.isArray(matchs) ? agents.etatsDesClubs(matchs, maintenant) : null,
             statsDe: nom => index.get(cle(nom)) || null,
+            pointsDe: saison && Array.isArray(saison.players) ? scoring.lecteurPointsJoueur(saison.players) : null,
             blessesConnus: Array.isArray(rapport),
             blessureDe: (nom, club) => agents.blessureDans(rapport, nom, club)
         };
     }
 
-    /** Les contrôles communs : pool tête-à-tête repêché, et l'équipe de la personne. */
+    /** Les contrôles communs : pool repêché, agents libres ouverts, et l'équipe de la personne. */
     function equipeQuiBouge(data, req) {
-        if (data.poolMode !== 'head-to-head') throw new ErreurMetier(400, "Les agents libres n'existent qu'en tête-à-tête.");
+        if (agents.limiteAjouts(data) === 0) throw new ErreurMetier(400, "Les agents libres sont fermés dans ce pool.");
         if (!checkIfDraftComplete(data)) throw new ErreurMetier(409, "Les agents libres s'ouvrent une fois le repêchage terminé.");
         const nomEquipe = authz.equipeDe(data, req.auth.username);
-        if (!nomEquipe) throw new ErreurMetier(403, "Vous n'êtes dans aucune équipe de ce pool.");
+        if (!nomEquipe) throw new ErreurMetier(403, "Tu n'es dans aucune équipe de ce pool.");
         return nomEquipe;
     }
 
@@ -801,7 +816,7 @@ function monter(app, ctx) {
                         throw new ErreurMetier(409, "Le banc se gère une fois le repêchage terminé.");
                     }
                     const nomEquipe = authz.equipeDe(data, req.auth.username);
-                    if (!nomEquipe) throw new ErreurMetier(403, "Vous n'êtes dans aucune équipe de ce pool.");
+                    if (!nomEquipe) throw new ErreurMetier(403, "Tu n'es dans aucune équipe de ce pool.");
 
                     const equipe = data.teams[nomEquipe];
                     const verrouille = contexte.etats

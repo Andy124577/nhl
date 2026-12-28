@@ -71,7 +71,7 @@
         const select = $id('maxPlayers');
         const stepper = document.querySelector('[data-select-stepper="maxPlayers"]');
         if (!select || !stepper) return;
-        const options = Array.from(select.options).map(o => Number(o.value));
+        const options = Array.from(select.options).filter(o => !o.disabled).map(o => Number(o.value));
         const v = Number(select.value);
         stepper.querySelector('output').textContent = v;
         stepper.querySelector('[data-step="-1"]').disabled = v <= options[0];
@@ -87,6 +87,46 @@
                 b.className = i === 0 ? 'is-me' : i < v ? 'is-on' : '';
             });
         }
+    }
+
+    /**
+     * En tête-à-tête, les duels se jouent à deux : seuls les nombres pairs
+     * restent choisissables. Un impair déjà choisi monte à la place suivante ;
+     * au retour en cumulatif, tous les nombres reviennent.
+     */
+    function majParite(duels) {
+        const select = $id('maxPlayers');
+        if (!select) return;
+        const impair = Number(select.value) % 2 !== 0;
+        Array.from(select.options).forEach(o => { o.disabled = duels && Number(o.value) % 2 !== 0; });
+        if (duels && impair) {
+            select.selectedIndex = Math.min(select.options.length - 1, select.selectedIndex + 1);
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        majParticipants();
+    }
+
+    /** Les points de chaque barème, en une ligne sous son nom. */
+    function ecrireBaremes() {
+        if (!window.BAREMES) return;
+        const n = v => v.toLocaleString('fr-CA').replace('-', '−');
+        document.querySelectorAll('[data-bareme]').forEach(cible => {
+            const v = BAREMES[cible.dataset.bareme].valeurs;
+            cible.textContent = [
+                ['But', v.goal], ['Passe', v.assist], ['Tir', v.shot], ['+/−', v.plusMinus],
+                ['But gagnant', v.gameWinningGoal, '+'], ['Victoire', v.win], ['Blanchissage', v.shutout, '+'],
+                ['Arrêt', v.save], ['But accordé', v.goalsAgainst]
+            ].filter(([, valeur]) => valeur).map(([nom, valeur, plus]) => `${nom} ${plus || ''}${n(valeur)}`).join(' · ');
+        });
+    }
+
+    /** Les options du mode choisi, et la limite d'agents libres s'ils sont permis. */
+    function majOptionsDuMode(duels) {
+        document.querySelectorAll('[data-mode-plus]').forEach(bloc => {
+            bloc.hidden = (bloc.dataset.modePlus === 'duels') !== duels;
+        });
+        const agents = $id('agentsLibres');
+        if (agents) $id('agentsLimites').hidden = !agents.checked;
     }
 
     function majBouton() {
@@ -139,10 +179,11 @@
             stepperMax.addEventListener('click', e => {
                 const b = e.target.closest('[data-step]');
                 if (!b || b.disabled) return;
-                const i = select.selectedIndex + Number(b.dataset.step);
+                const pas = Number(b.dataset.step);
+                let i = select.selectedIndex + pas;
+                while (select.options[i] && select.options[i].disabled) i += pas;
                 if (i < 0 || i >= select.options.length) return;
                 select.selectedIndex = i;
-                // updatePoolModeInfo (equipes.js) écoute ce « change ».
                 select.dispatchEvent(new Event('change', { bubbles: true }));
                 majParticipants();
             });
@@ -158,6 +199,17 @@
         }
 
         ['clanName', 'teamName'].forEach(id => $id(id).addEventListener('input', majBouton));
+
+        // Le mode de jeu change (updatePoolModeInfo, equipes.js).
+        document.addEventListener('fz-mode-pool', e => {
+            const duels = !!(e.detail && e.detail.duels);
+            majParite(duels);
+            majOptionsDuMode(duels);
+        });
+        ecrireBaremes();
+        const enDuels = () => (document.querySelector('input[name="poolMode"]:checked') || {}).value === 'head-to-head';
+        $id('agentsLibres')?.addEventListener('change', () => majOptionsDuMode(enDuels()));
+        majOptionsDuMode(enDuels());
 
         majMaximums();
         majTotal();

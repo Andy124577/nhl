@@ -14,7 +14,7 @@ function servie(options = {}) {
         kind: options.kind || 'trade_received',
         pool: options.pool || 'Ligue',
         titre: options.titre || "Proposition d'échange reçue",
-        detail: options.detail || 'Équipe 2 vous offre A contre B. Votre réponse est attendue.',
+        detail: options.detail || 'Équipe 2 t’offre A contre B. Ta réponse est attendue.',
         action: options.action || 'Examiner la proposition',
         urgent: options.urgent !== false,
         expiree: options.expiree === true,
@@ -110,7 +110,7 @@ describe('la cloche au-dessus des notifications du serveur', () => {
         const navigateur = await createNotificationBrowser({
             serverNotifications: [servie({
                 id: 'turn:Ligue:3', kind: 'turn_current', type: 'repechage',
-                titre: 'Votre tour de repêchage est passé', urgent: false, expiree: true,
+                titre: 'Ton tour de repêchage est passé', urgent: false, expiree: true,
                 href: 'draftActif.html?pool=Ligue'
             })]
         });

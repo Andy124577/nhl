@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Alertes sur l'appareil (services/push.js, routes/push.js) : « C'est à votre
+ * Alertes sur l'appareil (services/push.js, routes/push.js) : « C'est à ton
  * tour » doit partir vers les navigateurs abonnés de l'équipe qui prend la
  * main — une fois par tour, jamais pour un réessai ni pour un refus — et se
  * lire à l'arrivée.
@@ -185,7 +185,7 @@ test('chaque navigateur abonné de l’équipe reçoit une alerte qu’il est se
 
     for (const [appareil, envoi] of [[telephone, h.envois.find(e => e.url === telephone.abonnement.endpoint)],
                                      [ordinateur, h.envois.find(e => e.url === ordinateur.abonnement.endpoint)]]) {
-        assert.equal(lire(appareil, envoi).titre, "C'est à votre tour de choisir");
+        assert.equal(lire(appareil, envoi).titre, "C'est à ton tour de choisir");
         const vapid = verifierVapid(envoi.options.headers.Authorization);
         assert.equal(vapid.valide, true);
         assert.equal(vapid.cle, CLES.clePublique);
@@ -383,7 +383,7 @@ test('le départ du repêchage alerte l’équipe qui ouvre le bal, et elle seul
 
     const recus = await r.recus();
     assert.equal(recus.total, 1, '« Repêchage commencé » reste dans la cloche');
-    assert.equal(recus.alice[0].titre, "C'est à votre tour de choisir");
+    assert.equal(recus.alice[0].titre, "C'est à ton tour de choisir");
     assert.equal(recus.alice[0].url, 'draftActif.html?pool=Ligue');
 
     const cloche = r.etat.notifications.filter(n => n.type === evenements.NOTIFICATION.VOTRE_TOUR);

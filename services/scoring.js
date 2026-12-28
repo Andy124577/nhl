@@ -222,7 +222,7 @@ function creerServicePointage({
      * point » et « aucune donnée » est portée par `matchs`, pas devinée par
      * l'affichage.
      */
-    async function detailEquipe(teamData, { debut, fin, saison, mode = scoring.MODES.H2H, direct = null, aujourdhui = null }) {
+    async function detailEquipe(teamData, { debut, fin, saison, mode = scoring.MODES.H2H, bareme = null, direct = null, aujourdhui = null }) {
         const alignement = alignementDe(teamData);
         const cumulatif = mode === scoring.MODES.CUMULATIF;
 
@@ -268,8 +268,8 @@ function creerServicePointage({
             if (!enBase.has(cle)) enBase.set(cle, new Set());
             enBase.get(cle).add(Number(ligne.game_id));
             const total = cumul.get(cle);
-            total.fantasyPoints += scoring.pointsFeuilleDeMatch(ligne);
-            total.points += scoring.pointsFeuilleSelonMode(ligne, mode);
+            total.fantasyPoints += scoring.pointsFeuilleDeMatch(ligne, bareme);
+            total.points += scoring.pointsFeuilleSelonMode(ligne, mode, bareme);
             total.matchs += 1;
             if (scoring.estGardien(ligne)) {
                 total.wins += ligne.decision === 'W' ? 1 : 0;
@@ -373,7 +373,7 @@ function creerServicePointage({
      */
     async function pointsEquipe(teamData, { debut, fin, saison, mode = 'head-to-head',
                                             baseAlignement = BASE_ALIGNEMENT.COURANT,
-                                            ingestion = null }) {
+                                            bareme = null, ingestion = null }) {
         const alignement = alignementDe(teamData);
 
         if (alignement.joueurs.length === 0) {
@@ -389,7 +389,7 @@ function creerServicePointage({
         // Au cumulatif : les matchs du soir pas encore en base, et les
         // victoires des clubs repêchés — le Total les compte, la période aussi.
         const direct = cumulatif && apportsEnDirect ? await lireSansPanne(apportsEnDirect, []) : null;
-        const joueurs = await detailEquipe(teamData, { debut, fin, saison, mode, direct });
+        const joueurs = await detailEquipe(teamData, { debut, fin, saison, mode, bareme, direct });
         const club = cumulatif
             ? await composanteClubCumulatif(alignement, { debut, fin, saison, direct })
             : composanteClub(alignement, mode);

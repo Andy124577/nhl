@@ -58,7 +58,7 @@ function getCurrentTeamStats(teamFullName) {
 document.addEventListener("DOMContentLoaded", async () => {
     const clanName = localStorage.getItem("draftClan");
     if (!clanName) {
-        await fzAlert({ type: 'info', title: 'Aucun pool sélectionné', message: 'Choisissez un pool pour revoir ses sélections.', confirmLabel: 'Voir mes pools', dismissible: false });
+        await fzAlert({ type: 'info', title: 'Aucun pool sélectionné', message: 'Choisis un pool pour revoir ses sélections.', confirmLabel: 'Voir mes pools', dismissible: false });
         window.location.href = "classement.html";
         return;
     }
@@ -102,7 +102,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const clan = draftData[clanName];
 
         if (!clan) {
-            fzAlert({ type: 'error', title: 'Pool introuvable', message: `Le pool « ${clanName} » n’existe plus ou vous n’en faites plus partie.` });
+            fzAlert({ type: 'error', title: 'Pool introuvable', message: `Le pool « ${clanName} » n’existe plus ou tu n’en fais plus partie.` });
             return;
         }
 

@@ -574,10 +574,10 @@
         const r = etatRecherche(pool.name);
         return `
             <section class="rp-card rp-invite" aria-labelledby="rpInviteTitre">
-                ${teteCarte('inviter', 'Inviter des joueurs', '', 'rpInviteTitre')}
-                <p class="rp-card-sub" id="rpInviteSub">La personne reçoit une notification et entre d’un clic,
-                    sans le mot de passe du pool.</p>
+                ${teteCarte('inviter', 'Invite tes amis', '', 'rpInviteTitre')}
                 <div class="rp-invite-corps">
+                    <button type="button" class="rp-invite-lien" id="rpInviter">${ico('lien', 20)}<span>Envoyer le lien ou montrer le code QR</span></button>
+                    <p class="rp-invite-ou" id="rpInviteSub">Déjà sur Fantazy ? Invite son compte : il entre d’un clic, sans mot de passe.</p>
                     <div class="rp-search${r.enCours ? ' is-busy' : ''}" id="rpSearch">
                         <span class="rp-search-ico" aria-hidden="true">${icone('search', 18)}</span>
                         <input type="search" id="rpInviteQ" class="rp-search-input" maxlength="40"
@@ -826,13 +826,13 @@
      * le lien à copier, le nom de son équipe — et, dans une file
      * instantanée, la sortie.
      */
-    function blocReglages(pool, etat, instantane, moi) {
+    function blocReglages(pool, etat, instantane, moi, avecInvitation) {
         const plein = etat.inscrits >= etat.max;
         const mienne = equipesEligibles(pool.data).find(([, equipe]) => (equipe.members || []).includes(moi));
-        const lien = instantane ? '' : rangeeReglage({
+        // Quand la carte « Invite tes amis » est là, son bouton suffit.
+        const lien = instantane || avecInvitation ? '' : rangeeReglage({
             id: 'rpInviter', icone: 'lien', titre: 'Lien d’invitation',
             sous: `${plein ? 'Pool complet · ' : ''}Pour un ami qui n’a pas encore de compte`,
-            fin: '<span class="rp-row-action" data-rp-copie aria-live="polite">Copier</span>'
         });
         const quitter = instantane ? rangeeReglage({
             id: 'rpQuitter', classe: 'is-danger', icone: 'sortie', titre: 'Quitter la file',
@@ -934,11 +934,12 @@
                     ${instantane ? barre : blocTuiles(pool, etat, jeSuisCreateur, createur)}
                     ${rendreInscrits(pool, etat, createur)}
                     ${attente}
+                    ${instantane ? '' : `<a class="rp-essai" href="essai-repechage.html?pool=${encodeURIComponent(pool.name)}">Te pratiquer : repêchage d’essai</a>`}
                 </section>
                 ${depart}
                 ${inviterParNom ? blocInviter(pool) : ''}
                 ${instantane ? '' : blocOrdre(pool, jeSuisCreateur)}
-                ${blocReglages(pool, etat, instantane, moi)}
+                ${blocReglages(pool, etat, instantane, moi, inviterParNom)}
             </div>`;
 
         document.getElementById('rpQuitter')?.addEventListener('click', quitterLaFile);
@@ -946,7 +947,7 @@
         document.getElementById('rpDateChoisir')?.addEventListener('click', () => choisirDate(pool));
         document.getElementById('rpDateRetirer')?.addEventListener('click', () => retirerDate(pool));
         document.getElementById('rpDateCalendrier')?.addEventListener('click', () => ajouterAuCalendrier(pool));
-        document.getElementById('rpInviter')?.addEventListener('click', () => inviter(pool.name));
+        document.getElementById('rpInviter')?.addEventListener('click', () => inviter(pool));
         document.getElementById('rpRoueTourner')?.addEventListener('click', () => tournerLaRoue(pool.name, false));
         document.getElementById('rpRoueTout')?.addEventListener('click', () => tournerLaRoue(pool.name, true));
         brancherInvitations(pool);
@@ -1064,23 +1065,10 @@
         if (delai && window.FZPool) delai.textContent = FZPool.timeUntil(delai.dataset.date) || 'Départ imminent…';
     }, 30000);
 
-    /** Le lien « Rejoindre » filtré sur ce pool, dans le presse-papiers. */
-    async function inviter(nomPool) {
-        const libelle = document.querySelector('#rpInviter [data-rp-copie]');
-        const lien = `${window.location.origin}/rejoindre-pool.html?q=${encodeURIComponent(nomPool)}`;
-        try {
-            await navigator.clipboard.writeText(lien);
-            if (libelle) libelle.textContent = 'Copié !';
-        } catch (e) {
-            // Presse-papiers refusé (page non sécurisée, permission) : le
-            // lien s'affiche, sélectionné, avec son propre bouton Copier.
-            fzCopy({
-                title: 'Lien d’invitation',
-                message: 'Envoie ce lien à tes amis : il les mène directement à ton pool.',
-                value: lien
-            });
-        }
-        if (libelle) setTimeout(() => { libelle.textContent = 'Copier'; }, 2500);
+    /** Le lien, le partage et le code QR (invitation.js). */
+    function inviter(pool) {
+        const etat = FZPool.draftState(pool.data);
+        FZInvite.ouvrir({ nom: pool.name, inscrits: etat.inscrits, max: etat.max, motDePasse: !!pool.data.hasPassword });
     }
 
     /**

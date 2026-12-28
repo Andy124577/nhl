@@ -43,7 +43,7 @@ test('« Repêchage automatique terminé » reste jusqu’à la saison suivante'
     assert.equal(estPerimee(n, poolNeuf(), MOI), true);
 });
 
-test('« C’est votre tour » disparaît dès que le tour est joué', () => {
+test('« C’est ton tour » disparaît dès que le tour est joué', () => {
     const pool = poolEnCours();
     assert.equal(estPerimee(notif(NOTIFICATION.VOTRE_TOUR, { pickIndex: 1 }), pool, { username: 'bob' }), false);
     assert.equal(estPerimee(notif(NOTIFICATION.VOTRE_TOUR, { pickIndex: 0 }), pool, MOI), true);
@@ -53,7 +53,7 @@ test('« C’est votre tour » disparaît dès que le tour est joué', () => {
         { expiresAt: new Date(Date.now() - 1) }), pool, MOI), true);
 });
 
-test('« Fantazy a choisi pour vous » disparaît à la fin du repêchage', () => {
+test('« Fantazy a choisi pour toi » disparaît à la fin du repêchage', () => {
     const n = notif(NOTIFICATION.CHOIX_AUTO, { pickIndex: 0 });
     assert.equal(estPerimee(n, poolEnCours(), MOI), false);
     assert.equal(estPerimee(n, poolTermine(), MOI), true);

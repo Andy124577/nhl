@@ -41,7 +41,7 @@ test('une équipe qui a échangé ce mois-ci attend le 1er du mois suivant', () 
     assert.equal(echanges.aEchangeCeMois({}, 'Équipe 1', maintenant), false);
 
     assert.equal(echanges.refusEchangeDuMois(pool, { fromTeam: 'Équipe 1', toTeam: 'Équipe 2', moi: 'Équipe 1', maintenant }),
-        'Votre équipe a déjà conclu son échange du mois. Prochain échange possible le 1er octobre.');
+        'Ton équipe a déjà conclu son échange du mois. Prochain échange possible le 1er octobre.');
     assert.equal(echanges.refusEchangeDuMois(pool, { fromTeam: 'Équipe 2', toTeam: 'Équipe 1', moi: 'Équipe 2', maintenant }),
         'Équipe 1 a déjà conclu son échange du mois. Prochain échange possible le 1er octobre.');
     assert.equal(echanges.refusEchangeDuMois(pool, { fromTeam: 'Équipe 2', toTeam: 'Équipe 3', maintenant }), null);
@@ -74,7 +74,7 @@ test('après un échange conclu, aucune des deux équipes ne peut en proposer un
         // Les joueurs ont changé de camp : Alice a maintenant Joueur B.
         const encore = await proposer(h, ALICE, 'Équipe 1', 'Équipe 2', retour, offre);
         assert.equal(encore.statusCode, 409);
-        assert.match(encore.body.message, /Votre équipe a déjà conclu son échange du mois/);
+        assert.match(encore.body.message, /Ton équipe a déjà conclu son échange du mois/);
         assert.equal(encore.body.code, 'echange_du_mois');
 
         const lui = await proposer(h, BOB, 'Équipe 2', 'Équipe 1', offre, retour);

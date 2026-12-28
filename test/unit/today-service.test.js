@@ -109,7 +109,7 @@ test('le tour de repêchage est la vedette, sans échéance inventée', async ()
     const charge = await h.aujourdhui.pour('alice');
 
     assert.equal(charge.vedette.urgence, priorite.URGENCE.VOTRE_TOUR);
-    assert.match(charge.vedette.titre, /votre tour/i);
+    assert.match(charge.vedette.titre, /ton tour/i);
     assert.equal(charge.vedette.echeance, null,
         'Fantazy ne chronomètre personne : un tour n a pas d échéance');
     assert.equal(charge.vedette.pool, 'Ligue');

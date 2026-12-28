@@ -144,7 +144,7 @@ function creerServiceAujourdhui({ store, db, usePostgres, pointage, serviceH2H,
             id: `turn:${pool.nom}:${indice}`,
             urgence: priorite.URGENCE.VOTRE_TOUR,
             pool: pool.nom,
-            titre: "C'est à votre tour de choisir",
+            titre: "C'est à ton tour de choisir",
             detail: `Choix ${indice + 1} sur ${total}. Les autres équipes attendent.`,
             action: 'Choisir un joueur',
             href: `draftActif.html?pool=${encodeURIComponent(pool.nom)}`,
@@ -257,7 +257,7 @@ function creerServiceAujourdhui({ store, db, usePostgres, pointage, serviceH2H,
                 const contexte = {
                     debut: fenetre.debut,
                     fin: dates.ajouterJours(aujourdhui, 1),
-                    saison, mode: 'head-to-head',
+                    saison, mode: 'head-to-head', bareme: pool.data.bareme,
                     baseAlignement: pointage.BASE_ALIGNEMENT.COURANT
                 };
                 const ingestion = await pointage.etatIngestion(contexte);
@@ -342,7 +342,7 @@ function creerServiceAujourdhui({ store, db, usePostgres, pointage, serviceH2H,
                 id: 'ce-soir',
                 urgence: priorite.URGENCE.INFORMATION,
                 titre: 'Calendrier du jour indisponible',
-                detail: 'Réessayez dans quelques minutes.',
+                detail: 'Réessaie dans quelques minutes.',
                 etat: 'indisponible'
             });
         }

@@ -187,7 +187,7 @@ function fzBuildPickedRow(pick, numeroChoix, mesChoix) {
     tdStatut.className = 'fzd-status-cell';
     const ronde = typeof fzRondeDe === 'function' && typeof draftData !== 'undefined'
         ? fzRondeDe(numeroChoix - 1, draftData) : 0;
-    tdStatut.textContent = [mesChoix ? '' : (moi && pick.team === moi ? 'Vous' : pick.team),
+    tdStatut.textContent = [mesChoix ? '' : (moi && pick.team === moi ? 'Toi' : pick.team),
         ronde ? `R${ronde}` : '', `C${numeroChoix}`].filter(Boolean).join(' · ');
     tr.appendChild(tdStatut);
 

@@ -483,7 +483,7 @@ function triPoolPossible() {
 function moyennesClassees() {
     if (poolTriDe !== currentStats) { poolTriDe = currentStats; poolTriFpts = null; poolTriPct = null; }
     if (!poolTriFpts) {
-        const D = FZDetention, joueurs = currentStats.players || [];
+        const D = FZDetention, joueurs = window.fzStatsDuPool ? fzStatsDuPool(currentStats.players || []) : currentStats.players || [];
         const avecMoy = joueurs.filter(p => D.moyenneFpts(p) != null);
         const seuils = {};
         for (const g of ['F', 'D', 'G']) seuils[g] = D.seuilDe(avecMoy.filter(p => D.groupeDe(p.position) === g));
@@ -752,7 +752,7 @@ async function populatePlayerTable(t) {
         const recherche = document.getElementById("searchInput").value.trim();
         e.innerHTML = buildTableHead(colonnesDuMode(colonnes), sortKey, 0)
             + buildEmptyState(colonnes.length, 'Aucun joueur trouvé',
-                recherche ? 'Vérifiez l\'orthographe, ou cherchez le sigle d\'un club (MTL).' : '');
+                recherche ? 'Vérifie l\'orthographe, ou cherche le sigle d\'un club (MTL).' : '');
         renderStatsPagination(0);
         return;
     }
@@ -1240,7 +1240,7 @@ async function switchToUser(t, e) {
             })
         })).ok ? (localStorage.setItem("username", e), localStorage.setItem("activeUser", e), window.location.reload()) : fzAlert({ type: 'error', title: 'Changement impossible', message: 'Le changement d’utilisateur a échoué.' })
     } catch (t) {
-        console.error("Error switching user:", t), fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' })
+        console.error("Error switching user:", t), fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' })
     }
 }
 

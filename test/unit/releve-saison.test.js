@@ -336,6 +336,6 @@ describe('rythmeDuJournal : la moyenne de FPts du tête-à-tête (andy, 2026-12-
     });
 
     test('journal vide : zéro match, rien à diviser', () => {
-        assert.deepEqual(R.rythmeDuJournal([], false), { fpts: 0, fptsMatchs: 0, recents: { matchs: 0, fpts: 0, glace: null }, tirs: 0, glace: null });
+        assert.deepEqual(R.rythmeDuJournal([], false), { fpts: 0, fptsSimple: 0, fptsButeurs: 0, fptsMatchs: 0, recents: { matchs: 0, fpts: 0, glace: null }, tirs: 0, glace: null });
     });
 });

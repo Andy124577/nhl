@@ -161,7 +161,7 @@ function buildPickCard(options) {
     // "à vous" rejoint le numéro plutôt que le badge séparé plus bas
     // (pick-card-live-badge, conservé pour le relief visuel de .is-my-turn) :
     // même repère que 3A/3B, "CHOIX 10 · À VOUS" en tête de carte.
-    choix.textContent = 'Choix ' + numero + (estMonTour ? ' · à vous' : '');
+    choix.textContent = 'Choix ' + numero + (estMonTour ? ' · à toi' : '');
     entete.appendChild(choix);
     if (ronde && !estMonTour) {
       const rondeSpan = document.createElement('span');
@@ -278,7 +278,7 @@ function buildPickCard(options) {
   // Ses propres tours se repèrent dans la bande : « Vous » plutôt que son
   // nom d'équipe, qu'on reconnaît moins vite que le mot.
   const estAMoi = !!equipePool && !!monEquipe && equipePool === monEquipe;
-  pool.textContent = estAMoi ? 'Vous' : (equipePool || '');
+  pool.textContent = estAMoi ? 'Toi' : (equipePool || '');
   pool.title = equipePool || '';
   if (estAMoi) carte.classList.add('is-mine');
   bas.appendChild(pool);
@@ -298,7 +298,7 @@ function buildPickCard(options) {
     carte.classList.add('is-my-turn');
     const badgeTour = document.createElement('span');
     badgeTour.className = 'pick-card-live-badge';
-    badgeTour.textContent = 'À vous';
+    badgeTour.textContent = 'À toi';
     carte.appendChild(badgeTour);
 
     // Bouton central : bascule sur l'onglet « Liste des joueurs »
@@ -320,7 +320,7 @@ function buildPickCard(options) {
     ? `${info.nom}${marque && marque.abbrev ? ' — ' + marque.abbrev : ''} — repêché par ${equipePool}`
     : (etat === 'current' ? `au tour de ${equipePool}` : `à venir — ${equipePool}`);
   carte.setAttribute('aria-label',
-    (estMonTour ? 'C\'est votre tour. ' : '') + `Choix ${numero} : ${etiquette}`);
+    (estMonTour ? 'C\'est ton tour. ' : '') + `Choix ${numero} : ${etiquette}`);
   if (etat === 'current') carte.setAttribute('aria-current', 'true');
 
   return carte;

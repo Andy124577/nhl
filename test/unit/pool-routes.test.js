@@ -85,6 +85,14 @@ test('le plafond de participants reste entre 2 et 20, dix par défaut', async ()
     assert.equal(h.lirePool('Sans Plafond').config.numGoalies, 1, 'une valeur illisible reprend le défaut');
 });
 
+test('en tête-à-tête, un nombre impair de participants monte d’une place', async () => {
+    const h = banc({});
+    await h.appeler('POST', '/create-clan', { auth: ALICE, body: { name: 'Duels', maxPlayers: 9, poolMode: 'head-to-head' } });
+    await h.appeler('POST', '/create-clan', { auth: ALICE, body: { name: 'Saison', maxPlayers: 9 } });
+    assert.equal(h.lirePool('Duels').maxPlayers, 10);
+    assert.equal(h.lirePool('Saison').maxPlayers, 9, 'le cumulatif accepte tous les nombres');
+});
+
 test('un nom de pool invalide ou grossier est refusé avant toute écriture', async () => {
     const h = banc({});
     for (const nom of ['ab', 'x'.repeat(31), 'nom<script>']) {
@@ -462,7 +470,7 @@ test('la nouvelle saison est réservée au créateur et suit le classement inver
     assert.equal(h.lirePool('Ligue').draftOrder[0], 'Dernier', 'le dernier choisit en premier');
 });
 
-test("jouer son tour éteint son « C'est votre tour » dans la cloche", async () => {
+test("jouer son tour éteint son « C'est ton tour » dans la cloche", async () => {
     const h = await poolPret();
     const premier = await h.appeler('POST', '/pick-player', {
         auth: ALICE, body: { clanName: 'Ligue', playerName: 'Joueur A', position: 'offensive', expectedPickIndex: 0 }

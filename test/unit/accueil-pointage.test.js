@@ -11,7 +11,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { chargerFonctions } = require('../fixtures/helpers.js');
-const { cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints } = require('../../lib/scoring.js');
+const { cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints, ajustementEquipe } = require('../../lib/scoring.js');
 
 const TROUSSE = {
     donnees: {
@@ -40,7 +40,7 @@ function charger({ trousse = TROUSSE } = {}) {
             teamsData: { teams: [{ teamFullName: 'Utah Hockey Club', wins: 4, otLosses: 1 }] }
         },
         idsTrousse: { donnees: null },
-        cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints,
+        cleDeNom, CLUBS_RENOMMES, goaliePoolPoints, clubPoolPoints, ajustementEquipe,
         FZDraftKit: trousse,
         window: { FZDraftKit: trousse, FZ_IDS_ERRONES: [] }
     });

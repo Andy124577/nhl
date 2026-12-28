@@ -31,8 +31,8 @@ function fzmDraftHeroHTML(state) {
     const round = Math.floor(state.pick / teams) + 1;
     const rounds = Math.max(round, Math.ceil(order.length / teams));
     const next = order.indexOf(state.team.name, state.pick);
-    const headline = state.myTurn ? 'C’est votre tour'
-        : next >= 0 ? `Votre tour dans ${next - state.pick} choix` : 'Repêchage en cours';
+    const headline = state.myTurn ? 'C’est ton tour'
+        : next >= 0 ? `Ton tour dans ${next - state.pick} choix` : 'Repêchage en cours';
     const started = Number(state.poolData.turnStartedAt) || 0;
     const portrait = fzdHeadshotByName('Mark Scheifele');
     return `
@@ -71,9 +71,9 @@ function fzmPreseasonHeroHTML(state) {
         : `<button type="button" class="fzm-pre-cta" data-fz-reglages="equipes">Voir les participants <span aria-hidden="true">→</span></button>`;
     return `
         <div class="fzm-pre-eyebrow">${eyebrow}</div>
-        <h2 class="fzm-pre-title">${fait ? 'Votre équipe est au complet'
+        <h2 class="fzm-pre-title">${fait ? 'Ton équipe est au complet'
             : escapeHTML(typeof fzdLibelleSaison === 'function' ? fzdLibelleSaison(state.target) : 'Saison en préparation')}</h2>
-        <p class="fzm-pre-sub">${fait ? 'Vos choix sont faits. Place au début de la saison !' : 'La saison approche. Finalisez votre formation !'}</p>
+        <p class="fzm-pre-sub">${fait ? 'Tes choix sont faits. Place au début de la saison !' : 'La saison approche. Finalise ta formation !'}</p>
         <div class="fzm-pre-countdown">${units.map(([lbl, val], i) => `
             <div class="fzm-pre-unit${i === units.length - 1 ? ' is-accent' : ''}"><strong>${val}</strong><span>${lbl}</span></div>`).join('')}
         </div>
@@ -131,7 +131,7 @@ function fzmPreseasonExtras(draftState, activeName) {
             <div class="fzm-wait">
                 <div class="fzm-wait-main">
                     <div class="fzm-wait-head">
-                        <span class="fzm-wait-title">${ready ? (admin ? 'Prêt : vous pouvez lancer' : 'Prêt : en attente de l’admin') : 'En attente de joueurs'}</span>
+                        <span class="fzm-wait-title">${ready ? (admin ? 'Prêt : tu peux lancer' : 'Prêt : en attente de l’admin') : 'En attente de joueurs'}</span>
                         <span class="fzm-wait-count"><strong>${draftState.inscrits}</strong>/${draftState.max} gérants inscrits</span>
                     </div>
                     <div class="fzm-wait-bar" aria-hidden="true">${segments}</div>
@@ -329,29 +329,12 @@ async function fzmLoadNews() {
         </a>`).join('');
 }
 
-// « Inviter » : le lien de la page Rejoindre, déjà filtrée sur ce pool
-// (?q=, lu par equipes.js). La feuille de partage du téléphone quand il en a
-// une, sinon le presse-papiers.
-async function fzmInviter(bouton) {
+// « Inviter » : le lien, le partage et le code QR (invitation.js).
+function fzmInviter(bouton) {
     const nom = bouton.dataset.fzmInviter;
-    const url = new URL(`rejoindre-pool.html?q=${encodeURIComponent(nom)}`, location.href).href;
-    if (navigator.share) {
-        try {
-            await navigator.share({ title: 'Fantazy', text: `Rejoins mon pool « ${nom} » sur Fantazy !`, url });
-            return;
-        } catch (err) {
-            if (err.name === 'AbortError') return;
-        }
-    }
-    const label = bouton.querySelector('span');
-    try {
-        await navigator.clipboard.writeText(url);
-        label.textContent = 'Lien copié';
-    } catch (err) {
-        label.textContent = 'Copie impossible';
-    }
-    clearTimeout(bouton._fzmReset);
-    bouton._fzmReset = setTimeout(() => { label.textContent = 'Inviter'; }, 2200);
+    const pool = window.FZPool && FZPool.all()[nom];
+    const etat = pool ? FZPool.draftState(pool) : {};
+    FZInvite.ouvrir({ nom, inscrits: etat.inscrits, max: etat.max, motDePasse: !!(pool && pool.hasPassword) });
 }
 
 function fzmIcon(paths) {

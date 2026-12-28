@@ -57,6 +57,7 @@ const { creerPresence } = require("./services/presence.js");
 const routesIdentite = require("./routes/identity.js");
 const routesGoogle = require("./routes/google.js");
 const routesPools = require("./routes/pools.js");
+const series = require("./lib/series.js");
 const routesRepechage = require("./routes/draft.js");
 const routesInstantane = require("./routes/instantDraft.js");
 const routesEchanges = require("./routes/trades.js");
@@ -65,6 +66,7 @@ const routesRecords = require("./routes/records.js");
 const routesSequences = require("./routes/sequences.js");
 const routesSoiree = require("./routes/soiree.js");
 const routesRecents = require("./routes/recents.js");
+const routesMessages = require("./routes/messages.js");
 const routesNotifications = require("./routes/notifications.js");
 const routesAujourdhui = require("./routes/today.js");
 const routesInvitations = require("./routes/invitations.js");
@@ -388,7 +390,7 @@ function imgFilter(req, file, cb) {
     if (ALLOWED_MIME.includes(file.mimetype)) {
         cb(null, true);
     } else {
-        cb(new Error('Type de fichier non autorisé. Utilisez JPEG, PNG ou WebP.'), false);
+        cb(new Error('Type de fichier non autorisé. Utilise JPEG, PNG ou WebP.'), false);
     }
 }
 
@@ -621,6 +623,8 @@ async function construireCalendrierH2H(nomPool) {
             data.h2hData.matchups = calendrier;
             data.h2hData.standings = data.h2hData.standings || {};
             equipes.forEach(e => ensureStandingsEntry(data.h2hData.standings, e.name));
+            // Avec les séries, les duels des dernières semaines dépendent du classement.
+            series.viderSemaines(data);
 
             console.log(`📅 Calendrier bâti pour ${nomPool} : ${calendrier.length} semaines`);
             return { valeur: { semaines: calendrier.length } };
@@ -788,6 +792,7 @@ contexteRoutes.blessesLNH = async () => ((await lireRapportBlesses()) || {}).inj
 // position, recrue), et le rapport des blessures — null s'il manque, ce qui
 // n'est pas « personne n'est blessé ».
 contexteRoutes.statsJoueurs = async () => (await loadCurrentStats()).players || [];
+contexteRoutes.relevesSaison = () => relevesAvecDirect();
 contexteRoutes.rapportBlesses = async () => {
     const rapport = await lireRapportBlesses();
     return rapport ? (rapport.injuries || []) : null;
@@ -820,6 +825,7 @@ routesSequences.monter(app, { ...contexteRoutes, saisonCourante: () => currentSe
 routesSoiree.monter(app, contexteRoutes);
 contexteRoutes.decrireActivite = routesNotifications.monter(app, contexteRoutes).decrire;
 routesRecents.monter(app, contexteRoutes);
+routesMessages.monter(app, contexteRoutes);
 routesInvitations.monter(app, contexteRoutes);
 routesAujourdhui.monter(app, contexteRoutes);
 routesPhotos.monter(app, contexteRoutes);
@@ -1020,7 +1026,7 @@ app.post("/upload/user-avatar", (req, res, next) => auth.requireAuth(req, res, n
 // Multer error handler (file type / size rejections)
 app.use((err, req, res, next) => {
     if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({ message: "Cette image dépasse 8 Mo. Choisissez-en une plus légère." });
+        return res.status(400).json({ message: "Cette image dépasse 8 Mo. Choisis-en une plus légère." });
     }
     if (err instanceof multer.MulterError || err.message?.includes('non autorisé')) {
         return res.status(400).json({ message: err.message });
@@ -5583,6 +5589,7 @@ async function realignerDepartsH2H() {
                         }
                         h2hCible.seasonWeeks = Array.isArray(h2hCible.matchups)
                             ? h2hCible.matchups.length : nbSemaines;
+                        series.viderSemaines(data);
                         return { valeur: { depart: cible, semaines: h2hCible.seasonWeeks } };
                     }
                 });
@@ -6055,9 +6062,10 @@ async function warmStatsOnStartup() {
             refaitStats = rafraichirStatsUneFois(`startup check — ${reason}`)
                 .then(() => console.log("✅ Background stats refresh done"));
         } else if (saison.hasStarted && (stats.players || []).length
-            && !stats.players.some(p => p && p.fptsMatchs != null)) {
+            && !stats.players.some(p => p && p.fptsMatchs != null && p.fptsSimple != null)) {
             // Relevé d'avant les moyennes de FPts du tête-à-tête (fpts,
-            // fptsMatchs, lib/releveSaison.js) : refait une fois, en fond.
+            // fptsMatchs, et leurs barèmes, lib/releveSaison.js) : refait
+            // une fois, en fond.
             // D'ici là, l'estimation des duels garde son ancien calcul.
             console.log('📊 Background stats refresh triggered: moyennes de FPts absentes du relevé');
             refaitStats = rafraichirStatsUneFois('moyennes de FPts absentes du relevé')

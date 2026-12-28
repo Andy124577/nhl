@@ -234,7 +234,7 @@ function monter(app, ctx) {
             if (refusNom) return res.status(400).json({ message: refusNom });
             if (contientGrossierete(username)) {
                 return res.status(400).json({
-                    message: "Ce nom d'utilisateur contient un terme inapproprié. Choisissez-en un autre."
+                    message: "Ce nom d'utilisateur contient un terme inapproprié. Choisis-en un autre."
                 });
             }
             // Le courriel est obligatoire : sans lui, un mot de passe oublié
@@ -446,7 +446,7 @@ function monter(app, ctx) {
                 });
             }
             if (typeof actuel !== 'string' || !actuel) {
-                return res.status(400).json({ message: "Saisissez votre mot de passe actuel." });
+                return res.status(400).json({ message: "Saisis ton mot de passe actuel." });
             }
 
             // Le nouveau d'abord : une faute de frappe dans le nouveau mot de
@@ -496,7 +496,7 @@ function monter(app, ctx) {
             }
 
             logger.log(`🔑 Mot de passe changé : ${username}`);
-            res.json({ message: "Mot de passe changé. Vos autres appareils ont été déconnectés." });
+            res.json({ message: "Mot de passe changé. Tes autres appareils ont été déconnectés." });
         } catch (erreur) {
             logger.error('Erreur au changement de mot de passe :', erreur);
             res.status(500).json({ message: "Erreur interne du serveur." });
@@ -811,6 +811,7 @@ function monter(app, ctx) {
             // Les navigateurs abonnés aux alertes : lequel, et depuis quand.
             // Pas leurs clés, qui ne servent qu'à chiffrer pour eux.
             let appareilsAlertes = [];
+            let messages = [];
             if (usePostgres) {
                 try {
                     const identifiant = await db.getUserId(username);
@@ -819,6 +820,9 @@ function monter(app, ctx) {
                         if (typeof db.exportPushSubscriptionsForUser === 'function') {
                             appareilsAlertes = (await db.exportPushSubscriptionsForUser(identifiant))
                                 .map(a => ({ navigateur: a.user_agent || null, depuis: a.created_at }));
+                        }
+                        if (typeof db.exportPoolMessagesForUser === 'function') {
+                            messages = await db.exportPoolMessagesForUser(identifiant);
                         }
                     }
                 } catch (erreur) {
@@ -837,7 +841,8 @@ function monter(app, ctx) {
                 },
                 pools,
                 notifications,
-                appareilsAlertes
+                appareilsAlertes,
+                messages
             });
         } catch (erreur) {
             logger.error("Erreur à l'export du compte :", erreur);
@@ -941,7 +946,7 @@ function monter(app, ctx) {
     async function refuserPiloteDechu(req, res) {
         if (await piloteEncoreAdmin(req)) return false;
         res.status(403).json({
-            message: "La session d'administration qui a ouvert cette bascule n'est plus valable. Reconnectez-vous.",
+            message: "La session d'administration qui a ouvert cette bascule n'est plus valable. Reconnecte-toi.",
             code: 'bascule_perimee'
         });
         return true;

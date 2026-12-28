@@ -116,7 +116,7 @@ function monter(app, ctx) {
         const corps = req.body || {};
         const type = corps.type;
         const url = typeof corps.url === 'string' ? corps.url : '';
-        const DEJA_PARTIE = "Cette photo a déjà été retirée ou remplacée. Rechargez la liste.";
+        const DEJA_PARTIE = "Cette photo a déjà été retirée ou remplacée. Recharge la liste.";
 
         try {
             if (type === 'avatar') {

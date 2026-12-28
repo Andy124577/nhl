@@ -511,7 +511,7 @@
 
         } catch (erreur) {
             console.error('Repêchage instantané impossible :', erreur);
-            fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' });
+            fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' });
         } finally {
             enCours = false;
             liberer();
@@ -581,7 +581,7 @@
 
         } catch (erreur) {
             console.error('Sortie du repêchage instantané impossible :', erreur);
-            fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' });
+            fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' });
             return false;
         } finally {
             enCours = false;

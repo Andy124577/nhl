@@ -102,7 +102,7 @@ function creerMagasinPhotos({ db, usePostgres, racine, logger = console, optimis
                 return { ok: false, code: 503, message: "Le téléversement de photos est momentanément indisponible." };
             }
             logger.warn?.('⚠️ Image illisible :', erreur && erreur.message);
-            return { ok: false, code: 400, message: "Cette image est illisible ou endommagée. Choisissez-en une autre." };
+            return { ok: false, code: 400, message: "Cette image est illisible ou endommagée. Choisis-en une autre." };
         }
     }
 

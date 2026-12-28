@@ -267,7 +267,7 @@ function fzDeskRenderSelecteur(me, cible) {
         select.replaceChildren(...equipes.map(nom => {
             const opt = document.createElement('option');
             opt.value = nom;
-            opt.textContent = nom === me ? `${nom} (vous)` : nom;
+            opt.textContent = nom === me ? `${nom} (toi)` : nom;
             return opt;
         }));
         select.dataset.cle = cle;
@@ -665,7 +665,7 @@ function fzDeskBuildChoix(tour, moi) {
 
     const proprio = document.createElement('span');
     proprio.className = 'fzd-pick-owner';
-    proprio.textContent = aMoi ? 'Vous' : (tour.equipePool || '');
+    proprio.textContent = aMoi ? 'Toi' : (tour.equipePool || '');
     proprio.title = tour.equipePool || '';
     corps.appendChild(proprio);
 
@@ -1196,7 +1196,7 @@ function fzDeskDecorateRows() {
    4. LE TOUR — TUILE DE LA BANDE ET PASTILLE DE LA BARRE DU HAUT
    ------------------------------------------------------------
    Deux lectures du même état : la tuile à gauche du carrousel dit
-   qui est au bâton (« C'est votre tour » / « Au tour de »), à quel
+   qui est au bâton (« C'est ton tour » / « Au tour de »), à quel
    choix, et depuis combien de temps ; la pastille de la barre du
    haut dit dans combien de choix vient le mien.
 
@@ -1321,9 +1321,9 @@ function fzDeskRenderTuile(t, precedent) {
         choix.textContent = `${t.total} choix`;
         equipe.textContent = 'Terminé';
     } else {
-        kicker.textContent = monTour ? "C'est votre tour" : 'Au tour de';
+        kicker.textContent = monTour ? "C'est ton tour" : 'Au tour de';
         choix.textContent = `Choix ${t.index + 1}/${t.total}${t.ronde ? ' · R' + t.ronde : ''}`;
-        equipe.textContent = monTour ? 'Vous' : t.equipe;
+        equipe.textContent = monTour ? 'Toi' : t.equipe;
     }
     equipe.title = enCours && !monTour ? t.equipe : '';
 
@@ -1345,7 +1345,7 @@ function fzDeskRenderTuile(t, precedent) {
 
     // Annoncé une fois par tour, jamais à chaque seconde du chrono.
     const annonce = !enCours ? '' : monTour
-        ? `C'est votre tour. Choix ${t.index + 1} sur ${t.total}.`
+        ? `C'est ton tour. Choix ${t.index + 1} sur ${t.total}.`
         : `Au tour de ${t.equipe}. Choix ${t.index + 1} sur ${t.total}.`;
     if (annonce !== fzDeskAnnonce) {
         fzDeskAnnonce = annonce;
@@ -1371,9 +1371,9 @@ function fzDeskRenderPastilleNav(t) {
     let texte = '';
     if (t.etat === 'fini') texte = 'Repêchage terminé';
     else if (t.etat === 'enCours' && t.moi) {
-        if (t.monTour) texte = "C'est votre tour";
+        if (t.monTour) texte = "C'est ton tour";
         else if (t.complet) texte = 'Alignement complet';
-        else if (t.avant > 0) texte = `Votre tour dans ${t.avant} choix`;
+        else if (t.avant > 0) texte = `Ton tour dans ${t.avant} choix`;
     }
     pastille.textContent = texte;
     pastille.hidden = !texte;

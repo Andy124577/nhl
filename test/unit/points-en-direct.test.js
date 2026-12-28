@@ -755,10 +755,19 @@ describe('les Duels en direct : les FPts du tête-à-tête, match par match', ()
         ];
         const duels = duelsEnDirect({ matchs, feuilles, saison: SAISON });
         assert.deepEqual(duels.map(d => d.id), [2, 3], 'présaison exclue, triés');
-        assert.deepEqual(duels[0], { id: 2, jour: '2026-10-15', etat: 'LIVE', debut: '2026-10-15T23:00:00Z', clubs: ['VAN', 'EDM'], joueurs: { [MCDAVID]: 4 } });
+        assert.deepEqual(duels[0], { id: 2, jour: '2026-10-15', etat: 'LIVE', debut: '2026-10-15T23:00:00Z', clubs: ['VAN', 'EDM'], joueurs: { [MCDAVID]: 4 }, baremes: { simple: { [MCDAVID]: 3 }, buteurs: { [MCDAVID]: 6 } } });
         assert.equal('joueurs' in duels[1], false);
         assert.equal(duels[1].debut, '2026-10-16T00:00:00Z');
         assert.notEqual(signatureDuels(duels), signatureDuels([{ ...duels[0], joueurs: { [MCDAVID]: 4.5 } }, duels[1]]));
+    });
+
+    test('les buts : marqueur, passeurs et moment, sans la fusillade ; un but de plus se pousse', () => {
+        const but = { period: 2, periodDescriptor: { number: 2, periodType: 'REG' }, timeInPeriod: '11:03', playerId: MCDAVID, teamAbbrev: 'EDM', assists: [{ playerId: DRAISAITL }] };
+        const m = goals => ({ ...match(2, { etat: 'LIVE', home: 1 }), gameDate: '2026-10-15', goals });
+        const de = goals => duelsEnDirect({ matchs: [m(goals)], feuilles: new Map(), saison: SAISON });
+        const [d] = de([but, { ...but, periodDescriptor: { number: 5, periodType: 'SO' } }]);
+        assert.deepEqual(d.buts, [{ periode: 2, type: 'REG', temps: '11:03', club: 'EDM', marqueur: MCDAVID, passeurs: [DRAISAITL] }]);
+        assert.notEqual(signatureDuels(de([but])), signatureDuels(de([but, but])));
     });
 });
 

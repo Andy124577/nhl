@@ -242,7 +242,7 @@ function monter(app, ctx) {
             const enveloppe = await store.lire(nom);
             if (!enveloppe) return res.status(404).json({ message: "Pool introuvable." });
             if (!req.auth.isAdmin && !authz.estMembre(enveloppe.data, req.auth.username)) {
-                return res.status(403).json({ message: "Vous n'êtes pas membre de ce pool." });
+                return res.status(403).json({ message: "Tu n'es pas membre de ce pool." });
             }
 
             const username = req.auth.username;
@@ -278,7 +278,7 @@ function monter(app, ctx) {
             const enveloppe = await store.lire(nom);
             if (!enveloppe) return res.status(404).json({ message: "Pool introuvable." });
             if (!req.auth.isAdmin && !authz.estMembre(enveloppe.data, req.auth.username)) {
-                return res.status(403).json({ message: "Vous n'êtes pas membre de ce pool." });
+                return res.status(403).json({ message: "Tu n'es pas membre de ce pool." });
             }
 
             const echanges = await db.getTradesForPools([nom], ['completed']);
@@ -348,7 +348,7 @@ function monter(app, ctx) {
                         throw new ErreurMetier(409, "La proposition d'origine n'est plus en attente.", { statut: original.status });
                     }
                     if (original.data.toTeam !== fromTeam || original.data.fromTeam !== toTeam) {
-                        throw new ErreurMetier(400, "Une contre-offre répond à la personne qui vous a fait la proposition.");
+                        throw new ErreurMetier(400, "Une contre-offre répond à la personne qui t’a fait la proposition.");
                     }
                 }
 
@@ -367,7 +367,7 @@ function monter(app, ctx) {
                         "Le repêchage de ce pool n'est pas terminé. Les échanges ouvrent une fois tous les choix faits.");
                 }
                 if (!membresDe(data, fromTeam).includes(req.auth.username)) {
-                    throw new ErreurMetier(403, "Vous ne pouvez proposer un échange que depuis votre propre équipe.");
+                    throw new ErreurMetier(403, "Tu ne peux proposer un échange que depuis ta propre équipe.");
                 }
                 if (!data.teams[toTeam]) throw new ErreurMetier(404, "Équipe destinataire introuvable.");
                 if (membresDe(data, toTeam).length === 0) {
@@ -382,7 +382,7 @@ function monter(app, ctx) {
                 // pendant qu'un autre échange changeait ces alignements.
                 const pasAMoi = offering.filter(item => !teamHasPlayer(data.teams[fromTeam], item)).map(i => i.name);
                 if (pasAMoi.length > 0) {
-                    throw new ErreurMetier(409, `Vous ne possédez pas ${pasAMoi.join(', ')}.`);
+                    throw new ErreurMetier(409, `Tu ne possèdes pas ${pasAMoi.join(', ')}.`);
                 }
                 const pasALui = receiving.filter(item => !teamHasPlayer(data.teams[toTeam], item)).map(i => i.name);
                 if (pasALui.length > 0) {
@@ -636,7 +636,7 @@ function monter(app, ctx) {
                 const estDestinataire = membresDe(verrouille.data, trade.toTeam).includes(req.auth.username);
                 const estAuteur = membresDe(verrouille.data, trade.fromTeam).includes(req.auth.username);
                 if (!estDestinataire && !estAuteur && !req.auth.isAdmin) {
-                    throw new ErreurMetier(403, "Cette proposition ne vous concerne pas.");
+                    throw new ErreurMetier(403, "Cette proposition ne te concerne pas.");
                 }
 
                 await db.updateTradeInTx(tx.client, tradeId, 'declined', {
@@ -694,7 +694,7 @@ function monter(app, ctx) {
             const enveloppe = await store.lire(nom);
             if (!enveloppe) return res.status(404).json({ message: "Pool introuvable." });
             if (!req.auth.isAdmin && !authz.estMembre(enveloppe.data, req.auth.username)) {
-                return res.status(403).json({ message: "Vous n'êtes pas membre de ce pool." });
+                return res.status(403).json({ message: "Tu n'es pas membre de ce pool." });
             }
 
             const annonces = await db.getActiveListingsForPool(nom);
@@ -755,10 +755,10 @@ function monter(app, ctx) {
                     throw new ErreurMetier(403, "Le repêchage de ce pool n'est pas encore terminé.");
                 }
                 if (!membresDe(data, teamName).includes(req.auth.username)) {
-                    throw new ErreurMetier(403, "Vous ne faites pas partie de cette équipe.");
+                    throw new ErreurMetier(403, "Tu ne fais pas partie de cette équipe.");
                 }
                 if (!teamHasPlayer(data.teams[teamName], { type: category, name: playerName })) {
-                    throw new ErreurMetier(409, "Vous ne possédez pas ce joueur.");
+                    throw new ErreurMetier(409, "Tu ne possèdes pas ce joueur.");
                 }
 
                 const id = await db.createListingInTx(tx.client, poolName, teamName, playerName, category, req.auth.username);
@@ -797,7 +797,7 @@ function monter(app, ctx) {
                 const verrouille = await tx.verrouillerPool(annonce.poolName);
                 if (!verrouille) throw new ErreurMetier(404, "Pool introuvable.");
                 if (!membresDe(verrouille.data, annonce.teamName).includes(req.auth.username) && !req.auth.isAdmin) {
-                    throw new ErreurMetier(403, "Vous ne faites pas partie de cette équipe.");
+                    throw new ErreurMetier(403, "Tu ne fais pas partie de cette équipe.");
                 }
 
                 const retiree = await db.removeListingInTx(tx.client, id, annonce.poolName, annonce.teamName);

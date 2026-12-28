@@ -87,8 +87,8 @@
     }
 
     function estCreateur(donnees) {
-        const createur = createurDuPool(donnees);
-        return !!createur && createur === utilisateur();
+        const moi = utilisateur();
+        return !!moi && createurDuPool(donnees) === moi;
     }
 
     /**
@@ -237,22 +237,185 @@
 
     // ==================== FRAGMENTS ====================
 
+    /** L'édition des réglages : { pool, valeurs, message, erreur, envoi }, ou null. */
+    let reglages = null;
+
+    /** Ce que le formulaire des réglages montre au départ : l'état du pool. */
+    function valeursReglages(donnees) {
+        const R = window.FZReglages;
+        const c = donnees.config || {};
+        const alignement = {};
+        [...R.ALIGNEMENT, ...(R.estH2H(donnees) ? [R.BANC] : [])].forEach(p => {
+            alignement[p.cle] = c[p.cle] != null ? Number(c[p.cle]) : (p === R.BANC ? 0 : p.defaut);
+        });
+        return {
+            participants: Number(donnees.maxPlayers) || 10,
+            alignement,
+            bareme: window.cleBareme(donnees),
+            series: donnees.series === true,
+            agentsLibres: donnees.agentsLibres ? Number(donnees.agentsLibres.max) : 0,
+            echanges: donnees.allowTrades !== false,
+            draftAuto: donnees.draftAuto === true
+        };
+    }
+
+    const signes = { '-1': '<path d="M5 12h14"/>', '1': '<path d="M12 5v14M5 12h14"/>' };
+    function pasAPas(cle, valeur, min, max, nom) {
+        const bouton = sens => `<button type="button" class="mp-pas" data-regl="${cle}" data-pas="${sens}"
+                aria-label="${nom} : ${sens > 0 ? 'plus' : 'moins'}"${(sens > 0 ? valeur >= max : valeur <= min) ? ' disabled' : ''}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${signes[sens]}</svg></button>`;
+        return `<span class="mp-stepper">${bouton(-1)}<output>${valeur}</output>${bouton(1)}</span>`;
+    }
+    const interrupteur = (cle, actif, nom) =>
+        `<button type="button" class="mp-switch" role="switch" aria-checked="${actif}" aria-label="${nom}" data-regl="${cle}" data-bascule></button>`;
+    const pastilles = (cle, choix, actif, nom) => `
+                    <div class="mp-choix" role="radiogroup" aria-label="${nom}">${choix.map(([v, libelle]) =>
+        `<button type="button" role="radio" aria-checked="${String(v) === String(actif)}" data-regl="${cle}" data-valeur="${v}">${libelle}</button>`).join('')}</div>`;
+
+    /** Le contrôle d'un réglage encore modifiable : { cote, dessous }. */
+    function controleReglage(cle, donnees, v) {
+        const R = window.FZReglages;
+        const h2h = R.estH2H(donnees);
+        if (cle === 'participants') {
+            return { cote: pasAPas('participants', v.participants, Math.max(2, R.inscrits(donnees)), window.FZQuotas.PARTICIPANTS_MAX, 'Participants') };
+        }
+        if (cle === 'alignement') {
+            const max = window.FZQuotas.maximumsPour(v.participants);
+            return {
+                dessous: `<div class="mp-regl-postes">${[...R.ALIGNEMENT, ...(h2h ? [R.BANC] : [])].map(p =>
+                    `<div><span>${p.nom}</span>${pasAPas(`alignement.${p.cle}`, v.alignement[p.cle], 0, max[p.cle], p.nom)}</div>`).join('')}</div>`
+            };
+        }
+        if (cle === 'bareme') {
+            const B = window.BAREMES;
+            return {
+                dessous: pastilles('bareme', Object.keys(B).map(k => [k, B[k].nom]), v.bareme, 'Barème')
+                    + `<p class="mp-regl-aide">${B[v.bareme].detail}</p>`
+            };
+        }
+        if (cle === 'agentsLibres') {
+            return {
+                dessous: pastilles('agentsLibres', [[0, 'Aucun'], ...R.LIMITES_AGENTS.map(n => [n, String(n)])], v.agentsLibres, 'Agents libres')
+                    + '<p class="mp-regl-aide">Remplacements permis par équipe, pour toute la saison.</p>'
+            };
+        }
+        const noms = { series: 'Séries', echanges: 'Échanges', draftAuto: 'Repêchage automatique' };
+        const aides = {
+            series: 'Les 4 premiers s’affrontent pendant les 2 dernières semaines.',
+            draftAuto: 'Fantazy choisit pour tout le monde.'
+        };
+        return { cote: interrupteur(cle, v[cle], noms[cle]), aide: aides[cle] };
+    }
+
     /**
-     * Règles : la configuration figée à la création, en lecture seule. Pour
-     * la personne qui a créé le pool, la ligne « Accès » devient celle du
+     * Les réglages du pool sur une page (lib/reglagesPool.js). Un point marque
+     * ce qui s'écarte de la formule habituelle, et chaque ligne dit jusqu'à
+     * quand elle peut changer. L'organisateur les modifie sur place.
+     */
+    function blocReglages(nom, donnees) {
+        const R = window.FZReglages;
+        if (!R) return '';
+        const lignes = R.resume(donnees);
+        const organise = estCreateur(donnees);
+        const edite = organise && reglages && reglages.pool === nom ? reglages : null;
+        const peutEditer = organise && lignes.some(l => l.modifiable);
+
+        const rangees = lignes.map(l => {
+            const controle = edite && l.modifiable ? controleReglage(l.cle, donnees, edite.valeurs) : null;
+            const sous = controle && controle.aide ? controle.aide : l.echeance;
+            return `
+                <li class="mp-fact mp-regl${l.standard ? '' : ' is-hors'}">
+                    <div class="mp-fact-row">
+                        <span class="mp-fact-k">${l.label}${edite && l.cle === 'draftAuto' && l.modifiable ? ' automatique' : ''}<small>${sous}</small></span>
+                        ${controle ? (controle.cote || '') : `<strong>${l.standard ? '' : '<i class="mp-hors" title="Différent de la formule habituelle"></i>'}${echapper(l.valeur)}</strong>`}
+                    </div>
+                    ${controle && controle.dessous ? `<div class="mp-regl-dessous">${controle.dessous}</div>` : ''}
+                </li>`;
+        }).join('');
+
+        const outils = edite ? `
+                <div class="mp-regl-actions">
+                    <button type="button" class="mp-regl-btn" data-regl-annuler>Annuler</button>
+                    <button type="button" class="mp-regl-btn is-main" data-regl-enregistrer${edite.envoi ? ' disabled' : ''}>${edite.envoi ? 'Enregistrement…' : 'Enregistrer'}</button>
+                </div>` : '';
+        const hors = lignes.some(l => !l.standard);
+        return `
+                ${enteteSection(1, 'Les ', 'réglages', peutEditer && !edite
+                    ? `<button type="button" class="mp-regl-modifier" data-regl-modifier>${mpIcone('crayon', 14)} Modifier</button>` : '')}
+                <ul class="mp-card mp-facts">${rangees}</ul>
+                ${edite && edite.message ? `<p class="ps-msg is-error" role="alert">${echapper(edite.message)}</p>` : ''}
+                ${outils}
+                ${hors && !edite ? `<p class="mp-note mp-regl-legende"><i class="mp-hors" aria-hidden="true"></i><span>Différent de la formule habituelle de Fantazy.</span></p>` : ''}`;
+    }
+
+    function brancherReglages(corps, donnees) {
+        corps.querySelector('[data-regl-modifier]')?.addEventListener('click', () => {
+            reglages = { pool: poolOuvert, valeurs: valeursReglages(donnees), message: '' };
+            rendre();
+        });
+        corps.querySelector('[data-regl-annuler]')?.addEventListener('click', () => { reglages = null; rendre(); });
+        corps.querySelector('[data-regl-enregistrer]')?.addEventListener('click', enregistrerReglages);
+        corps.querySelectorAll('[data-regl]').forEach(bouton => bouton.addEventListener('click', () => {
+            const v = reglages.valeurs;
+            const [cle, poste] = bouton.dataset.regl.split('.');
+            const sens = Number(bouton.dataset.pas);
+            if (poste) v.alignement[poste] += sens;
+            else if (cle === 'participants') {
+                // Les duels se jouent à deux : de deux en deux.
+                v.participants += sens * (window.FZReglages.estH2H(donnees) ? 2 : 1);
+                v.participants = Math.min(window.FZQuotas.PARTICIPANTS_MAX, Math.max(2, window.FZReglages.inscrits(donnees), v.participants));
+                const max = window.FZQuotas.maximumsPour(v.participants);
+                Object.keys(v.alignement).forEach(p => { v.alignement[p] = Math.min(v.alignement[p], max[p]); });
+            } else if (bouton.dataset.bascule !== undefined) v[cle] = !v[cle];
+            else v[cle] = cle === 'agentsLibres' ? Number(bouton.dataset.valeur) : bouton.dataset.valeur;
+            const cible = bouton.dataset.pas ? `[data-regl="${bouton.dataset.regl}"][data-pas="${bouton.dataset.pas}"]`
+                : bouton.dataset.valeur !== undefined ? `[data-regl="${cle}"][data-valeur="${bouton.dataset.valeur}"]` : `[data-regl="${cle}"]`;
+            rendre();
+            // Le redessin remplace le bouton : le clavier reste où il était.
+            document.querySelector(cible)?.focus({ preventScroll: true });
+        }));
+    }
+
+    async function enregistrerReglages() {
+        const nom = poolOuvert, donnees = donneesDuPool(nom), R = window.FZReglages;
+        // Seulement ce qui a changé et peut encore changer : une ligne figée
+        // entre-temps ferait refuser le reste.
+        const avant = valeursReglages(donnees);
+        const corps = {};
+        for (const [cle, valeur] of Object.entries(reglages.valeurs)) {
+            if (R.modifiable(donnees, cle) && JSON.stringify(valeur) !== JSON.stringify(avant[cle])) corps[cle] = valeur;
+        }
+        if (!Object.keys(corps).length) { reglages = null; rendre(); return; }
+        reglages.envoi = true;
+        rendre();
+        try {
+            const reponse = await fetch(urlPool('/reglages'), {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps)
+            });
+            const resultat = await lireJson(reponse);
+            if (!reponse.ok) throw new Error(resultat.message || 'Enregistrement impossible.');
+            reglages = null;
+            if (window.FZPool) await FZPool.refresh();
+        } catch (erreur) {
+            if (reglages) Object.assign(reglages, { envoi: false, message: erreur.message || 'Erreur de connexion au serveur.' });
+        }
+        rendre();
+    }
+
+    /**
+     * Règles : les réglages, puis ce que vaut chaque geste, l'alignement et la
+     * fiche du pool. Pour l'organisateur, la ligne « Accès » devient celle du
      * mot de passe (blocAcces).
      */
     function blocRegles(nom, donnees) {
         const etat = FZPool.draftState(donnees);
-        const mode = (donnees.poolMode || 'cumulative') === 'head-to-head' ? 'Tête-à-tête' : 'Cumulatif';
+        const h2h = (donnees.poolMode || 'cumulative') === 'head-to-head';
         const createur = createurDuPool(donnees);
         const creeLe = dateCourte(donnees.createdAt);
         const cases = casesAlignement(donnees);
         const total = cases.reduce((somme, c) => somme + c.nombre, 0);
+        const bareme = h2h && window.BAREMES ? window.BAREMES[window.cleBareme(donnees)].nom : 'Cumulatif';
 
         const lignes = [
-            ligneFait('groupe', 'Participants', `${etat.inscrits} (max. ${etat.max})`),
-            ligneFait('echange', 'Échanges', donnees.allowTrades !== false ? 'Autorisés' : 'Désactivés'),
             blocAcces(nom, donnees),
             ligneFait('calendrier', 'Repêchage', LIBELLE_REPECHAGE[etat.etat]),
             etat.prevuLe && etat.etat !== 'termine' ? ligneFait('horloge', 'Date du repêchage', FZPool.draftDate(etat.prevuLe)) : '',
@@ -261,29 +424,29 @@
             creeLe ? ligneFait('jour', 'Créé le', creeLe) : ''
         ].join('');
 
-        const h2h = (donnees.poolMode || 'cumulative') === 'head-to-head';
         const avecClubs = cases.some(c => c.cle === 'eq');
         const avecGardiens = cases.some(c => c.cle === 'gar');
 
         return `
             <div class="ps-pane mp-pane" data-pane="regles">
-                ${enteteSection(1, 'Le ', 'pointage', `<span class="mp-sh-hot">${mode}</span>`)}
+                ${blocReglages(nom, donnees)}
+
+                ${enteteSection(2, 'Le ', 'pointage', `<span class="mp-sh-hot">${bareme}</span>`)}
                 <p class="mp-intro">${h2h
                     ? 'Chaque semaine, un duel : l’équipe qui fait le plus de points l’emporte.'
                     : 'Les points de la saison s’additionnent : le plus haut total mène le pool.'}</p>
-                ${blocBareme(h2h, avecGardiens, avecClubs)}
+                ${blocBareme(h2h, avecGardiens, avecClubs, donnees)}
 
-                ${enteteSection(2, 'L’', 'alignement', `<span class="mp-sh-count">${total} choix / équipe</span>`)}
+                ${enteteSection(3, 'L’', 'alignement', `<span class="mp-sh-count">${total} choix / équipe</span>`)}
                 <div class="mp-slots" style="--n:${cases.length}">
                     ${cases.map(c => `
                         <div class="mp-slot mp-pos-${c.cle}"><strong>${c.nombre}</strong><span>${c.tag}</span></div>`).join('')}
                 </div>
-                <p class="mp-note">${mpIcone('info', 16)}<span>Les règles sont fixées à la création et ne changent plus : les équipes repêchées en dépendent.</span></p>
 
-                ${enteteSection(3, 'Le ', 'pool')}
+                ${enteteSection(4, 'Le ', 'pool')}
                 <ul class="mp-card mp-facts">${lignes}</ul>
 
-                ${blocSaisons(donnees, 4)}
+                ${blocSaisons(donnees, 5)}
                 ${estCreateur(donnees) && etat.etat === 'termine' ? blocNouvelleSaison() : ''}
             </div>`;
     }
@@ -302,9 +465,10 @@
      * Le barème : ce que vaut chaque geste, lu aux sources du pointage
      * (lib/scoring.js) plutôt que recopié. Au cumulatif, les vrais points du
      * hockey et le barème des gardiens et des clubs ; en tête-à-tête, le barème
-     * fantasy (FANTASY_SCORING), où les clubs ne comptent pas.
+     * fantasy choisi pour le pool (BAREMES), où les clubs ne comptent pas. Un
+     * geste qui ne vaut rien sous ce barème n'est pas listé.
      */
-    function blocBareme(h2h, avecGardiens, avecClubs) {
+    function blocBareme(h2h, avecGardiens, avecClubs, donnees) {
         const pts = v => {
             const n = Number(v) || 0;
             const signe = n < 0 ? '−' : '';
@@ -318,27 +482,31 @@
                     </section>`;
 
         if (h2h) {
-            const B = window.FANTASY_SCORING;
-            if (!B) return '';
+            if (typeof window.valeursBareme !== 'function') return '';
+            const B = window.valeursBareme(donnees);
+            const lignes = rangees => rangees.filter(([, valeur]) => valeur !== 0).map(([nom, valeur, ecrire]) => [nom, (ecrire || pts)(valeur)]);
+            const patineurs = lignes([
+                ['But', B.goal],
+                ['Passe', B.assist],
+                ['Tir au but', B.shot],
+                ['Différentiel (+/−), par unité', B.plusMinus, v => `±${pts(v)}`],
+                ['Point en avantage numérique', B.powerPlayPoint, bonus],
+                ['But en avantage numérique', B.powerPlayGoal, bonus],
+                ['Point en infériorité numérique', B.shorthandedPoint, bonus],
+                ['But en infériorité numérique', B.shorthandedGoal, bonus],
+                ['But gagnant', B.gameWinningGoal, bonus]
+            ]);
+            const gardiens = lignes([
+                ['Victoire', B.win],
+                ['Blanchissage', B.shutout, bonus],
+                ['Arrêt', B.save],
+                ['But accordé', B.goalsAgainst]
+            ]);
+            const note = `${B.powerPlayPoint || B.gameWinningGoal ? 'Les « + » s’ajoutent aux points du but ou de la passe.' : ''}${avecClubs ? ' Les clubs de la LNH ne comptent pas en tête-à-tête.' : ''}`.trim();
             return `
-                <div class="mp-card mp-bareme">${groupe('Patineurs', [
-                    ['But', pts(B.goal)],
-                    ['Passe', pts(B.assist)],
-                    ['Tir au but', pts(B.shot)],
-                    ['Différentiel (+/−), par unité', `±${pts(B.plusMinus)}`],
-                    ['Point en avantage numérique', bonus(B.powerPlayPoint)],
-                    ['But en avantage numérique', bonus(B.powerPlayGoal)],
-                    ['Point en infériorité numérique', bonus(B.shorthandedPoint)],
-                    ['But en infériorité numérique', bonus(B.shorthandedGoal)],
-                    ['But gagnant', bonus(B.gameWinningGoal)]
-                ])}${avecGardiens ? groupe('Gardiens', [
-                    ['Victoire', pts(B.win)],
-                    ['Blanchissage', bonus(B.shutout)],
-                    ['Arrêt', pts(B.save)],
-                    ['But accordé', pts(B.goalsAgainst)]
-                ]) : ''}
+                <div class="mp-card mp-bareme">${groupe('Patineurs', patineurs)}${avecGardiens ? groupe('Gardiens', gardiens) : ''}
                 </div>
-                <p class="mp-note">${mpIcone('info', 16)}<span>Les « + » s’ajoutent aux points du but ou de la passe.${avecClubs ? ' Les clubs de la LNH ne comptent pas en tête-à-tête.' : ''}</span></p>`;
+                ${note ? `<p class="mp-note">${mpIcone('info', 16)}<span>${note}</span></p>` : ''}`;
         }
 
         const gardien = window.goaliePoolPoints, club = window.clubPoolPoints;
@@ -645,6 +813,7 @@
                         <span class="mp-stat"><strong class="${classe || ''}">${echapper(valeur)}</strong><small>${etiquette}</small></span>`).join('')}
                 </span>
                 ${action}
+                ${['pret', 'attente'].includes(etat.etat) ? `<a class="mp-essai" href="${lien('essai-repechage.html')}">Te pratiquer : repêchage d’essai</a>` : ''}
             </section>`;
     }
 
@@ -751,10 +920,10 @@
             <header class="mp-sh">${mpIcone('ajout', 22)}<h2>Inviter</h2></header>
             <div class="mp-card mp-invite">
                 <span class="mp-invite-txt">
-                    <small>Lien d’invitation</small>
-                    <strong>${echapper(nom)}</strong>
+                    <small>${etat.inscrits} / ${etat.max} participants</small>
+                    <strong>Invite tes amis</strong>
                 </span>
-                <button type="button" class="mp-copy" id="mpCopierLien">${mpIcone('copier', 18)}<span>Copier</span></button>
+                <button type="button" class="mp-copy" id="mpInviter">${mpIcone('ajout', 18)}<span>Envoyer le lien</span></button>
             </div>
             <button type="button" class="mp-more" data-aller="inviter">${enAttente}${mpIcone('droite', 18)}</button>`;
     }
@@ -764,6 +933,7 @@
         return `
             <div class="ps-pane mp-pane" data-pane="apercu">
                 ${blocEtat(nom, donnees, etat)}
+                <a class="mp-more" href="recents.html?pool=${encodeURIComponent(nom)}&vue=discussion">Discussion du pool${mpIcone('droite', 18)}</a>
                 ${blocListeEquipes(donnees, etat)}
                 ${blocInvitation(nom, donnees, etat)}
             </div>`;
@@ -896,7 +1066,7 @@
         if (localStorage.getItem('isLoggedIn') !== 'true') {
             cible.innerHTML = `
                 <section class="pp-empty">
-                    <h1 class="pp-title">Connectez-vous</h1>
+                    <h1 class="pp-title">Connecte-toi</h1>
                     <p>La page du pool montre ses équipes, ses règles et son repêchage aux membres.</p>
                     <div class="pp-empty-actions">
                         <a class="ps-primary" href="login.html">Se connecter</a>
@@ -920,7 +1090,7 @@
         cible.innerHTML = `
             <section class="pp-hub">
                 <h1 class="pp-title">Pools</h1>
-                ${donnees ? '' : '<p class="pp-sub">Vous n’êtes dans aucun pool pour l’instant.</p>'}
+                ${donnees ? '' : '<p class="pp-sub">Tu n’es dans aucun pool pour l’instant.</p>'}
                 <div class="pp-hub-actions">
                     ${bouton('creer-pool.html',
                         `<span class="pp-hub-icon" aria-hidden="true">${icone('plus', 24)}</span>`,
@@ -1079,8 +1249,8 @@
             });
         });
 
-        const copier = document.getElementById('mpCopierLien');
-        if (copier) copier.addEventListener('click', () => copierLien(copier));
+        document.getElementById('mpInviter')?.addEventListener('click', ouvrirInvitation);
+        brancherReglages(corps, donnees);
 
         corps.querySelectorAll('[data-mdp]').forEach(bouton => {
             bouton.addEventListener('click', () => actionMotDePasse(bouton.dataset.mdp, bouton));
@@ -1126,28 +1296,12 @@
         if (fichier) fichier.addEventListener('change', () => televerserImage(fichier));
     }
 
-    /**
-     * Le lien de la page Rejoindre, filtrée sur ce pool, dans le
-     * presse-papiers ; refusé (page non sécurisée, permission), il
-     * s'affiche avec son propre bouton Copier.
-     */
-    async function copierLien(bouton) {
-        const lien = new URL(`rejoindre-pool.html?q=${encodeURIComponent(poolOuvert)}`, window.location.href).href;
-        try {
-            await navigator.clipboard.writeText(lien);
-        } catch (erreur) {
-            if (typeof fzCopy === 'function') {
-                fzCopy({ title: 'Lien d’invitation', message: 'Envoie ce lien : il mène directement à ton pool.', value: lien });
-            }
-            return;
-        }
-        bouton.classList.add('is-done');
-        bouton.innerHTML = `${mpIcone('coche', 18)}<span>Copié</span>`;
-        clearTimeout(bouton._retour);
-        bouton._retour = setTimeout(() => {
-            bouton.classList.remove('is-done');
-            bouton.innerHTML = `${mpIcone('copier', 18)}<span>Copier</span>`;
-        }, 1500);
+    /** Le lien, le partage et le code QR (invitation.js). */
+    function ouvrirInvitation() {
+        const donnees = donneesDuPool(poolOuvert);
+        if (!donnees) return;
+        const etat = FZPool.draftState(donnees);
+        FZInvite.ouvrir({ nom: poolOuvert, inscrits: etat.inscrits, max: etat.max, motDePasse: !!donnees.hasPassword });
     }
 
     function message(id, texte, estErreur) {
@@ -1210,7 +1364,7 @@
                 await navigator.clipboard.writeText(etat.password || '');
                 etat.message = 'Mot de passe copié.';
             } catch {
-                etat.message = 'Copie impossible : sélectionnez le mot de passe pour le copier.';
+                etat.message = 'Copie impossible : sélectionne le mot de passe pour le copier.';
                 etat.erreur = true;
             }
             rendre();
@@ -1445,7 +1599,7 @@
             return;
         }
         if (typeof contientGrossierete === 'function' && contientGrossierete(propre)) {
-            fzAlert({ type: 'warning', title: 'Nom refusé', message: "Ce nom d'équipe contient un terme inapproprié. Choisissez-en un autre." });
+            fzAlert({ type: 'warning', title: 'Nom refusé', message: "Ce nom d'équipe contient un terme inapproprié. Choisis-en un autre." });
             return;
         }
 
@@ -1471,7 +1625,7 @@
             rendre();
         } catch (erreur) {
             console.error('Erreur /rename-team :', erreur);
-            fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifiez votre connexion et réessayez.' });
+            fzAlert({ type: 'error', icon: 'offline', title: 'Connexion impossible', message: 'Le serveur ne répond pas. Vérifie ta connexion et réessaie.' });
         }
     }
 

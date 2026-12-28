@@ -337,7 +337,7 @@
             <article class="fzb-card is-vide is-attente" role="listitem">
                 <div class="fzb-card-body">
                     <h3 class="fzb-card-name">Soirée de congé</h3>
-                    <p class="fzb-card-meta">Aucun de vos joueurs n’a joué ce soir.</p>
+                    <p class="fzb-card-meta">Aucun de tes joueurs n’a joué ce soir.</p>
                 </div>
             </article>`;
     }
@@ -447,7 +447,7 @@
         const sens = duel.final ? (duel.issue === 'W' ? 1 : duel.issue === 'L' ? -1 : 0) : Math.sign(ecart);
         const quand = duel.final ? 'Final' : `Jour ${duel.jourDeSemaine} de 7`;
         return `
-            <section class="fzb-panel fzb-duel is-attente" aria-label="Votre duel de la semaine">
+            <section class="fzb-panel fzb-duel is-attente" aria-label="Ton duel de la semaine">
                 <div class="fzb-panel-head">
                     <p class="fzb-label">${deuxTailles(`Duel · Semaine ${duel.semaine}`, `Duel · Sem. ${duel.semaine}`)}</p>
                     <p class="fzb-panel-aside">${quand}</p>
@@ -518,7 +518,7 @@
                         ${enH2H ? duelHTML(corps.duel) : rangHTML(corps.rang)}
                     </div>
                     <div class="fzb-list-head">
-                        <p class="fzb-label" id="fzbJoueurs">Vos joueurs ce soir</p>
+                        <p class="fzb-label" id="fzbJoueurs">Tes joueurs ce soir</p>
                         <button type="button" class="fzb-skip" data-action="passer">Passer <span aria-hidden="true">›</span></button>
                         <p class="fzb-list-aside" hidden>${n ? deuxTailles('Triés par points', `${n} joueur${n > 1 ? 's' : ''}`) : ''}</p>
                     </div>

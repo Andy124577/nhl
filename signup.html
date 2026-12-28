@@ -8,7 +8,7 @@
     <link rel="apple-touch-icon" href="Icons/apple-touch-icon.png">
     <title>Inscription — Fantazy</title>
     <!-- Filtre de grossieretes, partage avec le serveur. -->
-    <script src="profanity.js"></script>
+    <script src="profanity.js?v=20261228g"></script>
 
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -406,14 +406,14 @@
 
             hideMessages();
 
-            if (!username || !email || !password || !confirmPassword) { showError("Veuillez remplir tous les champs."); return; }
+            if (!username || !email || !password || !confirmPassword) { showError("Remplis tous les champs."); return; }
             if (username.length < 3) { showError("Le nom d'utilisateur doit contenir au moins 3 caractères."); return; }
             if (username.length > 20) { showError("Le nom d'utilisateur ne peut pas dépasser 20 caractères."); return; }
             if (!/^[a-zA-Z0-9_]+$/.test(username)) { showError("Lettres, chiffres et underscores uniquement."); return; }
             // Le serveur refuserait de toute façon ; ici c'est pour répondre
             // sans attendre l'aller-retour.
             if (typeof contientGrossierete === 'function' && contientGrossierete(username)) {
-                showError("Ce nom d'utilisateur contient un terme inapproprié. Choisissez-en un autre."); return;
+                showError("Ce nom d'utilisateur contient un terme inapproprié. Choisis-en un autre."); return;
             }
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { showError("Cette adresse courriel ne semble pas valide."); return; }
             if (password.length < 8) { showError("Le mot de passe doit contenir au moins 8 caractères."); return; }
@@ -444,14 +444,14 @@
                     // visite : l'accueil ne la montre pas tout de suite.
                     try { sessionStorage.setItem("fzCourrielInvite", "vu"); } catch { /* rien */ }
                     showSuccess(`Compte créé ! Un lien de confirmation a été envoyé à ${email}.`);
-                    setTimeout(() => { window.location.href = "index.html"; }, 1600);
+                    setTimeout(() => { window.location.href = fzGoogle.pageApresConnexion(); }, 1600);
                 } else {
                     showError(result.message || "Erreur lors de l'inscription.");
                 }
             } catch (error) {
-                if (error.name === 'AbortError') showError("L'inscription a pris trop de temps. Réessayez.");
-                else if (!navigator.onLine) showError("Pas de connexion internet. Vérifiez votre réseau.");
-                else showError("Impossible de joindre le serveur. Réessayez.");
+                if (error.name === 'AbortError') showError("L'inscription a pris trop de temps. Réessaie.");
+                else if (!navigator.onLine) showError("Pas de connexion internet. Vérifie ton réseau.");
+                else showError("Impossible de joindre le serveur. Réessaie.");
             } finally {
                 isSubmitting = false;
                 const btn = document.getElementById("signupBtn");
@@ -503,17 +503,17 @@
             document.getElementById("consentNote").hidden = mode === "lier";
 
             if (mode === "creer") {
-                ecrireEnTete("Presque fini", "Choisissez votre nom d'utilisateur",
-                    "C'est le nom que verront les membres de vos pools.");
+                ecrireEnTete("Presque fini", "Choisis ton nom d'utilisateur",
+                    "C'est le nom que verront les membres de tes pools.");
                 document.getElementById("googleUsername").focus();
             } else if (mode === "lier") {
-                ecrireEnTete("Compte existant", "Lier votre compte",
-                    "Connectez-vous une dernière fois avec votre mot de passe : ensuite, Google suffira.");
+                ecrireEnTete("Compte existant", "Lier ton compte",
+                    "Connecte-toi une dernière fois avec ton mot de passe : ensuite, Google suffira.");
                 document.getElementById("linkUsername").focus();
             } else {
                 emailGoogle = "";
                 ecrireEnTete("Rejoindre la ligue", "Créer un compte",
-                    "Créez votre compte pour participer à votre ligue fantasy NHL.");
+                    "Crée ton compte pour participer à ta ligue fantasy NHL.");
             }
         }
 
@@ -558,7 +558,7 @@
                 if (response.ok) {
                     fzGoogle.memoriser(result);
                     showSuccess(succes);
-                    setTimeout(() => { window.location.href = "index.html"; }, 500);
+                    setTimeout(() => { window.location.href = fzGoogle.pageApresConnexion(); }, 500);
                     return;
                 }
                 if (result.code === "attente_expiree") {
@@ -567,9 +567,9 @@
                 }
                 showError(result.message || fzGoogle.MESSAGES.erreur);
             } catch (error) {
-                if (error.name === 'AbortError') showError("La demande a pris trop de temps. Réessayez.");
-                else if (!navigator.onLine) showError("Pas de connexion internet. Vérifiez votre réseau.");
-                else showError("Impossible de joindre le serveur. Réessayez.");
+                if (error.name === 'AbortError') showError("La demande a pris trop de temps. Réessaie.");
+                else if (!navigator.onLine) showError("Pas de connexion internet. Vérifie ton réseau.");
+                else showError("Impossible de joindre le serveur. Réessaie.");
             } finally {
                 isSubmitting = false;
                 bouton.disabled = false;
@@ -584,7 +584,7 @@
             if (username.length > 20) { showError("Le nom d'utilisateur ne peut pas dépasser 20 caractères."); return; }
             if (!/^[a-zA-Z0-9_]+$/.test(username)) { showError("Lettres, chiffres et underscores uniquement."); return; }
             if (typeof contientGrossierete === 'function' && contientGrossierete(username)) {
-                showError("Ce nom d'utilisateur contient un terme inapproprié. Choisissez-en un autre."); return;
+                showError("Ce nom d'utilisateur contient un terme inapproprié. Choisis-en un autre."); return;
             }
             envoyerGoogle("creer", { username }, document.getElementById("googleCreateBtn"),
                 "Création en cours…", "Compte créé ! Redirection…");
@@ -594,7 +594,7 @@
             const username = document.getElementById("linkUsername").value.trim();
             const password = document.getElementById("linkPassword").value;
             hideMessages();
-            if (!username || !password) { showError("Veuillez remplir tous les champs."); return; }
+            if (!username || !password) { showError("Remplis tous les champs."); return; }
             envoyerGoogle("lier", { username, password }, document.getElementById("googleLinkBtn"),
                 "Connexion en cours…", "Compte lié à Google ! Redirection…");
         }
@@ -617,7 +617,7 @@
             else if (fzGoogle.MESSAGES[code]) showError(fzGoogle.MESSAGES[code]);
         });
     </script>
-    <script defer src="authGoogle.js?v=20260925"></script>
+    <script defer src="authGoogle.js?v=20261228g"></script>
 </head>
 <body>
 
@@ -633,7 +633,7 @@
         <div class="auth-card">
             <p class="card-eyebrow" id="cardEyebrow">Rejoindre la ligue</p>
             <h1 class="card-title" id="cardTitle">Créer un compte</h1>
-            <p class="card-subtitle" id="cardSubtitle">Créez votre compte pour participer à votre ligue fantasy NHL.</p>
+            <p class="card-subtitle" id="cardSubtitle">Crée ton compte pour participer à ta ligue fantasy NHL.</p>
 
             <div id="errorMsg" class="msg msg-error" role="alert"></div>
             <div id="successMsg" class="msg msg-success" role="status"></div>
@@ -669,7 +669,7 @@
 
                 <div class="form-group">
                     <label class="form-label" for="confirmPassword">Confirmer le mot de passe</label>
-                    <input class="form-input" type="password" id="confirmPassword" placeholder="Répétez votre mot de passe" autocomplete="new-password" required>
+                    <input class="form-input" type="password" id="confirmPassword" placeholder="Répète ton mot de passe" autocomplete="new-password" required>
                 </div>
 
                 <button id="signupBtn" class="btn-submit" onclick="signup()">Créer mon compte</button>
@@ -684,18 +684,18 @@
                     <span class="form-hint">Lettres, chiffres et underscores. Il ne pourra pas être changé.</span>
                 </div>
                 <button id="googleCreateBtn" class="btn-submit" onclick="creerCompteGoogle()">Créer mon compte</button>
-                <p class="switch-note">Vous avez déjà un compte Fantazy ?
+                <p class="switch-note">Tu as déjà un compte Fantazy ?
                     <button type="button" class="link-btn" onclick="afficherEtapeGoogle('lier')">Le lier à Google</button></p>
             </div>
 
             <div id="googleLink" hidden>
                 <div class="form-group">
                     <label class="form-label" for="linkUsername">Nom d'utilisateur</label>
-                    <input class="form-input" type="text" id="linkUsername" placeholder="Votre nom d'utilisateur" autocomplete="username" required>
+                    <input class="form-input" type="text" id="linkUsername" placeholder="Ton nom d'utilisateur" autocomplete="username" required>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="linkPassword">Mot de passe</label>
-                    <input class="form-input" type="password" id="linkPassword" placeholder="Votre mot de passe" autocomplete="current-password" required>
+                    <input class="form-input" type="password" id="linkPassword" placeholder="Ton mot de passe" autocomplete="current-password" required>
                 </div>
                 <button id="googleLinkBtn" class="btn-submit" onclick="lierCompteGoogle()">Lier et se connecter</button>
                 <p class="switch-note">Pas encore de compte ?
@@ -703,7 +703,7 @@
             </div>
 
             <p class="consent-note" id="consentNote">
-                En créant un compte, vous acceptez les
+                En créant un compte, tu acceptes les
                 <a href="conditions.html">conditions d'utilisation</a> et la
                 <a href="confidentialite.html">politique de confidentialité</a>.
                 Fantazy est gratuit et sans lien avec la LNH.

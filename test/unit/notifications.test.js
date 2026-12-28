@@ -422,7 +422,7 @@ describe('notifications — receiving and deliberately reading updates', () => {
         assert.equal(groupe('trade:one').classList.contains('is-todo'), true);
         assert.match(groupe('trade:one').querySelector('.fz-notif-group-title').textContent, /À faire/);
         // An offer is summed up by its two teams, the viewer's own being « Vous ».
-        assert.match(findItem(browser, 'trade:one').querySelector('.fz-notif-pair').textContent, /Les Nordiques.*Vous/);
+        assert.match(findItem(browser, 'trade:one').querySelector('.fz-notif-pair').textContent, /Les Nordiques.*Toi/);
         assert.ok(findItem(browser, 'trade:one').querySelector('.fz-notif-action'));
 
         findItem(browser, 'trade:one').click();
@@ -504,7 +504,7 @@ describe('notifications — « Aujourd’hui » rows in the list', () => {
 
     test('a today item that is already a notification shows once, with its read state', async () => {
         const offre = { id: 'trade:one', urgence: 3, pool: 'Ligue des amis', titre: "Nouvelle offre d'échange",
-            detail: 'Votre réponse est attendue.', action: 'Voir l’offre', href: 'trade.html?trade=one', etat: 'ok' };
+            detail: 'Ta réponse est attendue.', action: 'Voir l’offre', href: 'trade.html?trade=one', etat: 'ok' };
         const browser = await createNotificationBrowser({ trades: [trade('one')], today: today(offre) });
         assert.equal(browser.todayItems().length, 0);
         assert.deepEqual(browser.group('afaire'), ['trade:one']);

@@ -457,6 +457,15 @@ html[data-theme="light"] .rp-hero { box-shadow: 0 10px 28px rgba(20, 20, 22, .14
    Même geste que l'onglet « Inviter » de la page du pool : taper un nom,
    inviter d'un clic. */
 .rp-invite-corps { padding: 0 14px 14px; }
+.rp-invite-lien {
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    width: 100%; min-height: 48px; padding: 0 14px;
+    border: 0; border-radius: 12px; background: var(--s-fill); color: var(--s-on-fill);
+    font: 600 15px/1.2 'Saira', sans-serif; cursor: pointer;
+}
+.rp-invite-lien:hover { background: var(--s-fill-hover); }
+.rp-invite-lien:focus-visible { outline: 2px solid var(--s-red-ink); outline-offset: 2px; }
+.rp-salon .rp-invite-ou { margin: 16px 0 8px; font: 400 13px/1.4 'Saira', sans-serif; color: var(--s-mute); text-wrap: pretty; }
 
 .rp-search {
     display: flex;
@@ -731,4 +740,11 @@ html[data-theme="light"] .rp-date-champ { color-scheme: light; }
     .rp-launch-btn:active:not(:disabled),
     .rp-roue-btn:active:not(:disabled),
     .rp-invite-btn:active:not(:disabled) { transform: none; }
+}
+
+/* Se pratiquer avant le vrai repêchage : très secondaire, un contour. */
+.rp-essai {
+    display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 12px;
+    border: 1px solid var(--s-btn-line, rgba(140, 140, 140, .3)); border-radius: 13px;
+    font: 600 13px/1 'Saira', system-ui, sans-serif; color: var(--s-ink2, inherit); text-decoration: none;
 }

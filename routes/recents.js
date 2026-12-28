@@ -80,7 +80,7 @@ function monter(app, ctx) {
             if (!enveloppe) return res.status(404).json({ message: 'Pool introuvable.' });
             const poolData = enveloppe.data;
             if (!req.auth.isAdmin && !authz.estMembre(poolData, req.auth.username)) {
-                return res.status(403).json({ message: "Vous n'êtes pas membre de ce pool." });
+                return res.status(403).json({ message: "Tu n'es pas membre de ce pool." });
             }
 
             const monEquipe = authz.equipeDe(poolData, req.auth.username);

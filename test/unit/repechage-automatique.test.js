@@ -111,7 +111,7 @@ test('« Commencer » sur un pool automatique termine le repêchage dans la mêm
     assert.ok(apres.picksHistory.every(c => c.auto === true));
 
     const types = h.etat.notifications.map(n => n.type);
-    assert.equal(types.includes('turn_current'), false, 'aucun « C’est votre tour »');
+    assert.equal(types.includes('turn_current'), false, 'aucun « C’est ton tour »');
     const departs = h.etat.notifications.filter(n => n.type === 'draft_started');
     assert.deepEqual(departs.map(n => n.recipientUserId).sort(), ['alice', 'bob']);
     assert.ok(departs.every(n => n.subject.auto === true));

@@ -1493,6 +1493,61 @@ async function getPoolActivity(poolId, { limite = 20, avantDate = null, avantId 
     }));
 }
 
+// ── Discussion du pool (0014_pool_messages.sql) ──
+
+/** Les derniers messages d'un pool, du plus ancien au plus recent, avec qui les a signales. */
+async function getPoolMessages(poolId, limite = 150) {
+    const resultat = await pool.query(
+        `SELECT m.id, m.body, m.created_at, u.username AS auteur,
+                ARRAY(SELECT ru.username FROM pool_message_reports r JOIN users ru ON ru.id = r.user_id
+                       WHERE r.message_id = m.id) AS signale_par
+           FROM pool_messages m
+           JOIN users u ON u.id = m.user_id
+          WHERE m.pool_id = $1
+          ORDER BY m.id DESC
+          LIMIT $2`,
+        [poolId, limite]
+    );
+    return resultat.rows.reverse().map(r => ({
+        id: String(r.id), auteur: r.auteur, texte: r.body, moment: r.created_at, signalePar: r.signale_par || []
+    }));
+}
+
+/** Ajoute un message et retire ceux qui depassent `garder`, en une requete. */
+async function insertPoolMessage({ poolId, userId, texte, garder = 150 }) {
+    const resultat = await pool.query(
+        `WITH menage AS (
+             DELETE FROM pool_messages
+              WHERE pool_id = $1
+                AND id <= (SELECT id FROM pool_messages WHERE pool_id = $1 ORDER BY id DESC OFFSET $4 - 1 LIMIT 1)
+         )
+         INSERT INTO pool_messages (pool_id, user_id, body) VALUES ($1, $2, $3)
+         RETURNING id, created_at`,
+        [poolId, userId, texte, garder]
+    );
+    return { id: String(resultat.rows[0].id), moment: resultat.rows[0].created_at };
+}
+
+async function deletePoolMessage(poolId, id) {
+    const resultat = await pool.query('DELETE FROM pool_messages WHERE pool_id = $1 AND id = $2', [poolId, id]);
+    return resultat.rowCount > 0;
+}
+
+/** Vrai si le signalement est nouveau : une personne ne compte qu'une fois. */
+async function reportPoolMessage(id, userId) {
+    const resultat = await pool.query(
+        'INSERT INTO pool_message_reports (message_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, userId]);
+    return resultat.rowCount > 0;
+}
+
+/** Pour l'export du compte : ses messages, dans tous ses pools. */
+async function exportPoolMessagesForUser(userId) {
+    const resultat = await pool.query(
+        `SELECT p.pool_name, m.body, m.created_at FROM pool_messages m JOIN pools p ON p.id = m.pool_id
+          WHERE m.user_id = $1 ORDER BY m.id`, [userId]);
+    return resultat.rows.map(r => ({ pool: r.pool_name, texte: r.body, date: r.created_at }));
+}
+
 /** Notifications d'une personne, les plus recentes d'abord. */
 async function getNotificationsForUser(userId, { limite = 50, inclureLues = true } = {}) {
     const params = [userId, Math.min(Math.max(Number(limite) || 50, 1), 200)];
@@ -1855,6 +1910,11 @@ module.exports = {
     insertActivityInTx,
     insertNotificationInTx,
     getPoolActivity,
+    getPoolMessages,
+    insertPoolMessage,
+    deletePoolMessage,
+    reportPoolMessage,
+    exportPoolMessagesForUser,
     getNotificationsForUser,
     countUnreadNotifications,
     markNotificationsRead,

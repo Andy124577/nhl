@@ -1,0 +1,76 @@
+/* ============================================================
+   REPÊCHAGE D'ESSAI (essai-repechage.html) — jetons et cartes de
+   poolForm.css, chargé avant. Une colonne, sur téléphone comme sur bureau.
+   ============================================================ */
+.re-page .fzp-titre { text-wrap: balance; }
+.re-page .fzp-sub b { font-weight: 700; color: var(--s-ink); }
+.re-attente { padding: 24px 16px; color: var(--s-mute); }
+.re-page .fzp-step-row { padding-left: 14px; padding-right: 14px; }
+.re-page .fzp-step-row .fzp-stepper { margin-right: -6px; }
+.re-page .fzp-step-btn { font-size: 20px; }
+.re-choix {
+    height: 40px; padding: 0 10px; border: 1px solid var(--s-btn-line); border-radius: 10px; background: var(--s-field);
+    font: 600 16px/1 'Saira', sans-serif !important; color: var(--s-ink) !important;
+}
+.re-choix option { background: var(--s-card); color: var(--s-ink); }
+.re-page .fzp-step-label:has(+ .re-cases) { flex: none; }
+.re-cases { flex: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; padding: 10px 0; font: 600 13px/1.2 'Saira', sans-serif; color: var(--s-ink2); }
+
+.re-actions { display: grid; gap: 8px; margin: 20px 10px 0; }
+.re-btn {
+    display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px;
+    background: var(--s-fill); color: var(--s-on-fill) !important; font: 700 16px/1 'Saira', sans-serif !important;
+}
+@media (hover: hover) { .re-btn:hover { background: var(--s-fill-hover); } }
+.re-btn.is-principal { background: var(--s-red-fill); color: var(--s-on-red) !important; }
+.re-btn.is-principal:hover { filter: brightness(1.06); }
+.re-btn.re-plus { margin: 12px 10px 0; width: calc(100% - 20px); }
+
+/* La salle : à qui le tour, toujours à l'écran. */
+.re-barre {
+    position: sticky; top: var(--re-haut, 56px); z-index: 5; display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; background: var(--s-bg); border-bottom: 1px solid var(--s-line2);
+}
+.re-etat { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.re-etat b { font: 700 16px/1.1 'Saira', sans-serif; color: var(--s-ink2); }
+.re-etat b.is-moi { color: var(--s-green); }
+.re-etat span { font: 500 13px/1.2 'Saira', sans-serif; color: var(--s-mute); font-variant-numeric: tabular-nums; }
+.re-quitter { min-height: 40px; padding: 0 14px; border: 1px solid var(--s-btn-line); border-radius: 999px; background: none; font: 600 13px/1 'Saira', sans-serif !important; color: var(--s-ink2) !important; }
+
+.re-page .re-derniers { display: flex; gap: 6px; min-height: 48px; margin: 10px 0 0; padding: 0 10px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.re-derniers::-webkit-scrollbar { display: none; }
+.re-derniers li { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; box-sizing: border-box; padding: 0 12px 0 8px; border: 1px solid var(--s-line2); border-radius: 12px; }
+.re-derniers li.is-moi { background: var(--s-fill); border-color: var(--s-fill); }
+.re-derniers li > span { display: grid; gap: 3px; }
+.re-derniers b { font: 600 13px/1.1 'Saira', sans-serif; color: var(--s-ink); white-space: nowrap; }
+.re-derniers small { font: 500 11px/1 'Saira', sans-serif; color: var(--s-mute); }
+.re-derniers li.is-moi :is(b, small) { color: var(--s-on-fill); }
+
+.re-onglets { display: flex; margin: 12px 10px 0; padding: 4px; border-radius: 999px; background: var(--s-raise); }
+html[data-theme="light"] .re-onglets { background: var(--s-line); }
+.re-onglets button { flex: 1; min-height: 36px; border: 0; border-radius: 999px; background: none; font: 600 14px/1 'Saira', sans-serif !important; color: var(--s-ink2) !important; }
+.re-onglets button.is-on { background: var(--s-pick); color: var(--s-on-pick) !important; }
+.re-onglets span { font-weight: 500; opacity: .75; font-variant-numeric: tabular-nums; }
+
+.re-logo { flex: none; width: 28px; height: 28px; object-fit: contain; }
+.re-page .re-liste { margin: 12px 10px 0; padding: 0; list-style: none; border-radius: 18px; background: var(--s-card); border: 1px solid var(--s-line2); overflow: hidden; }
+.re-liste li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 8px 0 14px; }
+.re-liste li + li { border-top: 1px solid var(--s-line2); }
+.re-id { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.re-id b { font: 600 14px/1.2 'Saira', sans-serif; color: var(--s-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.re-id small, .re-pts small { font: 500 11px/1 'Saira', sans-serif; color: var(--s-mute); }
+.re-pts { display: grid; gap: 3px; justify-items: end; min-width: 46px; }
+.re-pts b { font: 700 16px/1 'Saira', sans-serif; font-variant-numeric: tabular-nums; color: var(--s-ink); }
+.re-prendre { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: none; color: var(--s-ink) !important; }
+@media (hover: hover) { .re-prendre:hover:not(:disabled) { background: var(--s-chip); } }
+.re-prendre:disabled { color: var(--s-dim) !important; cursor: default; }
+.re-liste .re-vide { color: var(--s-mute); }
+.re-equipe li, .re-rangs li { padding-right: 14px; }
+.re-equipe li.is-vide b { font-weight: 500; color: var(--s-dim); }
+.re-rang { width: 20px; font: 600 14px/1 'Saira', sans-serif; color: var(--s-mute); font-variant-numeric: tabular-nums; }
+.re-rangs li.is-moi { background: var(--s-me); }
+@media (min-width: 769px) {
+    .re-barre { top: var(--re-haut, 70px); }
+    .re-actions { grid-template-columns: 1fr 1fr; }
+    .re-actions > :only-child { grid-column: 1 / -1; }
+}
