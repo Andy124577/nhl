@@ -45,6 +45,7 @@ function creerReponse() {
         body: undefined,
         entetes: {},
         headersSent: false,
+        set() { return this; },
         status(code) { this.statusCode = code; return this; },
         setHeader(nom, valeur) { this.entetes[nom] = valeur; return this; },
         json(corps) { this.body = corps; this.headersSent = true; return this; },
@@ -86,6 +87,8 @@ function creerBaseSimulee(poolsInitiaux, users) {
         trades: [],
         listings: [],
         activity: [],
+        messages: [],
+        prochainMessage: 1,
         notifications: [],
         finalizedWeeks: [],
         recaps: [],
@@ -410,6 +413,27 @@ function creerBaseSimulee(poolsInitiaux, users) {
                 }
             }
             return n;
+        },
+        // ── Discussion du pool ────────────────────────────────────────────
+        async getPoolMessages(poolId, limite = 150) {
+            return etat.messages.filter(m => m.poolId === poolId).slice(-limite)
+                .map(({ id, auteur, texte, moment, signalePar }) => ({ id, auteur, texte, moment, signalePar: [...signalePar] }));
+        },
+        async insertPoolMessage({ poolId, userId, texte }) {
+            const message = { id: String(etat.prochainMessage++), poolId, auteur: userId, texte, moment: new Date().toISOString(), signalePar: [] };
+            etat.messages.push(message);
+            return { id: message.id, moment: message.moment };
+        },
+        async deletePoolMessage(poolId, id) {
+            const avant = etat.messages.length;
+            etat.messages = etat.messages.filter(m => m.poolId !== poolId || m.id !== id);
+            return etat.messages.length < avant;
+        },
+        async reportPoolMessage(id, userId) {
+            const message = etat.messages.find(m => m.id === id);
+            if (!message || message.signalePar.includes(userId)) return false;
+            message.signalePar.push(userId);
+            return true;
         },
         async getPoolActivity(poolId, { limite = 20, avantDate = null, avantId = null } = {}) {
             let liste = etat.activity

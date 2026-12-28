@@ -66,6 +66,7 @@ const routesRecords = require("./routes/records.js");
 const routesSequences = require("./routes/sequences.js");
 const routesSoiree = require("./routes/soiree.js");
 const routesRecents = require("./routes/recents.js");
+const routesMessages = require("./routes/messages.js");
 const routesNotifications = require("./routes/notifications.js");
 const routesAujourdhui = require("./routes/today.js");
 const routesInvitations = require("./routes/invitations.js");
@@ -827,6 +828,7 @@ routesSequences.monter(app, { ...contexteRoutes, saisonCourante: () => currentSe
 routesSoiree.monter(app, contexteRoutes);
 contexteRoutes.decrireActivite = routesNotifications.monter(app, contexteRoutes).decrire;
 routesRecents.monter(app, contexteRoutes);
+routesMessages.monter(app, contexteRoutes);
 routesInvitations.monter(app, contexteRoutes);
 routesAujourdhui.monter(app, contexteRoutes);
 routesPhotos.monter(app, contexteRoutes);

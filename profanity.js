@@ -106,6 +106,33 @@
     }
 
     /**
+     * Le même filtre pour une phrase (la discussion du pool).
+     *
+     * Un nom se compacte d'un bloc ; une phrase, mot par mot, sinon « les
+     * hits » ou « 5 buts, hitler » se liraient à cheval sur deux mots. Un mot
+     * tout en chiffres est un pointage, pas des lettres déguisées (« 455 »).
+     * Les lettres isolées qui se suivent (« f u c k ») se recollent.
+     * @param {string} texte
+     */
+    function contientGrossiereteMessage(texte) {
+        const mots = String(texte || '').split(/\s+/).filter(m => m && !/^[^\p{L}]*$/u.test(m));
+        const examiner = mot => {
+            const normalise = normaliser(mot);
+            const compacte = compacter(normalise);
+            return normalise.split(' ').some(m => ENTIERS.includes(m)) || PARTIELS_COMPACTES.some(m => compacte.includes(m));
+        };
+        if (mots.some(examiner)) return true;
+        let isolees = '';
+        for (const mot of [...mots, '--']) {
+            const lettre = normaliser(mot);
+            if (lettre.length === 1) { isolees += lettre; continue; }
+            if (isolees.length > 2 && examiner(isolees)) return true;
+            isolees = '';
+        }
+        return false;
+    }
+
+    /**
      * Contrôle prêt à l'emploi pour un nom saisi.
      * @returns {{ok: boolean, message?: string}}
      */
@@ -119,7 +146,7 @@
         return { ok: true };
     }
 
-    const api = { contientGrossierete, verifierNom, normaliser };
+    const api = { contientGrossierete, contientGrossiereteMessage, verifierNom, normaliser };
 
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = api;                 // serveur (CommonJS)

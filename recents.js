@@ -43,6 +43,7 @@
 
     const FILTRES = [
         ['tout', 'Tout'],
+        ['discussion', 'Discussion'],
         ['mien', 'Mes joueurs'],
         ['echanges', 'Échanges'],
         ['pool', 'Pool'],
@@ -252,7 +253,7 @@
                         texte: esc(e.texte), fin: '<span class="rc-fleche" aria-hidden="true">›</span>',
                         href: url('classement.html', { onglet: 'h2h', semaine: s.weekNumber }) };
                 case 'draft_complete':
-                    return { ...base, face: faceIcone('✓'), tag: 'Repêchage', texte: esc(e.texte) };
+                    return { ...base, repechage: true, face: faceIcone('✓'), tag: 'Repêchage', texte: esc(e.texte) };
                 default:
                     return { ...base, face: faceIcone('•'), tag: 'Pool', texte: esc(e.texte) };
             }
@@ -288,12 +289,40 @@
         }];
     }
 
+    // ---------- discussion (recentsDiscussion.js) ----------
+    const discussionOffre = () => !!(window.FZDiscussion && FZDiscussion.disponible());
+
+    /** Le dernier message, en une ligne du fil : la toucher ouvre la discussion. */
+    function entreeDiscussion() {
+        const m = discussionOffre() ? FZDiscussion.dernier() : null;
+        if (!m) return [];
+        const neufs = FZDiscussion.nonLus();
+        return [{
+            cat: 'pool', mien: false, moment: m.moment, filtre: 'discussion',
+            face: faceIcone('<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3.2A8 8 0 1 1 21 12z"/></svg>'),
+            tag: neufs > 1 ? `Discussion · ${neufs} nouveaux` : 'Discussion', ton: neufs ? 'is-encre' : '',
+            texte: `<strong>${m.auteur === etat.user ? 'Toi' : esc(m.auteur)}</strong> : ${esc(m.texte.length > 90 ? `${m.texte.slice(0, 90)}…` : m.texte)}`,
+            fin: '<span class="rc-fleche" aria-hidden="true">›</span>'
+        }];
+    }
+
+    /** Ce que la discussion montre tout seul, à sa date : échanges conclus et repêchage terminé. */
+    function evenementsDiscussion() {
+        const d = etat.donnees || {};
+        return entreesPool(d.pool, d.monEquipe).filter(e => e.repechage || (e.echange && e.moment))
+            .map(e => ({
+                moment: e.moment, tag: e.tag, ton: e.ton || '', texte: e.texte,
+                ...(e.repechage ? { href: url('classement.html', { recap: 1 }), lien: 'Voir les choix' } : {})
+            }));
+    }
+
     // ---------- rendu ----------
     function toutesLesEntrees({ sansMatchs = false } = {}) {
         const d = etat.donnees || {};
         return [
             ...(sansMatchs ? [] : entreesMatchs(d.matchs)),
             ...entreesOffres(etat.offres),
+            ...entreeDiscussion(),
             ...entreeBilan(etat.bilan),
             ...entreesBlessures(d.blessures),
             ...entreesLNH(d.lnh),
@@ -352,8 +381,8 @@
 
     function ligneHTML(e) {
         if (e.carte) return `<li class="rc-li-match${e.mien ? ' is-mien' : ''}">${e.carte}</li>`;
-        const balise = e.href ? 'a' : 'div';
-        const lien = e.href ? ` href="${esc(e.href)}"` : '';
+        const balise = e.filtre ? 'button' : e.href ? 'a' : 'div';
+        const lien = e.filtre ? ` type="button" data-filtre="${e.filtre}"` : e.href ? ` href="${esc(e.href)}"` : '';
         const moment = quandHTML(e);
         const tag = e.tagHTML || esc(e.tag);
         // Un échange tout juste arrivé surgit une fois, puis redevient une ligne comme les autres.
@@ -369,17 +398,25 @@
         </${balise}></li>`;
     }
 
+    /** Sans discussion sur ce serveur, sa pastille ne s'offre pas ; choisie d'avance (lien), elle attend la réponse. */
+    const filtresOfferts = () => FILTRES.filter(([cle]) => cle !== 'discussion' || (window.FZDiscussion && (discussionOffre() || etat.filtre === cle)));
+
     function rendreFiltres() {
         const alertes = toutesLesEntrees({ sansMatchs: true }).filter(e => e.mien && !e.match && (e.ton === 'is-rouge' || e.tag === 'Offre reçue')).length;
-        document.getElementById('rcFiltres').innerHTML = FILTRES.map(([cle, libelle]) =>
-            `<button type="button" class="rc-chip" data-filtre="${cle}" aria-pressed="${cle === etat.filtre}">${libelle}${cle === 'mien' && alertes ? `<b>${alertes}</b>` : ''}</button>`
-        ).join('');
+        document.getElementById('rcFiltres').innerHTML = filtresOfferts().map(([cle, libelle]) => {
+            const n = cle === 'mien' ? alertes : cle === 'discussion' ? FZDiscussion.nonLus() : 0;
+            return `<button type="button" class="rc-chip" data-filtre="${cle}" aria-pressed="${cle === etat.filtre}">${libelle}${n ? `<b>${n}</b>` : ''}</button>`;
+        }).join('');
     }
 
     function rendre() {
         const fil = document.getElementById('rcFil');
         const d = etat.donnees;
         rendreFiltres();
+        const discute = etat.filtre === 'discussion' && !!window.FZDiscussion;
+        fil.hidden = discute;
+        if (discute) { FZDiscussion.ouvrir(evenementsDiscussion()); return; }
+        window.FZDiscussion?.fermer();
         if (!d) return;
         const aujourdhui = d.aujourdhui || journee(new Date());
         const entrees = toutesLesEntrees().filter(e => garder(e, etat.filtre));
@@ -446,6 +483,7 @@
         // Pendant le direct, seul le fil principal se relit : les offres et
         // le bilan gardent leur lecture (pas de requête en base toutes les 15 s).
         if (!direct) chargerAnnexes(enc, memo);
+        if (!direct && etat.luA) window.FZDiscussion?.charger();
 
         try {
             etat.donnees = await principal;
@@ -518,6 +556,7 @@
         }
         etat.socket = true;
         ['tradePending', 'tradeUpdated', 'tradeListingsUpdated'].forEach(nom => socket.on(nom, surSignal));
+        window.FZDiscussion?.brancher(socket);
         // Une reconnexion (veille, réseau) a pu manquer un échange.
         let connexions = socket.connected ? 1 : 0;
         socket.on('connect', () => {
@@ -542,6 +581,8 @@
         etat.user = localStorage.getItem('username');
         if (!etat.user || localStorage.getItem('isLoggedIn') !== 'true') { window.location.href = 'login.html'; return; }
         try { const f = sessionStorage.getItem(CLE_FILTRE); if (f && FILTRES.some(([k]) => k === f)) etat.filtre = f; } catch (e) { /* rien */ }
+        // Une alerte ou la page du pool mène droit à la discussion.
+        if (new URLSearchParams(location.search).get('vue') === 'discussion') etat.filtre = 'discussion';
         rendreFiltres();
         document.getElementById('rcFil').innerHTML = squelette();
 
@@ -551,6 +592,14 @@
         if (!etat.pool) { sansPool(); return; }
         const titre = document.getElementById('rcPool');
         if (titre) titre.textContent = etat.pool;
+        window.FZDiscussion?.demarrer({
+            pool: etat.pool, user: etat.user,
+            change: () => {
+                if (etat.filtre === 'discussion' && !discussionOffre() && navigator.onLine) { choisirFiltre('tout'); return; }
+                if (etat.filtre === 'discussion') rendreFiltres(); else if (etat.donnees) rendre();
+            }
+        });
+        if (etat.filtre === 'discussion') rendre();
         charger();
         brancherSocket();
     }

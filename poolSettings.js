@@ -1008,6 +1008,7 @@
             <div class="ps-pane mp-pane" data-pane="apercu">
                 ${blocReleve(nom)}
                 ${blocEtat(nom, donnees, etat)}
+                <a class="mp-more" href="recents.html?pool=${encodeURIComponent(nom)}&vue=discussion">Discussion du pool${mpIcone('droite', 18)}</a>
                 ${blocListeEquipes(donnees, etat)}
                 ${blocInvitation(nom, donnees, etat)}
             </div>`;

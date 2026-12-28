@@ -199,3 +199,45 @@ body.fz-recents .rc-liste > li.is-mien.is-nouveau { animation: rc-surgit .5s cub
 @media (min-width: 901px) {
     body.fz-recents .rc-eq-score { font-size: 32px; }
 }
+
+/* ── Discussion du pool (recentsDiscussion.js) ── */
+body.fz-recents button.rc-ligne { width: 100%; border: 0; background: none; text-align: left; font: inherit; cursor: pointer; }
+body.fz-recents .rd { display: flex; flex-direction: column; min-height: calc(100dvh - 190px - var(--rd-bas, 0px)); }
+body.fz-recents .rd[hidden] { display: none; }
+body.fz-recents .rd-fil { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; list-style: none; margin: 0; padding: 8px 0 12px; }
+body.fz-recents .rd-jour, body.fz-recents .rd-neufs { display: flex; align-items: center; gap: 12px; padding: 18px 16px 6px; font: 600 11px/1.2 'Saira', sans-serif; letter-spacing: .6px; color: var(--s-faint); }
+body.fz-recents .rd-jour::before, body.fz-recents .rd-jour::after, body.fz-recents .rd-neufs::after { content: ''; flex: 1; height: 1px; background: var(--s-line); }
+body.fz-recents .rd-neufs { color: var(--s-red-ink); }
+body.fz-recents .rd-msg { display: flex; align-items: flex-start; gap: 12px; padding: 10px 4px 0 16px; }
+body.fz-recents .rd-msg.is-suite { padding-top: 2px; }
+body.fz-recents .rd-face { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; background: var(--s-face); font: 600 14px/1 'Saira', sans-serif; color: var(--s-mute); }
+body.fz-recents .is-suite .rd-face { height: 0; }
+body.fz-recents .rd-face img { width: 100%; height: 100%; object-fit: cover; }
+body.fz-recents .rd-corps { flex: 1; min-width: 0; }
+body.fz-recents .rd-qui { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+body.fz-recents .rd-qui b { font: 600 13px/1.3 'Saira', sans-serif; color: var(--s-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.fz-recents .rd-qui i, body.fz-recents .rd-qui time { flex: none; font: 500 11px/1 'Saira', sans-serif; font-style: normal; color: var(--s-faint); }
+body.fz-recents .rd-corps p { margin: 0; font: 400 15px/1.4 'Saira', sans-serif; color: var(--s-ink2); white-space: pre-wrap; overflow-wrap: anywhere; }
+body.fz-recents .rd-signale { font: 600 11px/1.6 'Saira', sans-serif; color: var(--s-red-ink); }
+body.fz-recents .rd-plus { flex: none; display: grid; place-items: center; width: 40px; height: 32px; border: 0; border-radius: 10px; background: none; color: var(--s-dim); cursor: pointer; }
+body.fz-recents .is-suite .rd-plus { height: 22px; }
+body.fz-recents .rd-plus[aria-expanded="true"] { color: var(--s-ink); }
+@media (hover: hover) {
+    body.fz-recents .rd-plus { opacity: 0; }
+    body.fz-recents .rd-msg:hover .rd-plus, body.fz-recents .rd-plus:focus-visible, body.fz-recents .rd-plus[aria-expanded="true"] { opacity: 1; }
+}
+body.fz-recents .rd-actions { display: flex; gap: 8px; padding: 6px 0 4px; }
+body.fz-recents .rd-action { min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--s-fill); color: var(--s-on-fill); font: 600 13px/1 'Saira', sans-serif; cursor: pointer; }
+/* Ce que le pool fait tout seul : une ligne sobre, sans avatar. */
+body.fz-recents .rd-evt { display: grid; gap: 3px; margin: 14px 16px 4px; padding: 10px 14px; border: 1px solid var(--s-line); border-radius: 12px; font: 400 13px/1.4 'Saira', sans-serif; color: var(--s-ink2); }
+body.fz-recents .rd-evt strong { font-weight: 600; color: var(--s-ink); }
+body.fz-recents .rd-evt a { justify-self: start; padding: 4px 0; font-weight: 600; color: var(--s-ink); text-decoration: underline; text-underline-offset: 3px; }
+body.fz-recents .rd-vide { padding: 28px 16px; text-align: center; font: 400 14px/1.5 'Saira', sans-serif; color: var(--s-mute); }
+/* Écrire : toujours sous la main, au-dessus de la barre du bas. */
+body.fz-recents .rd-envoi { position: sticky; bottom: var(--rd-bas, 0px); z-index: 5; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-bottom: -40px; padding: 10px 16px 12px; background: var(--s-bg); border-top: 1px solid var(--s-line); }
+body.fz-recents .rd-envoi textarea { flex: 1; min-width: 0; height: 44px; min-height: 44px; box-sizing: border-box; resize: none; padding: 10px 14px; border: 1px solid var(--s-btn-line); border-radius: 22px; background: var(--s-card); color: var(--s-ink); font: 400 16px/1.4 'Saira', sans-serif; scrollbar-width: none; }
+body.fz-recents .rd-envoi textarea::placeholder { color: var(--s-mute); }
+body.fz-recents .rd-envoi button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--s-red-fill); color: var(--s-on-red); cursor: pointer; }
+body.fz-recents .rd-envoi button:disabled { background: var(--s-fill); color: var(--s-dim); cursor: default; }
+body.fz-recents .rd-erreur { flex: 1 0 100%; margin: 0; font: 500 13px/1.4 'Saira', sans-serif; color: var(--s-red-ink); }
+body.fz-recents .rd-erreur[hidden] { display: none; }

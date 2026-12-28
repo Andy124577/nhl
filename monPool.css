@@ -319,6 +319,7 @@ html[data-theme="light"] body.fz-pool-page {
     gap: 4px;
     cursor: pointer;
 }
+a.mp-more { text-decoration: none; }
 .mp-more:hover { color: var(--s-ink); }
 
 /* ---- Équipes : une carte par équipe, alignement dépliable ---- */

@@ -811,6 +811,7 @@ function monter(app, ctx) {
             // Les navigateurs abonnés aux alertes : lequel, et depuis quand.
             // Pas leurs clés, qui ne servent qu'à chiffrer pour eux.
             let appareilsAlertes = [];
+            let messages = [];
             if (usePostgres) {
                 try {
                     const identifiant = await db.getUserId(username);
@@ -819,6 +820,9 @@ function monter(app, ctx) {
                         if (typeof db.exportPushSubscriptionsForUser === 'function') {
                             appareilsAlertes = (await db.exportPushSubscriptionsForUser(identifiant))
                                 .map(a => ({ navigateur: a.user_agent || null, depuis: a.created_at }));
+                        }
+                        if (typeof db.exportPoolMessagesForUser === 'function') {
+                            messages = await db.exportPoolMessagesForUser(identifiant);
                         }
                     }
                 } catch (erreur) {
@@ -837,7 +841,8 @@ function monter(app, ctx) {
                 },
                 pools,
                 notifications,
-                appareilsAlertes
+                appareilsAlertes,
+                messages
             });
         } catch (erreur) {
             logger.error("Erreur à l'export du compte :", erreur);
