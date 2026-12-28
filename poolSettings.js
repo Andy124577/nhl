@@ -86,16 +86,9 @@
         return (equipe1 && Array.isArray(equipe1.members) && equipe1.members[0]) || null;
     }
 
-    /** Qui a pris la relève de l'organisateur absent (authz.organisateurDeReleve). */
-    function releveDuPool(donnees) {
-        const nom = donnees && donnees.releve && donnees.releve.username;
-        return nom && Object.values(donnees.teams || {}).some(e => (e.members || []).includes(nom)) ? nom : null;
-    }
-
-    /** Organise-t-on ce pool ? La personne qui l'a créé, ou celle de la relève. */
     function estCreateur(donnees) {
         const moi = utilisateur();
-        return !!moi && (createurDuPool(donnees) === moi || releveDuPool(donnees) === moi);
+        return !!moi && createurDuPool(donnees) === moi;
     }
 
     /**
@@ -408,70 +401,6 @@
         rendre();
     }
 
-    // ==================== RELÈVE DE L'ORGANISATEUR ====================
-
-    /** Ce que le serveur dit de la relève du pool ouvert (lib/releve.js). */
-    let releve = { pool: null, etat: null };
-
-    function chargerReleve(nom, donnees) {
-        if (releve.pool === nom || donnees.isMember === false) return;
-        releve = { pool: nom, etat: null };
-        if (estCreateur(donnees) || donnees.instant === true) return;
-        fetch(urlPool('/releve'), { cache: 'no-store' })
-            .then(reponse => (reponse.ok ? reponse.json() : null))
-            .catch(() => null)
-            .then(etat => {
-                if (releve.pool !== nom || !etat || !etat.possible) return;
-                releve.etat = etat;
-                if (poolOuvert === nom && !saisieEnCours()) rendre();
-            });
-    }
-
-    function blocReleve(nom) {
-        const etat = releve.pool === nom ? releve.etat : null;
-        if (!etat) return '';
-        const absence = etat.jours ? `n’est pas venu depuis ${etat.jours} jours` : 'n’est plus là';
-        return `
-            <div class="mp-card mp-releve">
-                <span class="mp-releve-txt">
-                    <strong>${echapper(etat.createur || 'L’organisateur')} ${absence}</strong>
-                    <small>Tu peux organiser le pool à sa place. S’il revient, il garde ses droits.</small>
-                </span>
-                <button type="button" class="mp-copy" data-releve-prendre>Prendre la relève</button>
-            </div>`;
-    }
-
-    function brancherReleve(corps, donnees) {
-        const envoyer = async (method, bouton) => {
-            bouton.disabled = true;
-            const reponse = await fetch(urlPool('/releve'), { method }).catch(() => null);
-            const resultat = reponse ? await lireJson(reponse) : {};
-            releve = { pool: null, etat: null };
-            if (window.FZPool) await FZPool.refresh();
-            rendre();
-            if (!reponse || !reponse.ok) window.fzAlert(resultat.message || 'Erreur de connexion au serveur.', 'error');
-        };
-        corps.querySelector('[data-releve-prendre]')?.addEventListener('click', async e => {
-            const bouton = e.currentTarget;
-            const oui = await window.fzConfirm({
-                title: 'Prendre la relève ?',
-                message: 'Tu pourras lancer le repêchage, changer les réglages et ouvrir la prochaine saison. Tout le pool en sera averti.',
-                confirmLabel: 'Prendre la relève'
-            });
-            if (oui) envoyer('POST', bouton);
-        });
-        corps.querySelector('[data-releve-finir]')?.addEventListener('click', async e => {
-            const bouton = e.currentTarget;
-            const qui = releveDuPool(donnees);
-            const oui = await window.fzConfirm({
-                title: 'Mettre fin à la relève ?',
-                message: `${qui === utilisateur() ? 'Tu n’organiseras' : `${qui} n’organisera`} plus ce pool.`,
-                confirmLabel: 'Mettre fin'
-            });
-            if (oui) envoyer('DELETE', bouton);
-        });
-    }
-
     /**
      * Règles : les réglages, puis ce que vaut chaque geste, l'alignement et la
      * fiche du pool. Pour l'organisateur, la ligne « Accès » devient celle du
@@ -481,7 +410,6 @@
         const etat = FZPool.draftState(donnees);
         const h2h = (donnees.poolMode || 'cumulative') === 'head-to-head';
         const createur = createurDuPool(donnees);
-        const second = releveDuPool(donnees);
         const creeLe = dateCourte(donnees.createdAt);
         const cases = casesAlignement(donnees);
         const total = cases.reduce((somme, c) => somme + c.nombre, 0);
@@ -493,8 +421,6 @@
             etat.prevuLe && etat.etat !== 'termine' ? ligneFait('horloge', 'Date du repêchage', FZPool.draftDate(etat.prevuLe)) : '',
             donnees.instant === true ? ligneFait('eclair', 'Type', 'Pool rapide') : '',
             createur ? ligneFait('admin', 'Créé par', createur) : '',
-            second ? `
-                <li class="mp-fact"><div class="mp-fact-row">${mpIcone('admin', 19)}<span class="mp-fact-k">Deuxième organisateur</span>${estCreateur(donnees) ? '<button type="button" class="ps-link-btn" data-releve-finir>Mettre fin</button>' : ''}<strong>${echapper(second)}</strong></div></li>` : '',
             creeLe ? ligneFait('jour', 'Créé le', creeLe) : ''
         ].join('');
 
@@ -1006,7 +932,6 @@
         const etat = FZPool.draftState(donnees);
         return `
             <div class="ps-pane mp-pane" data-pane="apercu">
-                ${blocReleve(nom)}
                 ${blocEtat(nom, donnees, etat)}
                 <a class="mp-more" href="recents.html?pool=${encodeURIComponent(nom)}&vue=discussion">Discussion du pool${mpIcone('droite', 18)}</a>
                 ${blocListeEquipes(donnees, etat)}
@@ -1197,7 +1122,6 @@
 
         const etat = FZPool.draftState(donnees);
         chargerPoints(poolOuvert, etat);
-        chargerReleve(poolOuvert, donnees);
         const mode = (donnees.poolMode || 'cumulative') === 'head-to-head' ? 'Tête-à-tête' : 'Cumulatif';
         const createurNom = createurDuPool(donnees);
         const equipes = Object.values(donnees.teams || {}).filter(t => (t.members || []).length > 0).length;
@@ -1327,7 +1251,6 @@
 
         document.getElementById('mpInviter')?.addEventListener('click', ouvrirInvitation);
         brancherReglages(corps, donnees);
-        brancherReleve(corps, donnees);
 
         corps.querySelectorAll('[data-mdp]').forEach(bouton => {
             bouton.addEventListener('click', () => actionMotDePasse(bouton.dataset.mdp, bouton));

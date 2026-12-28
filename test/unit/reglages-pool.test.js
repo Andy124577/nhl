@@ -5,14 +5,11 @@ const assert = require('node:assert/strict');
 
 const R = require('../../lib/reglagesPool.js');
 const S = require('../../lib/scoring.js');
-const releve = require('../../lib/releve.js');
-const authz = require('../../lib/authz.js');
 const routesPools = require('../../routes/pools.js');
 const { monterRoutes, poolNeuf } = require('../fixtures/routeHarness.js');
 
 const ALICE = { username: 'alice', userId: 'alice', isAdmin: false };
 const BOB = { username: 'bob', userId: 'bob', isAdmin: false };
-const JOUR = 24 * 60 * 60 * 1000;
 
 const duels = (extra = {}) => ({
     poolMode: 'head-to-head', maxPlayers: 10, draftOrder: [], creator: 'alice', series: true,
@@ -120,47 +117,5 @@ describe('changer un réglage', () => {
         await h.appeler('POST', '/create-clan', { auth: ALICE, body: { name: 'Cumul', teamName: 'A', agentsLibres: 20, bareme: 'simple' } });
         const c = h.lirePool('Cumul');
         assert.deepEqual([c.agentsLibres, 'bareme' in c], [{ max: 20 }, false]);
-    });
-});
-
-describe('la relève de l’organisateur absent', () => {
-    const maintenant = Date.parse('2026-12-28T12:00:00Z');
-    const vu = jours => ({ existe: true, vuLe: new Date(maintenant - jours * JOUR) });
-
-    test('seulement après deux semaines, et seulement un membre', () => {
-        const pool = duels();
-        const essai = (username, jours) => releve.peutPrendre(pool, { username, visites: { alice: vu(jours) }, maintenant });
-        assert.equal(essai('bob', 13).ok, false);
-        assert.equal(essai('bob', 14).ok, true);
-        assert.equal(essai('zoe', 40).code, 403);
-        assert.equal(essai('alice', 40).ok, false);
-        assert.equal(releve.peutPrendre(pool, { username: 'bob', visites: { alice: { existe: false } }, maintenant }).ok, true, 'compte supprimé');
-    });
-
-    test('la relève a les droits, sauf supprimer ; absente à son tour, elle se remplace', () => {
-        const pool = duels({ releve: { username: 'bob' } });
-        assert.equal(authz.peutAdministrer(pool, { username: 'bob' }), true);
-        assert.equal(authz.peutAdministrer(pool, { username: 'alice' }), true);
-        assert.equal(authz.peutSupprimer(pool, { username: 'bob' }), false);
-        const essai = joursBob => releve.peutPrendre(pool, { username: 'carl', visites: { alice: vu(60), bob: vu(joursBob) }, maintenant }).ok;
-        assert.deepEqual([essai(3), essai(20)], [false, true]);
-        pool.teams.B.members = [];
-        assert.equal(authz.peutAdministrer(pool, { username: 'bob' }), false, 'parti du pool');
-    });
-
-    test('la route avertit le pool, et l’organisateur revenu y met fin', async () => {
-        const h = monterRoutes([routesPools], {
-            pools: { Ligue: poolNeuf({ membres: { 'Équipe 1': ['alice'], 'Équipe 2': ['bob'] } }) },
-            ctxExtra: { derniereVisite: async () => ({ existe: true, vuLe: new Date(Date.now() - 30 * JOUR) }) }
-        });
-        const url = '/api/pools/Ligue/releve';
-        assert.deepEqual((await h.appeler('GET', url, { auth: BOB })).body, { possible: true, createur: 'alice', jours: 30 });
-        assert.deepEqual((await h.appeler('GET', url, { auth: ALICE })).body, { possible: false });
-        assert.equal((await h.appeler('POST', url, { auth: BOB })).statusCode, 200);
-        assert.equal(h.lirePool('Ligue').releve.username, 'bob');
-        assert.ok(h.etat.notifications.some(n => n.type === 'organizer_second' && (n.recipientUserId || n.recipient) === 'alice'));
-        assert.equal((await h.appeler('POST', '/delete-clan', { auth: BOB, body: { clanName: 'Ligue' } })).statusCode, 403);
-        assert.equal((await h.appeler('DELETE', url, { auth: ALICE })).statusCode, 200);
-        assert.equal(h.lirePool('Ligue').releve, undefined);
     });
 });

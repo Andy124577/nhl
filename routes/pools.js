@@ -21,7 +21,6 @@ const { contientGrossierete } = require('../profanity.js');
 const authz = require('../lib/authz.js');
 const poolOps = require('../lib/poolOps.js');
 const reglagesPool = require('../lib/reglagesPool.js');
-const releve = require('../lib/releve.js');
 const { accorderCalendrier } = require('../lib/h2h.js');
 const { cleBareme } = require('../lib/scoring.js');
 const evenements = require('../lib/events.js');
@@ -418,7 +417,7 @@ function monter(app, ctx) {
             const { valeur: membres } = await store.transaction(async (tx) => {
                 const verrouille = await tx.verrouillerPool(nom);
                 if (!verrouille) throw new ErreurMetier(404, "Ce pool n'existe pas.");
-                if (!authz.peutSupprimer(verrouille.data, { username: req.auth.username, isAdmin: req.auth.isAdmin })) {
+                if (!authz.peutAdministrer(verrouille.data, { username: req.auth.username, isAdmin: req.auth.isAdmin })) {
                     throw new ErreurMetier(403, "Seule la personne qui a créé le pool peut le supprimer.");
                 }
                 const noms = authz.membresDuPool(verrouille.data);
@@ -886,109 +885,6 @@ function monter(app, ctx) {
             });
         } catch (erreur) {
             repondreErreur(res, erreur, '/reglages');
-        }
-    });
-
-    /**
-     * La relève de l'organisateur (lib/releve.js).
-     *
-     * L'état coûte une petite requête (la dernière visite d'une personne) :
-     * il est gardé six heures par compte, la précision de la mesure.
-     */
-    const VISITE_GARDEE_MS = 6 * 60 * 60 * 1000;
-    const visitesLues = new Map();
-    async function visitesPour(pool, { fraiches = false } = {}) {
-        const visites = {};
-        for (const qui of [authz.createurDuPool(pool), authz.organisateurDeReleve(pool)].filter(Boolean)) {
-            const gardee = visitesLues.get(qui);
-            if (!fraiches && gardee && Date.now() - gardee.lue < VISITE_GARDEE_MS) {
-                visites[qui] = gardee.visite;
-                continue;
-            }
-            visites[qui] = await ctx.derniereVisite(qui);
-            visitesLues.set(qui, { visite: visites[qui], lue: Date.now() });
-        }
-        return visites;
-    }
-
-    app.get('/api/pools/:poolName/releve', auth.requireAuth, async (req, res) => {
-        try {
-            const enveloppe = await store.lire(req.params.poolName);
-            if (!enveloppe || !ctx.derniereVisite) return res.json({ possible: false });
-            const pool = enveloppe.data;
-            const { username } = req.auth;
-            // Rien à offrir à qui organise déjà, ni à qui n'est pas du pool.
-            if (!authz.estMembre(pool, username) || authz.peutAdministrer(pool, { username })) {
-                return res.json({ possible: false });
-            }
-            const etat = releve.peutPrendre(pool, { username, visites: await visitesPour(pool) });
-            res.json(etat.ok
-                ? { possible: true, createur: etat.createur, jours: Number.isFinite(etat.jours) ? etat.jours : null }
-                : { possible: false });
-        } catch (erreur) {
-            repondreErreur(res, erreur, '/releve');
-        }
-    });
-
-    app.post('/api/pools/:poolName/releve', auth.requireAuth, async (req, res) => {
-        try {
-            const nom = req.params.poolName;
-            const { username } = req.auth;
-            const avant = await store.lire(nom);
-            if (!avant || !ctx.derniereVisite) throw new ErreurMetier(404, "Ce pool n'existe pas.");
-            // La base est relue ici : l'état gardé peut dater de quelques heures,
-            // et l'organisateur être revenu depuis.
-            const visites = await visitesPour(avant.data, { fraiches: true });
-            await store.muterPool(nom, {
-                scope: 'pool:releve',
-                userId: req.auth.userId,
-                appliquer: async ({ data, poolId, journal }) => {
-                    const etat = releve.peutPrendre(data, { username, visites });
-                    if (!etat.ok) throw refus(etat);
-                    const date = new Date().toISOString();
-                    data.releve = { username, depuis: date };
-                    for (const membre of authz.membresDuPool(data)) {
-                        if (membre === username) continue;
-                        journal.notifier({
-                            recipient: membre,
-                            poolId,
-                            type: evenements.NOTIFICATION.RELEVE,
-                            subject: { poolName: nom, username, createur: etat.createur, date },
-                            dedupKey: evenements.clesNotification.releve(poolId, date)
-                        });
-                    }
-                    return { valeur: null };
-                }
-            });
-            const frais = await store.lire(nom);
-            diffusion.poolMisAJour(nom, frais.data, frais.revision);
-            logger.log(`🧢 ${username} prend la relève du pool ${nom}`);
-            res.json({ message: 'Tu organises maintenant ce pool.' });
-        } catch (erreur) {
-            repondreErreur(res, erreur, '/releve');
-        }
-    });
-
-    /** Mettre fin à la relève : la personne qui a créé le pool, ou la relève elle-même. */
-    app.delete('/api/pools/:poolName/releve', auth.requireAuth, async (req, res) => {
-        try {
-            const nom = req.params.poolName;
-            await store.muterPool(nom, {
-                scope: 'pool:releve',
-                userId: req.auth.userId,
-                appliquer: async ({ data }) => {
-                    if (!authz.peutAdministrer(data, { username: req.auth.username, isAdmin: req.auth.isAdmin })) {
-                        throw new ErreurMetier(403, "Seul l'organisateur du pool peut faire ça.");
-                    }
-                    delete data.releve;
-                    return { valeur: null };
-                }
-            });
-            const frais = await store.lire(nom);
-            diffusion.poolMisAJour(nom, frais.data, frais.revision);
-            res.json({ message: 'La relève est terminée.' });
-        } catch (erreur) {
-            repondreErreur(res, erreur, '/releve');
         }
     });
 

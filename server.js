@@ -676,9 +676,6 @@ const contexteRoutes = {
     chargerUtilisateurs: (...args) => loadUsers(...args),
     sauvegarderUtilisateurs: (...args) => saveUsers(...args),
     renommerPool: (options) => renommerPoolPartout(options),
-    // La dernière visite d'un compte, pour la relève de l'organisateur
-    // (lib/releve.js). Sans base, personne n'est jamais tenu pour absent.
-    derniereVisite: USE_POSTGRES ? db.derniereVisite : null,
     nettoyerDependances: (nomPool) => (USE_POSTGRES ? db.deletePoolDependencies(nomPool) : Promise.resolve()),
     // Renommer une équipe : les échanges, annonces, relevés, notifications et
     // bilans qui gardent une copie de son nom suivent, dans la même

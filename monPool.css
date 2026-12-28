@@ -494,8 +494,4 @@ a.mp-more { text-decoration: none; }
 .mp-regl-btn { flex: 1; min-height: 46px; border: 0; border-radius: 12px; background: var(--s-fill); color: var(--s-on-fill); font: 700 14px/1 'Saira', sans-serif; cursor: pointer; }
 .mp-regl-btn.is-main { background: var(--s-red-fill); color: var(--s-on-red); }
 .mp-regl-btn:disabled { opacity: .6; }
-.mp-releve { display: flex; align-items: center; gap: 12px; padding: 14px; margin-top: 14px; }
-.mp-releve-txt { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.mp-releve-txt strong { font: 600 14px/1.25 'Saira', sans-serif; color: var(--s-ink); }
-.mp-releve-txt small { font: 400 12px/1.35 'Saira', sans-serif; color: var(--s-faint); }
 @media (prefers-reduced-motion: reduce) { .mp-switch, .mp-switch::after { transition: none; } }
