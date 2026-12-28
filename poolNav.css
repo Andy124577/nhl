@@ -6,14 +6,14 @@
    voir la fin du fichier.
 
    Répartition des surfaces :
-     ≥ 1100px  rail fixe à gauche
+     ≥ 1100px  barre « Mes pools » fixe à gauche, réductible à 72 px
      < 1100px  bouton ☰ dans la barre du haut, tiroir glissant
      ≤ 768px   la barre d'onglets du bas garde la navigation de page
    ============================================================ */
 
 :root {
-    --fz-rail-w: 304px;
-    --fz-nav-h: 70px;
+    --fz-rail-w: 264px;
+    --fz-nav-h: 64px;
 }
 
 /* ==================== RAIL LATÉRAL ==================== */
@@ -51,8 +51,8 @@
 .fz-sk-rail-name { width: 104px; max-width: 100%; height: 14px; margin: 2px 0 3px; }
 .fz-sk-rail-meta { width: 70px; height: 10px; margin: 2px 0; }
 
-/* ==================== PUCE POOL (BARRE DU HAUT, TÉLÉPHONE) ====================
-   Sous 769px, la marque cède sa place au pool actif : sur l'écran où le
+/* ==================== NOM DU POOL (BARRE DU HAUT, TÉLÉPHONE) ====================
+   Sous 769px, la marque cède sa place au nom du pool actif, qui ouvre la liste : sur l'écran où le
    rail n'existe plus, savoir tout de suite dans quel pool on se trouve
    compte plus que le logo. Au-delà, la barre a la place pour les deux et
    le rail affiche déjà « Pool actif » — la puce ne réapparaît pas.
@@ -66,28 +66,24 @@
 .fz-navbar-pool {
     display: none;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
-    padding: 5px 12px 5px 5px;
-    border-radius: 999px;
-    background: var(--bg-hover);
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
     text-decoration: none;
-    color: var(--text-main);
-    transition: background .18s ease;
+    color: var(--s-ink, var(--text-main));
+    cursor: pointer;
 }
-
-.fz-navbar-pool-img {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    object-fit: cover;
-    flex-shrink: 0;
-}
+.fz-navbar-pool svg { flex: none; width: 16px; height: 16px; color: var(--s-mute, var(--text-secondary)); transition: transform .18s; }
+.fz-navbar-pool:focus-visible { outline: 2px solid var(--s-red-ink, var(--primary)); outline-offset: 2px; border-radius: 10px; }
 
 .fz-navbar-pool-name {
-    max-width: 32vw;
-    font-weight: 700;
-    font-size: .9rem;
+    max-width: 44vw;
+    font: 800 20px/1.2 'Saira Condensed', 'Arial Narrow', sans-serif;
+    letter-spacing: .3px;
+    text-transform: uppercase;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -97,7 +93,9 @@
    étiquette — reprend le traitement déjà utilisé pour « Créer un pool »
    dans l'état vide du rail. */
 .fz-navbar-pool-empty {
-    padding: 7px 14px;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
     background: var(--primary);
     color: var(--on-primary);
     font-weight: 800;
@@ -116,20 +114,20 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 42px;
-    height: 42px;
-    margin-right: 6px;
-    background: none;
-    border: 1px solid transparent;
-    border-radius: 11px;
-    color: var(--text-secondary);
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background: var(--s-card, var(--card));
+    border: 0;
+    border-radius: 50%;
+    color: var(--s-ink, var(--text-main));
     cursor: pointer;
     flex-shrink: 0;
-    transition: background .2s ease, color .2s ease;
+    transition: background-color .2s ease;
 }
 
-.fz-burger svg { width: 22px; height: 22px; }
-.fz-burger:hover { background: var(--bg-hover); color: var(--text-main); }
+.fz-burger svg { width: 20px; height: 20px; }
+.fz-burger:hover { background: var(--s-raise, var(--bg-hover)); }
 
 @media (min-width: 1100px) { .fz-burger { display: none; } }
 
@@ -179,26 +177,26 @@ body.fz-drawer-open { overflow: hidden; }
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
-    background: none;
-    border: 1px solid transparent;
-    border-radius: 11px;
-    color: var(--text-secondary);
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background: var(--s-card, var(--card));
+    border: 0;
+    border-radius: 50%;
+    color: var(--s-ink, var(--text-main));
     cursor: pointer;
     position: relative;
 }
 
-.fz-notif-btn svg { width: 21px; height: 21px; }
+.fz-notif-btn svg { width: 20px; height: 20px; }
 .fz-notif-btn:hover,
 .fz-notif-btn:focus-visible,
-.fz-notif-btn[aria-expanded="true"] { background: var(--bg-hover); color: var(--text-main); }
-.fz-notif-btn.has-unread { color: var(--primary-text); }
+.fz-notif-btn[aria-expanded="true"] { background: var(--s-raise, var(--bg-hover)); }
 
 .fz-notif-badge {
     position: absolute;
-    top: 0;
-    right: 0;
+    top: -4px;
+    right: -4px;
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
@@ -211,7 +209,7 @@ body.fz-drawer-open { overflow: hidden; }
     font-size: .7rem;
     font-weight: 800;
     line-height: 1;
-    border: 2px solid var(--navbar-bg);
+    border: 2px solid var(--s-bg, var(--navbar-bg));
 }
 
 /* Le panneau et l'aperçu partagent la même ligne : leurs teintes aussi.
@@ -762,64 +760,15 @@ html[data-theme="light"] .fz-notif-toast {
 .fz-empty-actions a.secondary { border: 1px solid var(--border-gray); color: var(--text-secondary); }
 
 /* ==================== PETITS ÉCRANS ==================== */
-/* Trois boutons s'ajoutent à la barre du haut : sous 420px, ils doivent
-   se serrer pour ne pas repousser le logo hors de l'écran. */
-
-/* La cloche s'ajoute au thème et à l'avatar : l'écart de 20px d'origine
-   devenait trop large pour trois éléments. */
-.navbar-desktop .navbar-right { gap: 12px; }
-
-@media (max-width: 480px) {
-    .navbar-desktop .navbar-right { gap: 6px; }
-}
+.navbar-desktop .navbar-right { gap: 10px; }
 
 @media (max-width: 420px) {
-    .fz-burger { width: 36px; height: 36px; }
-    .fz-burger { margin-right: 2px; }
-    .fz-burger svg { width: 20px; height: 20px; }
-    .fz-notif-btn svg { width: 19px; height: 19px; }
     .fz-context-bar { margin-left: 12px; margin-right: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .fz-drawer { transition: none; }
     .fz-notif-toast { animation: none; }
-}
-
-/* ==================== BASCULE DU RAIL ==================== */
-
-/* Le bouton qui range le rail : une languette posée sur son bord droit,
-   qui glisse au bord de la fenêtre quand le rail est rangé. */
-.fz-rail-toggle { display: none; }
-
-@media (min-width: 1100px) {
-    .fz-rail-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        position: fixed;
-        top: calc(var(--fz-nav-h) + 16px);
-        left: calc(var(--fz-rail-w) - 14px);
-        z-index: 950;
-        width: 28px;
-        height: 28px;
-        padding: 0;
-        border: 1px solid var(--navbar-border);
-        border-radius: 50%;
-        background: var(--navbar-bg);
-        color: var(--text-secondary);
-        cursor: pointer;
-        transition: left .2s ease, color .15s ease, border-color .15s ease;
-    }
-    .fz-rail-toggle svg { width: 16px; height: 16px; transform: rotate(90deg); transition: transform .2s ease; }
-    .fz-rail-toggle:hover,
-    .fz-rail-toggle:focus-visible { color: var(--primary-text); border-color: var(--primary); }
-    .fz-rail-toggle[hidden] { display: none; }
-
-    body.fz-rail-ferme { --fz-rail-w: 0px; }
-    body.fz-rail-ferme .fz-sidebar { display: none; }
-    body.fz-rail-ferme .fz-rail-toggle { left: 10px; }
-    body.fz-rail-ferme .fz-rail-toggle svg { transform: rotate(-90deg); }
 }
 
 /* ==================== MENU « MES POOLS » ====================
@@ -834,6 +783,8 @@ html[data-theme="light"] .fz-notif-toast {
        propres au menu. */
     --m-panneau: #15191A;
     --m-fond: var(--s-bg);
+    --m-on: #262B2A;
+    --m-bulle: #2C302F;
     --m-carte: #222625;
     --m-carte-trait: #3C4040;
     --m-champ: var(--s-card);
@@ -862,6 +813,8 @@ html[data-theme="light"] .fz-notif-toast {
 }
 html[data-theme="light"] .fzm {
     --m-panneau: #FFFFFF;
+    --m-on: #F0EEEA;
+    --m-bulle: #FFFFFF;
     --m-carte: #F6F5F2;
     --m-carte-trait: #E2E0DC;
     --m-champ: var(--s-raise);
@@ -870,7 +823,8 @@ html[data-theme="light"] .fzm {
 }
 .fzm :is(p, ul) { margin: 0; padding: 0; }
 .fzm ul { list-style: none; }
-.fzm a { color: inherit; text-decoration: none; }
+/* Les pages Classement et Joueurs colorent leurs liens (body.fz-… a) : la barre garde sa couleur. */
+html body .fzm a { color: inherit; text-decoration: none; }
 .fzm button { font-family: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
 .fzm :is(a, button, input):focus-visible { outline: 2px solid var(--m-rouge-ink); outline-offset: 2px; }
 .fzm-ms { width: 22px; height: 22px; flex: none; fill: currentColor; }
@@ -1035,12 +989,77 @@ html[data-theme="light"] .fzm-tuile { box-shadow: 0 6px 18px rgba(20, 20, 30, .1
 .fzm-legal a { color: inherit !important; padding: 6px 0; text-decoration: none; }
 .fzm-legal a:hover, .fzm-legal a:focus-visible { color: var(--m-ink) !important; text-decoration: underline; }
 
-/* ---- Rail (ordinateur) : Mes pools et les tuiles, sans fermer ---- */
-.fzm-rail { padding-top: 6px; }
-.fzm-rail .fzm-tete { height: 48px; }
-.fzm-rail .fzm-titre { font-size: 21px; }
-.fzm-rail .fzm-tuile { min-height: 84px; }
+/* ---- La liste des pools (maquette V18) ----
+   La barre du bureau et le menu du téléphone : des rangées de 52 px par état,
+   le rang en colonne à droite. Le pool ouvert a un fond gris ; le rouge est
+   gardé pour « À toi » (ton tour au repêchage). */
+.fzm-gr + .fzm-gr { margin-top: 18px; }
+.fzm .fzm-gr-titre { display: block; margin: 0 0 6px; padding: 0 0 0 8px; border: 0; background: none; font: 500 13px/1.1 'Saira', sans-serif; color: var(--m-mute); text-align: left; }
+.fzm button.fzm-gr-plier { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: 100%; height: 44px; margin: 0; padding: 0 12px 0 8px; border-radius: 12px; cursor: pointer; }
+.fzm button.fzm-gr-plier:hover { color: var(--m-ink); background: var(--m-survol); }
+.fzm-gr-plier svg { width: 16px; height: 16px; }
+.fzm-gr-plier[aria-expanded="true"] svg { transform: rotate(180deg); }
+.fzm-rg { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; height: 52px; margin: 0 0 2px; padding: 0 12px 0 8px; border: 0; border-radius: 12px; background: none; text-align: left; transition: background-color .15s; }
+button.fzm-rg { cursor: pointer; }
+:is(a, button).fzm-rg:hover { background: var(--m-survol); }
+.fzm-rg .fzm-ava { width: 36px; height: 36px; border-radius: 10px; font-size: 15px; }
+.fzm-rg-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.fzm-rg-nom { font: 600 16px/18px 'Saira', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fzm-rg-sous { font: 400 13px/15px 'Saira', sans-serif; color: var(--m-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.fzm-rg-rang { flex: none; font: 800 20px/1 'Saira Condensed', sans-serif; color: var(--m-mute); font-variant-numeric: tabular-nums; }
+.fzm-rg-rang sup { margin-left: 1px; font-size: 12px; line-height: 0; vertical-align: 6px; }
+.is-on > .fzm-rg-rang { color: var(--m-ink); }
+.fzm-rg-atoi { flex: none; height: 22px; padding: 0 9px; border-radius: 11px; background: #D93025; color: #fff; font: 600 11px/22px 'Saira', sans-serif; }
+.fzm-rg-ouvert, .fzm-menu .fzm-rg.is-on { background: var(--m-on); border-radius: 12px; }
+.fzm-menu { --m-on: #3A3F3E; }
+html[data-theme="light"] .fzm-menu { --m-on: #F0EEEA; }
+.fzm-rg-ouvert { margin-bottom: 2px; }
+.fzm-rg-ouvert .fzm-rg { margin: 0; }
+.fzm-rg-ouvert .fzm-rg:hover { background: none; }
+.fzm-rg-liens { display: flex; padding: 0 4px 4px; }
+.fzm-rg-liens a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; height: 36px; border-radius: 9px; font: 500 13px/1 'Saira', sans-serif; }
+.fzm .fzm-rg-liens a { color: var(--m-mute); }
+.fzm .fzm-rg-liens a:hover { background: var(--m-survol); color: var(--m-ink); }
+.fzm .fzm-rg-liens a[aria-current] { color: var(--m-ink); font-weight: 600; }
+.fzm-rg-action { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: none; font: 500 16px/1 'Saira', sans-serif; text-align: left; cursor: pointer; }
+.fzm-rg-action:hover { background: var(--m-survol); }
+.fzm-rg-action .fzm-ms { width: 36px; height: 20px; color: var(--m-mute); }
 
+/* ---- La barre (ordinateur) ---- */
+.fzm-rail { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100%; padding: 12px 10px; }
+.fz-sidebar.fzm { padding: 0; }
+.fzm-rail-tete { display: flex; align-items: center; justify-content: space-between; flex: none; height: 40px; margin-bottom: 12px; padding-left: 8px; }
+.fzm-rail-tete h2 { margin: 0; font: 800 20px/1 'Saira Condensed', sans-serif; letter-spacing: .3px; text-transform: uppercase; }
+.fzm-rail-tete .fzm-icone-btn { width: 40px; height: 40px; color: var(--m-mute); }
+.fzm-rail-tete svg { width: 20px; height: 20px; }
+.fzm-rail-pied { flex: none; padding-top: 10px; border-top: 1px solid var(--m-trait); }
+
+/* Réduite : 72 px, les icônes des pools ; le nom paraît à côté (.fzm-bulle). */
+.fzm-bulle { position: fixed; z-index: 960; transform: translateY(-50%); display: flex; flex-direction: column; justify-content: center; gap: 4px; min-height: 40px; padding: 8px 14px; border-radius: 12px; background: var(--m-bulle); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); white-space: nowrap; pointer-events: none; }
+.fzm-bulle[hidden] { display: none; }
+.fzm-bulle b { font: 600 16px/1.1 'Saira', sans-serif; }
+.fzm-bulle span { font: 400 13px/1.1 'Saira', sans-serif; color: var(--m-mute); }
+@media (min-width: 1100px) {
+    body.fz-rail-ferme { --fz-rail-w: 72px; }
+    .fz-rail-ferme :is(.fzm-rail-tete h2, .fzm-rg-txt, .fzm-rg-rang, .fzm-rg-liens, .fzm-rail .fzm-gr-titre, .fzm-rail .fzm-vide, .fzm-rail .fzm-rg-action span) { display: none; }
+    .fz-rail-ferme .fzm-rail-tete { justify-content: center; margin-bottom: 4px; padding: 0; }
+    .fz-rail-ferme .fzm-rail .fzm-gr + .fzm-gr:has(.fzm-rg) { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--m-trait); }
+    .fz-rail-ferme .fzm-rail .fzm-rg { position: relative; justify-content: center; gap: 0; padding: 0; }
+    .fz-rail-ferme .fzm-rail .fzm-rg-action { justify-content: center; padding: 0; }
+    /* « À toi » se réduit à un point rouge au coin de l'icône. */
+    .fz-rail-ferme .fzm-rail .fzm-rg-atoi { position: absolute; right: 4px; top: 4px; box-sizing: border-box; width: 12px; height: 12px; padding: 0; border: 2px solid var(--m-panneau); font-size: 0; }
+}
+
+/* ---- Le menu des pools (téléphone) : un popover sous la barre du haut ---- */
+.fzm-menu {
+    position: fixed; inset: auto; margin: 0; box-sizing: border-box; padding: 12px 8px 8px;
+    max-height: calc(100dvh - 150px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain;
+    border: 0; border-radius: 16px; background: var(--m-bulle); color: var(--m-ink);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+    opacity: 1; transition: opacity .15s ease, transform .15s ease;
+}
+html[data-theme="light"] .fzm-menu { box-shadow: 0 16px 40px rgba(20, 20, 30, .22); }
+@starting-style { .fzm-menu:popover-open { opacity: 0; transform: translateY(-6px); } }
 /* ---- Tous mes pools ----
    Téléphone : plein écran, comme la maquette. Au-delà : un panneau à
    gauche, par-dessus le tiroir ou le rail. */
@@ -1114,7 +1133,7 @@ html[data-theme="light"] .fzm-groupe { background: var(--m-panneau); }
 .fzm-rien .fzm-ms { width: 28px; height: 28px; color: var(--m-off); }
 
 @media (prefers-reduced-motion: reduce) {
-    .fzm-tous { transition: none; }
+    .fzm-tous, .fzm-menu { transition: none; }
 }
 
 /* Pools illisibles pour l'instant : la puce se retire (poolNav.js, montrerPucePool). */

@@ -54,7 +54,7 @@
     const CARTES_LONGUES = 6;
     /** Photos et polices : au-delà, la fenêtre s'ouvre quand même. */
     const DELAI_CHARGEMENT_MAX_MS = 6000;
-    const POLICES_URL = 'fonts/polices.css?v=20261115a';
+    const POLICES_URL = 'fonts/polices.css?v=20261228k';
     const POLICES = ['400 13px Saira', '600 15px Saira', '600 16px "Saira Condensed"', '700 30px "Saira Condensed"'];
 
     const reduit = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

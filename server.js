@@ -5137,6 +5137,9 @@ async function calculateHotPlayers(days) {
 
     const responseData = {
         topPlayers,
+        // Une liste plus longue pour les filtres de l'accueil (joueurs libres,
+        // recrues, positions), que le navigateur trie au barème du pool.
+        tous: allPlayers.slice(0, 120),
         forwards: forwards.slice(0, 10),
         defensemen: defensemen.slice(0, 10),
         goalies: goalies.slice(0, 10),

@@ -283,7 +283,7 @@ body.fz-pool-page { background: var(--bg); }
     /* La fiche du pool reste sous les yeux pendant qu'on parcourt les équipes. */
     .ps-col-side {
         position: sticky;
-        top: calc(var(--fz-nav-h, 70px) + 16px);
+        top: calc(var(--fz-nav-h, 64px) + 16px);
     }
 }
 

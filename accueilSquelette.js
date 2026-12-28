@@ -45,37 +45,36 @@
     const liste = (titre, n, cls, i) => `
             <section class="ask-panel ask-s-sec ${cls}" style="--i:${i}">
                 <div class="ask-s-head">${mat('ask-s-ico')}${titre ? `<h2>${titre}</h2>` : os('ask-s-titre')}</div>
-                ${repete(n, k => ligne(k, cls === 'ask-s-mine'))}
+                ${repete(n, k => ligne(k))}
             </section>`;
 
     // ---- Saison ----
 
     function saison() {
         // Même charpente que l'accueil de saison (accueil-season.js) : ma
-        // position, les tuiles Mon équipe et Échanges, mes vedettes, les
-        // matchs ce soir, les meilleurs joueurs et l'activité de la ligue ;
-        // deux colonnes au bureau.
-        const rail = (titre, n, cls, i) => `
-            <section class="ask-panel ask-s-sec ${cls}" style="--i:${i}">
-                <div class="ask-s-head"><h2>${titre}</h2></div>
-                <div class="ask-s-rail">${repete(n, () => '<span class="fz-bone-flat ask-s-card"></span>')}</div>
-            </section>`;
+        // position ou mon duel, les tuiles Mon équipe et Échanges, mes
+        // vedettes, les matchs ; au bureau, le classement à droite du haut.
+        // La section « À toi de répondre » n'a pas d'os : elle n'est là que
+        // si une offre attend.
+        const os2 = '<span class="ask-m-club">' + os('is-round') + mat('') + '</span>';
+        const match = `<div class="ask-m"><span>${os2}${os2}</span>${mat('ask-m-st')}</div>`;
         return `
-            <div class="ask-s">
-                <div class="ask-s-col">
-                    <div class="ask-panel ask-s-hero" style="--i:0">${mat('ask-row-l2', '48%')}<span class="ask-s-rang">${os('ask-s-rank')}${os('ask-s-big')}</span>${mat('ask-row-l2', '62%')}</div>
-                    <div class="ask-s-tuiles" style="--i:1">${repete(2, () => `<div class="ask-panel">${os('ask-row-l1', '62%')}${mat('ask-row-l2', '80%')}</div>`)}</div>
-                    <section class="ask-panel ask-s-sec ask-s-mine" style="--i:2">
-                        <div class="ask-s-head"><h2>Mes vedettes</h2></div>
-                        <div class="ask-s-vedettes">${repete(3, () => '<span class="fz-bone-flat"></span>')}</div>
-                        ${repete(4, k => ligne(k, true))}
-                    </section>
-                    ${liste('Activité de la ligue', 3, 'ask-s-act', 4)}
-                </div>
-                <div class="ask-s-col">
-                    ${rail('Matchs ce soir', 3, 'ask-s-games', 1)}
-                    ${rail('Meilleurs joueurs', 3, 'ask-s-top', 3)}
-                </div>
+            <div class="ask-a">
+                <div class="ask-panel ask-a-hero" style="--i:0"><span class="ask-a-rang">${os('ask-a-rank')}${os('ask-a-big')}</span>${mat('ask-row-l2', '46%')}</div>
+                <div class="ask-a-tuiles" style="--i:1">${repete(2, () => `<div class="ask-panel">${mat('ask-row-l2', '46%')}${os('ask-row-l1', '58%')}</div>`)}</div>
+                <section class="ask-a-part ask-a-mine" style="--i:2">
+                    <h2>Mes vedettes</h2>
+                    <div class="ask-a-vedettes">${repete(3, () => '<span class="fz-bone-flat"></span>')}</div>
+                    <div class="ask-panel">${repete(4, k => ligne(k, true))}</div>
+                </section>
+                <section class="ask-a-part" style="--i:3">
+                    <h2>Matchs</h2>
+                    <div class="ask-panel ask-a-matchs">${repete(4, () => match)}</div>
+                </section>
+                <section class="ask-a-part ask-a-rangs" style="--i:1">
+                    <h2>Classement</h2>
+                    <div class="ask-panel">${repete(5, k => ligne(k, true))}</div>
+                </section>
             </div>`;
     }
 

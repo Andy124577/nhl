@@ -82,7 +82,6 @@ function construireBarres() {
     buildLoggedInNavbar(localStorage.getItem('username') || '', localStorage.getItem('isAdmin') === 'true', currentPage);
     poserPuceMemorisee();
     buildBottomNav(currentPage);
-    poserPastilleMemorisee();
     // Avant tout : replier les onglets que le dernier passage savait
     // fermés. Dans la même tâche que la construction, donc jamais peints.
     appliquerVisibiliteMemorisee();
@@ -160,6 +159,7 @@ async function retrouverSession() {
 // SVG intégrés plutôt que getIcon() : icons.js n'est pas chargé sur
 // classement.html ni draftFini.html, alors que navbar.js tourne partout.
 const NAV_ICON = {
+    chevronBas: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`,
     cloche: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>`,
     menu: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`,
     camera: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>`,
@@ -175,20 +175,6 @@ const NAV_ICON = {
     smartphone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>`,
     sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>`,
     moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.1A8.5 8.5 0 1 1 9.9 3.5a6.6 6.6 0 0 0 10.6 10.6z"/></svg>`
-};
-
-// Les sections du site, dans l'ordre affiché partout (barre du haut,
-// barre du bas, tiroir des pools) : mêmes silhouettes, seule la couleur
-// suit currentColor pour s'accorder au thème et à l'état actif/survol.
-const PAGE_ICON = {
-    accueil: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>`,
-    repechage: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>`,
-    equipe: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>`,
-    recents: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4v4H7zM14 8h3M14 12h3M7 16h10"/></svg>`,
-    classement: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 21V9a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v12"/><path d="M8.5 13h-5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h17a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1h-5"/><path d="M12 .6l.76 1.95 2.09.12-1.61 1.33.52 2.03L12 4.9l-1.76 1.13.52-2.03-1.61-1.33 2.09-.12z" fill="currentColor" stroke="none"/></svg>`,
-    // La page des joueurs (stats.html) : l'onglet « Joueurs ».
-    stats: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-    pools: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>`
 };
 
 // La barre du bas (téléphone) : Material Symbols arrondis, en SVG en ligne
@@ -320,21 +306,10 @@ function poserPuceMemorisee() {
     if (!marque) return;
     gauche.classList.add('a-puce');
     gauche.insertAdjacentHTML('afterbegin', `<button type="button" class="fz-burger" id="fzBurger" data-memoire="1" aria-label="Ouvrir le menu" aria-expanded="false">${NAV_ICON.menu}</button>`);
-    marque.insertAdjacentHTML('afterend', `<a id="fzNavbarPool" class="fz-navbar-pool" href="#" onclick="return false" data-nom="${_navEsc(puce.nom)}" data-image="${_navEsc(puce.image)}"><img src="${_navEsc(puce.image)}" class="fz-navbar-pool-img" alt="" onerror="this.src='Icons/grayGroup.png'"><span class="fz-navbar-pool-name">${_navEsc(puce.nom)}</span></a>`);
+    marque.insertAdjacentHTML('afterend', `<button type="button" id="fzNavbarPool" class="fz-navbar-pool" data-nom="${_navEsc(puce.nom)}"><span class="fz-navbar-pool-name">${_navEsc(puce.nom)}</span>${NAV_ICON.chevronBas}</button>`);
     // La cloche (notifications.js), pour qu'elle ne surgisse pas après coup.
     document.querySelector('.navbar-desktop .navbar-right')?.insertAdjacentHTML('afterbegin',
         `<div class="fz-notif" data-cloche-attente aria-hidden="true"><span class="fz-notif-btn">${NAV_ICON.cloche}</span></div>`);
-}
-
-/** La pastille des échanges, telle que la page d'avant la montrait. */
-const CLE_PASTILLE = 'fzNavEchanges';
-function poserPastilleMemorisee() {
-    try {
-        const p = JSON.parse(sessionStorage.getItem(CLE_PASTILLE) || 'null');
-        if (p && p.n > 0 && p.user === localStorage.getItem('username') && p.pool === localStorage.getItem('activePool')) {
-            setNavBadge(['desktopTradeBadge', 'bottomTradeBadge'], p.n);
-        }
-    } catch { /* la pastille arrivera avec la réponse du serveur */ }
 }
 
 // ==================== LOGGED OUT NAVBAR ====================
@@ -366,13 +341,13 @@ function buildLoggedOutNavbar() {
 }
 
 // ==================== LOGGED IN NAVBAR ====================
-// Ordre : Accueil → Repêchage (🔴) → Récents (🔴) → Classement → Joueurs
+// Ordre : Accueil → Repêchage (🔴) → Récents → Classement → Scores → Joueurs
 //
 // Repêchage tant que le pool actif repêche ; Récents et Classement une
 // fois qu'il a fini (onglets conditionnels, plus bas). Les échanges n'ont
-// plus de lien ici : les offres reçues sont en tête de Récents, dont la
-// pastille les compte, et « Mon équipe » (bouton du classement) mène à
-// « Échanges ». Les scores s'ouvrent depuis l'accueil.
+// plus de lien ici : une offre reçue s'annonce à la cloche, sur l'accueil
+// (tuile Échanges et « À toi de répondre ») et en tête de Récents. Un seul
+// compte dans la barre, celui de la cloche.
 //
 // Pas de lien « Pools » dans cette barre : le rail « Mes pools » (grand
 // écran) et le tiroir du menu (☰) donnent déjà accès au pool actif — ses
@@ -391,7 +366,6 @@ function buildLoggedInNavbar(username, isAdmin, currentPage) {
     const lien = (page, href, libelle, extra = '') => {
         const actif = page === ongletActif;
         return `<a href="${href}" class="nav-link${actif ? ' active' : ''}" data-page="${page}"${actif ? ' aria-current="page"' : ''}${extra}>
-                        <span class="nav-icon-img" aria-hidden="true">${PAGE_ICON[page]}</span>
                         <span class="nav-text">${libelle}</span>`;
     };
 
@@ -411,9 +385,10 @@ function buildLoggedInNavbar(username, isAdmin, currentPage) {
                         <span class="notif-badge" id="desktopDraftBadge" style="display: none;"></span>
                     </a>
                     ${lien('recents', 'recents.html', 'Récents', ' id="desktopRecentsLink"')}
-                        <span class="notif-badge" id="desktopTradeBadge" style="display: none;">0</span>
                     </a>
                     ${lien('classement', 'classement.html', 'Classement', ' id="desktopClassementLink"')}
+                    </a>
+                    ${lien('calendrier', 'calendrier.html', 'Scores')}
                     </a>
                     ${lien('stats', 'stats.html', 'Joueurs')}
                     </a>
@@ -572,13 +547,6 @@ function buildLoggedInNavbar(username, isAdmin, currentPage) {
             </div>
         </div>
     `;
-
-    // Sous 1280px, les onglets passent en icônes seules (navbar.css) : leur
-    // nom reste lisible au survol et pour les lecteurs d'écran.
-    navbar.querySelectorAll('.nav-links .nav-link').forEach(lien => {
-        const nom = lien.querySelector('.nav-text')?.textContent.trim();
-        if (nom && !lien.title) { lien.title = nom; lien.setAttribute('aria-label', nom); }
-    });
 }
 
 // ==================== MOBILE BOTTOM NAV ====================
@@ -588,8 +556,8 @@ function buildLoggedInNavbar(username, isAdmin, currentPage) {
 //     → Joueurs (Classement au milieu, choix d'andy 2026-12-23) ;
 //   — avant ou pendant le repêchage : Accueil → Repêchage → Scores → Joueurs ;
 //   — aucun pool : Accueil → Scores → Joueurs.
-// Récents porte la pastille des offres reçues ; la fiche de mon équipe
-// s'ouvre depuis Classement (« Mon équipe »).
+// La fiche de mon équipe s'ouvre depuis Classement (« Mon équipe ») ; les
+// offres reçues se comptent à la cloche.
 function buildBottomNav(currentPage) {
     const existing = document.querySelector('.bottom-nav');
     if (existing) existing.remove();
@@ -612,7 +580,6 @@ function buildBottomNav(currentPage) {
                 <span class="notif-badge" id="bottomDraftBadge" style="display: none;"></span>
             </a>
             ${onglet('recents', 'recents.html', 'Récents', ' id="bottomRecentsLink"')}
-                <span class="notif-badge" id="bottomTradeBadge" style="display: none;">0</span>
             </a>
             ${onglet('classement', 'classement.html', 'Classement', ' id="bottomClassementLink"')}
             </a>
@@ -1067,16 +1034,11 @@ async function checkPendingTrades() {
             if (actif) echanges = data.filter(t => t.draftName === actif);
         }
 
-        // Le rail (poolNav.js) se redessine souvent : il relit ce compte à
-        // chaque rendu plutôt que de dépendre de l'ordre des mises à jour.
+        // Relu par la fiche de mon équipe (classement.js) à chaque rendu.
         window.fzEchangesEnAttente = echanges.length;
-        try {
-            sessionStorage.setItem(CLE_PASTILLE, JSON.stringify({ user: username, pool: localStorage.getItem('activePool'), n: echanges.length }));
-        } catch { /* stockage fermé */ }
         // « ficheTradeBadge » : le bouton « Échanges » de la fiche de mon
         // équipe (classement.js), quand elle est à l'écran.
-        setNavBadge(['desktopTradeBadge', 'bottomTradeBadge', 'railTradeBadge', 'ficheTradeBadge'],
-                    echanges.length > 0 ? echanges.length : null);
+        setNavBadge(['ficheTradeBadge'], echanges.length > 0 ? echanges.length : null);
     } catch (error) {
         console.error('Error checking pending trades:', error);
     }

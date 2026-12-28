@@ -7,7 +7,8 @@
 /* s'ouvre d'un coup derrière eux, puis s'efface.                */
 /*                                                              */
 /* Le chiffre animé est un élément [data-roule] qui ne contient  */
-/* que le texte du nombre (« 12,4 », « +2 », « 7 »).             */
+/* que le texte du nombre (« 12,4 », « +2 », « 7 »), avec au      */
+/* besoin sa décimale en petit (<small>), remise à la fin.       */
 /*                                                              */
 /*   FZRoule.animer(el, ancien)  → tourne de `ancien` au texte   */
 /*                                 actuel de `el`, s'il monte.   */
@@ -70,6 +71,7 @@
         if (premier < 0) return;
 
         clearTimeout(el._fzRoule);
+        const repos = el.innerHTML;     // ce que `el` montre au repos, décimale en petit comprise
         const reduit = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
         let html = '';
         let rang = 0;
@@ -92,7 +94,7 @@
         el.classList.add('is-roule');
         el._fzRoule = setTimeout(() => {
             el.classList.remove('is-roule');
-            if (el.isConnected && el.querySelector('.fzr-lu')?.textContent === neuf) el.textContent = neuf;
+            if (el.isConnected && el.querySelector('.fzr-lu')?.textContent === neuf) el.innerHTML = repos;
         }, DUREE_MS);
     }
 

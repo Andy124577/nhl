@@ -1168,7 +1168,6 @@
     transform: none;
   }
   body.fz-draft .navbar .nav-links .nav-link.active::before { content: none; }
-  body.fz-draft .navbar .nav-link.active .nav-icon-img,
   body.fz-draft .navbar .nav-link .notif-badge { display: none; }
   body.fz-draft .navbar .nav-link.active .nav-text {
     font: 700 .6875rem/1 var(--fzd-font-cond);

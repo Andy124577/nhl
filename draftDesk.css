@@ -44,7 +44,7 @@
 
   body.fz-draft .draft-header {
     position: sticky;
-    top: var(--fz-nav-h, 70px);
+    top: var(--fz-nav-h, 64px);
     z-index: 20;
     padding: 0;
     /* La bande sort du décalage que .fz-has-sidebar impose au contenu :
@@ -379,7 +379,7 @@
      ========================================================== */
 
   body.fz-draft #fzSidebar {
-    top: calc(var(--fz-nav-h, 70px) + var(--fz-strip-h));
+    top: calc(var(--fz-nav-h, 64px) + var(--fz-strip-h));
     width: var(--fz-rail-w);
     padding: 0;
     overflow: hidden;
@@ -551,8 +551,8 @@
      gauche. */
   body.fz-draft .draft-rail {
     position: sticky;
-    top: calc(var(--fz-nav-h, 70px) + var(--fz-strip-h));
-    height: calc(100vh - var(--fz-nav-h, 70px) - var(--fz-strip-h));
+    top: calc(var(--fz-nav-h, 64px) + var(--fz-strip-h));
+    height: calc(100vh - var(--fz-nav-h, 64px) - var(--fz-strip-h));
     overflow: hidden;
     overscroll-behavior: contain;
     display: flex;
@@ -812,7 +812,7 @@
      rétrécit). Pas avant ni après : les panneaux « pas commencé » et
      « terminé » gardent leur hauteur naturelle. */
   body.fz-draft .player-selection-card:not(.is-draft-done):not(.is-draft-notstarted) {
-    max-height: calc(100vh - var(--fz-nav-h, 70px) - var(--fz-strip-h));
+    max-height: calc(100vh - var(--fz-nav-h, 64px) - var(--fz-strip-h));
   }
 
 

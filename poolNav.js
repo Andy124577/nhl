@@ -5,19 +5,15 @@
    Classement, une étape 1 sur Échange, un onglet sur Pools. Il vit
    désormais à un seul endroit, et le reste du site suit.
 
-   Maquette « Fantazy Menu » :
-     — Mes pools : le pool actif déplié (état, rang, Réglages, Équipes,
-       Règles), puis jusqu'à trois autres, épinglés d'abord, récents
-       ensuite ; « Tous mes pools » ouvre la liste complète, avec
-       recherche, filtres et épingles.
-     — Rejoindre (rouge) et Créer (bleu), comme l'accueil sans pool.
-     — Naviguer : les pages du pool actif.
-     — Le compte, en bas.
-
-   Ordinateur : rail fixe à gauche, sous la barre du haut (Mes pools et
-                les deux tuiles ; la barre du haut porte déjà les pages
-                et le compte).
-   Téléphone  : tiroir ouvert par le bouton ☰ de la barre du haut.
+   Ordinateur : la barre « Mes pools » à gauche, sous la barre du haut
+                (maquette V18) : tous les pools, groupés par état, dans un
+                ordre qui ne bouge pas ; le pool ouvert montre Réglages,
+                Équipes, Règles. Elle se réduit à une colonne d'icônes.
+   Téléphone  : le nom du pool, dans la barre du haut, ouvre la même liste ;
+                le bouton ☰ ouvre le tiroir (maquette « Fantazy Menu ») :
+                Mes pools, Rejoindre et Créer, les pages, le compte.
+   « Tous mes pools » : la liste complète, avec recherche, filtres et
+                épingles.
 
    Épingles et récents restent dans ce navigateur (localStorage) : rien
    n'est écrit en base. Le rang vient de l'accueil, qui le calcule déjà
@@ -26,7 +22,8 @@
 (function () {
     const ICONES = {
         menu: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>`,
-        chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`
+        chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`,
+        cote: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg>`
     };
 
     // Material Symbols Rounded (npm @material-symbols/svg-400), en ligne
@@ -271,11 +268,11 @@
     }
 
     /** « Mes pools » : l'actif, trois autres, et l'entrée vers la liste complète. */
-    function sectionPools(fermable) {
+    function sectionPools() {
         const tete = `
             <div class="fzm-tete">
                 <span class="fzm-titre">Mes pools</span>
-                ${fermable ? `<button type="button" class="fzm-icone-btn" data-fzm-fermer aria-label="Fermer le menu">${ms('fermer')}</button>` : ''}
+                <button type="button" class="fzm-icone-btn" data-fzm-fermer aria-label="Fermer le menu">${ms('fermer')}</button>
             </div>`;
         const mesPools = FZPool.mine();
         if (!mesPools.length) {
@@ -321,17 +318,16 @@
      *   — repêchage terminé : Accueil, Récents, Classement, Joueurs ;
      *   — avant ou pendant : Accueil, Repêchage, Joueurs ;
      *   — sans pool : Accueil, Joueurs.
-     * Récents porte la pastille des offres reçues ; la fiche de mon équipe
-     * s'ouvre depuis Classement ; les scores, depuis l'accueil.
+     * La fiche de mon équipe s'ouvre depuis Classement ; les scores, depuis
+     * la barre du bas.
      */
     function navigation() {
         const page = pageCourante();
         const donnees = FZPool.data();
         const fini = !!donnees && FZPool.draftState(donnees).etat === 'termine';
-        const enAttente = Number(window.fzEchangesEnAttente) || 0;
         const liens = [
             { href: 'index.html', cle: 'accueil', texte: 'Accueil', icone: 'accueil' },
-            fini && { href: 'recents.html', cle: 'recents', texte: 'Récents', icone: 'recents', badge: true },
+            fini && { href: 'recents.html', cle: 'recents', texte: 'Récents', icone: 'recents' },
             fini
                 ? { href: 'classement.html', cle: 'classement', texte: 'Classement', icone: 'classement' }
                 : donnees && { href: 'repechage.html', cle: 'repechage', texte: 'Repêchage', icone: 'repechage' },
@@ -346,7 +342,6 @@
                 ${liens.map(lien => `
                     <a href="${lien.href}" class="fzm-nav-lien${lien.cle === page ? ' is-on' : ''}" data-page="${lien.cle}"${lien.cle === page ? ' aria-current="page"' : ''}>
                         ${msNav(lien.icone)}<span>${lien.texte}</span>
-                        ${lien.badge ? `<b class="fzm-badge" id="railTradeBadge"${enAttente ? '' : ' style="display:none"'}>${enAttente || ''}</b>` : ''}
                     </a>`).join('')}
             </nav>`;
     }
@@ -366,6 +361,148 @@
                 <span aria-hidden="true">·</span>
                 <a href="conditions.html">Conditions</a>
             </nav>`;
+    }
+
+    // ==================== LA LISTE DES POOLS (barre et menu du téléphone) ====================
+
+    /** Au-delà, « Tous mes pools » (recherche, filtres) s'ajoute sous la liste. */
+    const BEAUCOUP_DE_POOLS = 8;
+    let terminesOuverts = false;
+
+    const rangHTML = r => `<b class="fzm-rg-rang">${r}<sup>${r === 1 ? 'er' : 'e'}</sup></b>`;
+
+    /** Le groupe d'un pool, sa ligne grise, et ce qui va à droite : son rang, ou « À toi ». */
+    function detailPool(pool) {
+        const etat = FZPool.draftState(pool.data);
+        if (etat.etat === 'encours') {
+            return { groupe: 'repechage', sous: `Choix ${Math.min(etat.choixFait + 1, etat.choixTotal)} sur ${etat.choixTotal}`,
+                aToi: !!pool.teamName && etat.equipeAuTour === pool.teamName };
+        }
+        if (etat.etat !== 'termine') {
+            return { groupe: 'avenir', sous: etat.prevuLe ? FZPool.draftDate(etat.prevuLe, { court: true }) : `${etat.inscrits} / ${etat.max} inscrits` };
+        }
+        const rang = rangDe(pool.name);
+        return { groupe: categorie(pool) === 'done' ? 'fini' : 'saison', rang: rang && rang.rang,
+            sous: rang ? `${rang.sur} équipes${rang.pts != null ? ` · ${pts(rang.pts)}` : ''}` : pool.teamName };
+    }
+
+    /**
+     * Une rangée : toute la largeur se touche. Le pool ouvert a un fond gris,
+     * et dans la barre ses trois pages dessous. Le rouge ne dit qu'une chose :
+     * c'est à toi de choisir.
+     */
+    function rangeePool(pool, detail, actif, avecLiens) {
+        const { sous, rang, aToi } = detail;
+        const contenu = `${vignette(pool)}
+                <span class="fzm-rg-txt"><span class="fzm-rg-nom">${echapper(pool.name)}</span><span class="fzm-rg-sous">${echapper(sous)}</span></span>
+                ${aToi ? '<span class="fzm-rg-atoi">À toi</span>' : rang ? rangHTML(rang) : ''}`;
+        const bulle = ` data-fzm-bulle="${echapper(pool.name)}" data-fzm-bulle-sous="${echapper(aToi ? 'Repêchage · à toi de choisir' : `${rang ? `${ordinal(rang)} · ` : ''}${sous}`)}"`;
+        if (!actif) return `<button type="button" class="fzm-rg" data-fzm-pool="${echapper(pool.name)}"${bulle}>${contenu}</button>`;
+        if (!avecLiens) return `<button type="button" class="fzm-rg is-on" aria-current="true" data-fzm-pool="${echapper(pool.name)}">${contenu}</button>`;
+        const page = pageCourante() === 'pool' ? new URLSearchParams(window.location.search).get('onglet') : null;
+        const admin = !!(window.FZPoolSettings && FZPoolSettings.isCreator(pool.name));
+        const invitations = admin ? ((pool.data && pool.data.invitations) || []).length : 0;
+        const lien = (onglet, texte, badge) => `<a href="pool.html?onglet=${onglet}"${page === onglet ? ' aria-current="page"' : ''}>${texte}${badge
+            ? `<b class="fzm-badge" title="Invitations en attente">${badge}</b>` : ''}</a>`;
+        return `<div class="fzm-rg-ouvert">
+                <a href="index.html" class="fzm-rg is-on" aria-current="true"${bulle}>${contenu}</a>
+                <span class="fzm-rg-liens">${lien('apercu', 'Réglages', invitations)}${lien('equipes', 'Équipes')}${lien('regles', 'Règles')}</span>
+            </div>`;
+    }
+
+    /** Tous mes pools, groupés par état : les épinglés d'abord, puis par nom. L'ordre ne suit pas l'usage. */
+    function listePools(avecLiens) {
+        const mesPools = FZPool.mine();
+        if (!mesPools.length) return `<p class="fzm-vide">Aucun pool pour l’instant. Rejoins celui de tes amis ou crée le tien.</p>`;
+        const epingles = new Set(lireListe(CLE_EPINGLES));
+        const actif = FZPool.get();
+        const items = mesPools.map(pool => ({ pool, detail: detailPool(pool) }))
+            .sort((a, b) => epingles.has(b.pool.name) - epingles.has(a.pool.name) || a.pool.name.localeCompare(b.pool.name, 'fr', { sensitivity: 'base' }));
+        const groupe = (cle, titre) => {
+            const liste = items.filter(i => i.detail.groupe === cle);
+            if (!liste.length) return '';
+            const rangees = liste.map(i => rangeePool(i.pool, i.detail, i.pool.name === actif, avecLiens)).join('');
+            if (cle !== 'fini') return `<div class="fzm-gr"><p class="fzm-gr-titre">${titre}</p>${rangees}</div>`;
+            const ouvert = terminesOuverts || liste.some(i => i.pool.name === actif);
+            return `<div class="fzm-gr">
+                <button type="button" class="fzm-gr-titre fzm-gr-plier" data-fzm-termines aria-expanded="${ouvert}">${titre} · ${liste.length}${ICONES.chevron}</button>
+                ${ouvert ? rangees : ''}</div>`;
+        };
+        return `${groupe('saison', 'Saison en cours')}${groupe('repechage', 'Repêchage en cours')}${groupe('avenir', 'Repêchage à venir')}${groupe('fini', 'Terminés')}
+            ${mesPools.length > BEAUCOUP_DE_POOLS ? `<button type="button" class="fzm-rg-action" data-fzm-tous data-fzm-bulle="Tous mes pools">${ms('tous')}<span>Tous mes pools</span></button>` : ''}`;
+    }
+
+    /** La barre du bureau : le titre et le bouton qui la réduit, la liste, Rejoindre et Créer en bas. */
+    function contenuRail() {
+        return `<div class="fzm-rail">
+                <div class="fzm-rail-tete"><h2>Mes pools</h2>
+                    <button type="button" class="fzm-icone-btn" data-fzm-rail aria-controls="fzSidebar">${ICONES.cote}</button></div>
+                ${listePools(true)}
+                <span class="fzm-ressort"></span>
+                <div class="fzm-rail-pied">
+                    <a href="rejoindre-pool.html" class="fzm-rg-action" data-fzm-bulle="Rejoindre un pool">${ms('rejoindre')}<span>Rejoindre un pool</span></a>
+                    <a href="creer-pool.html" class="fzm-rg-action" data-fzm-bulle="Créer un pool">${ms('creer')}<span>Créer un pool</span></a>
+                </div>
+            </div>`;
+    }
+
+    /* Barre réduite : le nom du pool paraît à côté de son icône, au survol
+       comme au clavier. */
+    function montrerBulle(cible) {
+        let bulle = document.getElementById('fzmBulle');
+        const hote = cible && cible.closest && document.body.classList.contains('fz-rail-ferme') && cible.closest('#fzSidebar [data-fzm-bulle]');
+        if (!hote) { if (bulle) bulle.hidden = true; return; }
+        if (!bulle) {
+            bulle = document.createElement('div');
+            bulle.id = 'fzmBulle';
+            bulle.className = 'fzm fzm-bulle';
+            bulle.setAttribute('aria-hidden', 'true');   // les rangées portent déjà le nom
+            document.body.appendChild(bulle);
+        }
+        const { fzmBulle: nom, fzmBulleSous: sous } = hote.dataset;
+        bulle.innerHTML = `<b>${echapper(nom)}</b>${sous ? `<span>${echapper(sous)}</span>` : ''}`;
+        const r = hote.getBoundingClientRect();
+        bulle.style.top = `${r.top + r.height / 2}px`;
+        bulle.style.left = `${r.right + 8}px`;
+        bulle.hidden = false;
+    }
+    document.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') montrerBulle(e.target); });
+    document.addEventListener('focusin', e => montrerBulle(e.target.matches(':focus-visible') ? e.target : null));
+
+    // ==================== LE MENU DU TÉLÉPHONE ====================
+    /*
+     * Le nom du pool, dans la barre du haut, ouvre la liste sous elle : un
+     * popover natif, que le navigateur ferme au toucher dehors et à Échap.
+     * Navigateur sans popover : le nom ouvre le tiroir, comme avant.
+     */
+    const AVEC_POPOVER = 'popover' in HTMLElement.prototype;
+
+    const menuPools = () => document.getElementById('fzPoolsMenu');
+    const menuPoolsOuvert = () => { const m = menuPools(); return !!m && m.matches(':popover-open'); };
+    const fermerMenuPools = () => { if (menuPoolsOuvert()) menuPools().hidePopover(); };
+
+    function monterMenuPools() {
+        if (!AVEC_POPOVER) return;
+        let menu = menuPools();
+        if (!menu) {
+            menu = document.createElement('div');
+            menu.id = 'fzPoolsMenu';
+            menu.className = 'fzm fzm-menu';
+            menu.setAttribute('popover', 'auto');
+            menu.setAttribute('aria-label', 'Mes pools');
+            document.body.appendChild(menu);
+            // Sous la barre, aligné sur le nom du pool quand l'écran est plus large que le menu.
+            menu.addEventListener('beforetoggle', e => {
+                if (e.newState !== 'open') return;
+                const barre = document.querySelector('.navbar').getBoundingClientRect();
+                const puce = document.getElementById('fzNavbarPool').getBoundingClientRect();
+                const largeur = Math.min(370, window.innerWidth - 20);
+                menu.style.top = `${Math.round(barre.bottom + 4)}px`;
+                menu.style.left = `${Math.round(Math.max(10, Math.min(puce.left - 10, window.innerWidth - largeur - 10)))}px`;
+                menu.style.width = `${largeur}px`;
+            });
+        }
+        menu.innerHTML = listePools(false);
     }
 
     // ==================== TOUS MES POOLS ====================
@@ -506,23 +643,13 @@
         rail.setAttribute('aria-label', 'Mes pools');
         rail.innerHTML = `
             <div class="fzm-rail" data-fz-sk inert>
-                <div class="fzm-tete"><span class="fzm-titre">Mes pools</span></div>
-                <div class="fzm-pools">
-                    <div class="fzm-pool is-on fzm-os-carte">
-                        <div class="fzm-pool-tete">
-                            <span class="fzm-ava fz-bone"></span>
-                            <span class="fzm-pool-txt">
-                                <span class="fz-bone fz-sk-rail-name"></span>
-                                <span class="fz-bone-flat fz-sk-rail-meta"></span>
-                            </span>
-                        </div>
-                    </div>
-                    <div class="fzm-pool"><div class="fzm-pool-tete"><span class="fzm-ava fz-bone"></span><span class="fzm-pool-txt"><span class="fz-bone fz-sk-rail-name"></span></span></div></div>
-                </div>
+                <div class="fzm-rail-tete"><h2>Mes pools</h2></div>
+                <div class="fzm-gr"><p class="fzm-gr-titre">&nbsp;</p>${`<div class="fzm-rg"><span class="fzm-ava fz-bone"></span>
+                    <span class="fzm-rg-txt"><span class="fz-bone fz-sk-rail-name"></span><span class="fz-bone-flat fz-sk-rail-meta"></span></span></div>`.repeat(3)}</div>
             </div>`;
         document.body.appendChild(rail);
         document.body.classList.add('fz-has-sidebar');
-        monterBasculeRail();
+        appliquerRail(railFerme());
     }
 
     /**
@@ -565,18 +692,18 @@
         const aLaPage = document.body.dataset.fzRail === 'page';
         rail.classList.toggle('fzm', !aLaPage);
         if (!aLaPage) {
-            rail.innerHTML = `<div class="fzm-rail">${sectionPools(false)}${tuiles()}</div>`;
+            rail.innerHTML = contenuRail();
         }
         document.body.classList.add('fz-has-sidebar');
-        monterBasculeRail();
+        appliquerRail(railFerme());
     }
 
     /**
-     * Masquer ou montrer le rail, au choix de chacun.
+     * Réduire ou rouvrir la barre, au choix de chacun.
      *
-     * Le rail prend sa largeur sur ordinateur : sur un écran étroit, ou pour
-     * lire un grand tableau, on veut pouvoir le ranger. Le choix est mémorisé
-     * par navigateur. La salle de repêchage garde toujours le sien : sa
+     * Elle prend sa largeur sur ordinateur : sur un écran étroit, ou pour
+     * lire un grand tableau, on la réduit à ses icônes (72 px), d'où l'on
+     * change encore de pool. Le choix est mémorisé par navigateur. La salle de repêchage garde toujours le sien : sa
      * pendule et l'alignement y sont calés sur la même colonne.
      */
     const CLE_RAIL_FERME = 'fzRailFerme';
@@ -590,31 +717,19 @@
             !window.location.pathname.includes('draftActif');
         const effectif = ferme && permis;
         document.body.classList.toggle('fz-rail-ferme', effectif);
-        const bouton = document.getElementById('fzRailToggle');
+        const bouton = document.querySelector('#fzSidebar [data-fzm-rail]');
         if (bouton) {
-            bouton.hidden = !permis;
             bouton.setAttribute('aria-expanded', String(!effectif));
-            bouton.setAttribute('aria-label', effectif ? 'Afficher le panneau des pools' : 'Masquer le panneau des pools');
-            bouton.title = effectif ? 'Afficher le panneau' : 'Masquer le panneau';
+            bouton.setAttribute('aria-label', effectif ? 'Ouvrir la barre des pools' : 'Réduire la barre des pools');
+            bouton.title = effectif ? 'Ouvrir la barre' : 'Réduire la barre';
         }
     }
 
-    function monterBasculeRail() {
-        if (!document.getElementById('fzRailToggle')) {
-            const bouton = document.createElement('button');
-            bouton.type = 'button';
-            bouton.className = 'fz-rail-toggle';
-            bouton.id = 'fzRailToggle';
-            bouton.setAttribute('aria-controls', 'fzSidebar');
-            bouton.innerHTML = ICONES.chevron;
-            bouton.addEventListener('click', () => {
-                const ferme = !document.body.classList.contains('fz-rail-ferme');
-                try { localStorage.setItem(CLE_RAIL_FERME, ferme ? '1' : '0'); } catch (e) { /* navigation privée */ }
-                appliquerRail(ferme);
-            });
-            document.body.appendChild(bouton);
-        }
-        appliquerRail(railFerme());
+    function basculerRail() {
+        const ferme = !document.body.classList.contains('fz-rail-ferme');
+        try { localStorage.setItem(CLE_RAIL_FERME, ferme ? '1' : '0'); } catch (e) { /* navigation privée */ }
+        appliquerRail(ferme);
+        montrerBulle(null);
     }
 
     function monterTiroir() {
@@ -641,7 +756,7 @@
         }
 
         document.getElementById('fzDrawerBody').innerHTML =
-            sectionPools(true) + tuiles() + navigation() +
+            sectionPools() + tuiles() + navigation() +
             `<span class="fzm-ressort"></span>` + rangeeCompte();
     }
 
@@ -675,23 +790,24 @@
     }
 
     /**
-     * Puce « pool actif » qui remplace le logo dans la barre du haut sous
-     * 769px (le CSS s'en charge, voir poolNav.css) : sans pool, un bouton
+     * Le nom du pool actif remplace le logo dans la barre du haut sous 769px
+     * (poolNav.css) et ouvre la liste de mes pools : sans pool, un lien
      * « Rejoindre un pool » à la place.
      */
     function montrerPucePool() {
         const marque = document.querySelector('.navbar-desktop .navbar-brand');
         if (!marque) return;
 
+        const actif = FZPool.get();
+        const courant = FZPool.mine().find(p => p.name === actif);
+        const balise = courant ? 'button' : 'a';
         let puce = document.getElementById('fzNavbarPool');
+        if (puce && puce.localName !== balise) { puce.remove(); puce = null; }
         if (!puce) {
-            puce = document.createElement('a');
+            puce = document.createElement(balise);
             puce.id = 'fzNavbarPool';
             marque.insertAdjacentElement('afterend', puce);
         }
-
-        const actif = FZPool.get();
-        const courant = FZPool.mine().find(p => p.name === actif);
 
         // Pools illisibles pour l'instant (base en réveil, session expirée) :
         // rien ne dit que la personne n'en a pas. Pas de « Rejoindre un
@@ -703,26 +819,20 @@
             retenirPuce(null);
             puce.href = 'rejoindre-pool.html';
             puce.className = 'fz-navbar-pool fz-navbar-pool-empty';
-            puce.onclick = null;
-            delete puce.dataset.nom;
             puce.innerHTML = `<span>Rejoindre un pool</span>`;
             return;
         }
 
-        const image = FZPool.image(courant.data);
-        retenirPuce({ nom: courant.name, image });
-        puce.href = '#';
+        retenirPuce({ nom: courant.name });
+        puce.type = 'button';
         puce.className = 'fz-navbar-pool';
-        // Même pool que la puce déjà posée : on n'y touche pas, l'image
-        // clignoterait en se rechargeant.
-        if (puce.dataset.nom !== courant.name || puce.dataset.image !== image) {
-            puce.innerHTML = `<img src="${echapper(image)}" class="fz-navbar-pool-img" alt=""
-                                   onerror="this.src='Icons/grayGroup.png'">` +
-                `<span class="fz-navbar-pool-name">${echapper(courant.name)}</span>`;
+        puce.setAttribute('aria-label', `${courant.name}, changer de pool`);
+        if (AVEC_POPOVER) puce.setAttribute('popovertarget', 'fzPoolsMenu');
+        else puce.onclick = ouvrirTiroir;
+        if (puce.dataset.nom !== courant.name) {
+            puce.innerHTML = `<span class="fz-navbar-pool-name">${echapper(courant.name)}</span>${ICONES.chevron}`;
             puce.dataset.nom = courant.name;
-            puce.dataset.image = image;
         }
-        puce.onclick = e => { e.preventDefault(); ouvrirTiroir(); };
     }
 
     // ==================== INTERACTIONS ====================
@@ -730,6 +840,7 @@
     /** Redessine ce que montrent le rail, le tiroir et la liste complète. */
     function rafraichirMenus() {
         monterBarreLaterale();
+        monterMenuPools();
         monterTiroir();
         const panneau = document.getElementById('fzmTous');
         if (panneau && !panneau.hidden) {
@@ -749,13 +860,21 @@
     document.addEventListener('click', e => {
         const cible = e.target.closest && e.target.closest(
             '[data-fz-pools], [data-fzm-pool], [data-fzm-pin], [data-fzm-tous], [data-fzm-retour], ' +
-            '[data-fzm-filtre], [data-fzm-effacer], [data-fzm-fermer], [data-fzm-compte]');
+            '[data-fzm-filtre], [data-fzm-effacer], [data-fzm-fermer], [data-fzm-compte], [data-fzm-rail], [data-fzm-termines]');
         if (!cible) return;
         const d = cible.dataset;
 
         if ('fzPools' in d) { e.preventDefault(); ouvrirTiroir(); return; }
         if ('fzmFermer' in d) { fermerTiroir(); return; }
-        if ('fzmTous' in d) { ouvrirTous(); return; }
+        if ('fzmTous' in d) { fermerMenuPools(); ouvrirTous(); return; }
+        if ('fzmRail' in d) { basculerRail(); return; }
+        if ('fzmTermines' in d) {
+            terminesOuverts = cible.getAttribute('aria-expanded') !== 'true';
+            const hote = cible.closest('#fzPoolsMenu') ? '#fzPoolsMenu' : '#fzSidebar';
+            rafraichirMenus();
+            document.querySelector(`${hote} [data-fzm-termines]`)?.focus();
+            return;
+        }
         if ('fzmRetour' in d) { fermerTous(); return; }
 
         if ('fzmPin' in d) {
@@ -793,7 +912,7 @@
 
         if ('fzmPool' in d) {
             const nom = d.fzmPool;
-            if (nom === FZPool.get()) { fermerTous(); return; }
+            if (nom === FZPool.get()) { fermerTous(); fermerMenuPools(); return; }
             cible.classList.add('is-loading');
             noterRecent(nom);
             FZPool.set(nom);
@@ -864,6 +983,7 @@
         if (localStorage.getItem('isLoggedIn') !== 'true') return;
         noterRecent(FZPool.get());
         monterBarreLaterale();
+        monterMenuPools();
         monterTiroir();
         monterHamburger();
         monterBandeaux();
@@ -881,12 +1001,12 @@
         // menu sous le doigt ferait rater le geste.
         FZPool.onData(() => {
             const tiroir = document.getElementById('fzDrawer');
-            if (tousOuvert() || (tiroir && !tiroir.hidden)) return;
+            if (tousOuvert() || menuPoolsOuvert() || (tiroir && !tiroir.hidden)) return;
             rendre();
         });
         // Sur les pages qui se remettent à jour sans recharger, le tiroir
         // resterait ouvert par-dessus le contenu qu'on vient de demander.
-        FZPool.on(() => { fermerTous(); fermerTiroir(); rendre(); });
+        FZPool.on(() => { fermerTous(); fermerMenuPools(); fermerTiroir(); rendre(); });
     }
 
     function attendreNavbar() {
