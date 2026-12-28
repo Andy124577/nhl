@@ -157,19 +157,26 @@ body.fz-classement table.h2h-fiche td.hf-rang { color: var(--s-ink2); font-weigh
 body.fz-classement table.h2h-fiche th.hf-rang { width: calc(var(--st-gouttiere) + 30px); }
 body.fz-classement table.h2h-fiche th.hf-equipe { width: auto; }
 body.fz-classement table.h2h-fiche th.hf-num { width: 70px; }
-body.fz-classement table.h2h-fiche th:nth-child(3) { width: 74px; }
-body.fz-classement table.h2h-fiche th:nth-child(5) { width: calc(var(--st-gouttiere) + 52px); }
+body.fz-classement table.h2h-fiche th.hf-vdn { width: 74px; }
+body.fz-classement table.h2h-fiche th.hf-ecart { width: calc(var(--st-gouttiere) + 52px); }
 body.fz-classement table.h2h-fiche th.hf-forme { width: calc(var(--st-gouttiere) + 116px); }
 @media (min-width: 900px) {
-    body.fz-classement table.h2h-fiche th:nth-child(5) { width: 70px; }
+    body.fz-classement table.h2h-fiche th.hf-ecart { width: 70px; }
     body.fz-classement table.h2h-fiche th.hf-num { width: 84px; }
-    body.fz-classement table.h2h-fiche th:nth-child(9) { width: 96px; }
+    body.fz-classement table.h2h-fiche th.hf-suite { width: 96px; }
 }
 @media (max-width: 680px) {
     body.fz-classement table.h2h-fiche th.hf-rang { width: 40px; }
-    body.fz-classement table.h2h-fiche th:nth-child(4) { width: 52px; }
-    body.fz-classement table.h2h-fiche th:nth-child(5) { width: 70px; }
+    body.fz-classement table.h2h-fiche th.hf-pctv { width: 52px; }
+    body.fz-classement table.h2h-fiche th.hf-ecart { width: 70px; }
+    /* Les chances de séries prennent la place du %V, qui dit la même chose que V-D-N. */
+    body.fz-classement table.h2h-fiche.avec-series .hf-pctv { display: none; }
+    /* index.css plafonne à 50 px les colonnes 4 à 6 de toutes les tables. */
+    body.fz-classement table.h2h-fiche.avec-series th.hf-series { width: 72px; max-width: none; }
+    body.fz-classement table.h2h-fiche.avec-series .hf-series { padding-right: 16px; }
 }
+/* Le trait des séries, sous la 4e place. */
+body.fz-classement table.h2h-fiche .h2h-fiche-rangee.is-coupe:not(:last-child) td { border-bottom: 2px solid var(--s-dim); }
 
 body.fz-classement .h2h-fiche-rangee { cursor: pointer; transition: background-color .12s ease; }
 body.fz-classement .h2h-fiche-rangee:nth-child(even) td { background: color-mix(in srgb, var(--s-card) 45%, transparent); }
@@ -463,39 +470,132 @@ body.fz-classement .fa-j.is-cliquable { cursor: pointer; }
 body.fz-classement .fa-j.is-cliquable:focus-visible { outline: 2px solid var(--s-ink2); outline-offset: -2px; }
 
 
-/* Les autres duels de la semaine : une ligne de pointage, repliée. */
-body.fz-classement .fa-autres-titre {
-    margin: 22px 0 8px;
-    font: 800 18px/1.1 'Saira Condensed', 'Saira', sans-serif;
-    text-transform: uppercase;
-    letter-spacing: .02em;
-    color: var(--s-ink);
-}
-body.fz-classement .fa-autre {
+/* ==================== TOUS LES DUELS (bandeau) ==================== */
+/* Une vignette par duel, deux lignes ; celle qui est ouverte dessous est
+   remplie. La bande glisse librement (pas d'aimantation). */
+body.fz-classement .fb-bande {
+    display: flex;
+    gap: 8px;
     margin: 0 calc(var(--st-gouttiere) * -1);
-    border-top: 1px solid var(--s-line);
+    padding: 2px var(--st-gouttiere);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
 }
-body.fz-classement .fa-autre:last-of-type { border-bottom: 1px solid var(--s-line); }
-body.fz-classement .fa-autre > summary {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+body.fz-classement .fb-bande::-webkit-scrollbar { display: none; }
+body.fz-classement .fb-duel {
+    flex: 1 0 156px;
+    max-width: 240px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 8px 10px;
+    border: 1px solid var(--s-line);
+    border-radius: 12px;
+    background: none;
+    color: var(--s-ink2);
+    font: 500 13px/1 'Saira', system-ui, sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+@media (hover: hover) { body.fz-classement .fb-duel:hover { background: var(--s-raise); } }
+body.fz-classement .fb-duel[aria-pressed="true"] { background: var(--s-pick); border-color: var(--s-pick); color: var(--s-on-pick); }
+body.fz-classement .fb-duel:focus-visible { outline: 2px solid var(--s-ink2); outline-offset: 1px; }
+body.fz-classement .fb-lignes { display: grid; gap: 4px; }
+body.fz-classement .fb-ligne { display: flex; align-items: center; gap: 8px; min-width: 0; height: 24px; }
+body.fz-classement .fb-logo { flex: none; display: grid; place-items: center; width: 22px; height: 22px; }
+body.fz-classement .fb-logo .st-avatar-fallback { width: 22px; height: 22px; font-size: 10px; }
+body.fz-classement .fb-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+body.fz-classement .fb-ligne b { font-weight: 500; font-variant-numeric: tabular-nums; }
+body.fz-classement .fb-ligne.is-devant { color: var(--s-ink); font-weight: 600; }
+body.fz-classement .fb-ligne.is-devant b { font-weight: 700; }
+body.fz-classement .fb-ligne.is-proj b { font-style: italic; }
+body.fz-classement .fb-duel[aria-pressed="true"] .fb-ligne.is-devant { color: var(--s-on-pick); }
+body.fz-classement .fb-serie { margin-bottom: 6px; font-size: 11px; font-weight: 600; color: var(--s-mute); }
+body.fz-classement .fb-duel[aria-pressed="true"] .fb-serie { color: inherit; opacity: .75; }
+
+/* ==================== BUTS DU SOIR ==================== */
+/* Le dernier but en une ligne ; tous ceux du soir en l'ouvrant. */
+body.fz-classement .fl-buts {
+    margin: 0;
+    border-radius: 12px;
+    background: var(--s-card);
+    font: 400 13px/1.35 'Saira', system-ui, sans-serif;
+    color: var(--s-ink2);
+}
+body.fz-classement .fl-buts[hidden] { display: none; }
+body.fz-classement .fl-buts > summary {
+    display: flex;
     align-items: center;
     gap: 10px;
-    padding: 12px 16px;
+    min-height: 44px;
+    padding: 0 12px;
     list-style: none;
     cursor: pointer;
-    font-family: 'Saira', system-ui, sans-serif;
 }
-body.fz-classement .fa-autre > summary::-webkit-details-marker { display: none; }
-body.fz-classement .fa-autre[open] > summary { background: var(--s-raise); }
-body.fz-classement .fa-autre-eq { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 600; color: var(--s-ink); }
-body.fz-classement .fa-autre-eq span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body.fz-classement .fa-autre-eq.fa-d { justify-content: flex-end; text-align: right; }
-body.fz-classement .fa-autre-sc { font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--s-ink2); }
-body.fz-classement .fa-autre-sc b { font-weight: 500; }
-body.fz-classement .fa-autre-sc b.is-devant { font-weight: 700; color: var(--s-ink); }
-body.fz-classement .fa-autre-sc em { font-style: normal; color: var(--s-mute); margin: 0 6px; }
-body.fz-classement .fa-autre .fa-duel { margin: 0 0 6px; }
+body.fz-classement .fl-buts > summary::-webkit-details-marker { display: none; }
+body.fz-classement .fl-buts > summary::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border: solid var(--s-mute);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg) translate(-2px, -2px);
+}
+body.fz-classement .fl-buts[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+body.fz-classement .fl-buts > summary:focus-visible { outline: 2px solid var(--s-ink2); outline-offset: -2px; border-radius: 12px; }
+body.fz-classement .fl-titre { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--s-ink); }
+body.fz-classement .fl-titre::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--s-red); }
+body.fz-classement .fl-buts > summary .fl-qui { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.fz-classement .fl-qui b { font-weight: 600; color: var(--s-ink); }
+body.fz-classement .fl-qui.is-moi { color: var(--s-green); }
+body.fz-classement .fl-quand { flex: none; font-size: 11px; color: var(--s-mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+body.fz-classement .fl-buts ul { margin: 0; padding: 0 12px 6px; list-style: none; max-height: 264px; overflow-y: auto; }
+body.fz-classement .fl-buts li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--s-line); }
+body.fz-classement .fl-gens { display: grid; gap: 2px; min-width: 0; }
+body.fz-classement .fl-buts li .fl-quand { padding-top: 2px; }
+
+/* ==================== LES SÉRIES ==================== */
+body.fz-classement .fa-serie { margin: 0 0 6px; text-align: center; font: 600 13px/1.2 'Saira', system-ui, sans-serif; color: var(--s-ink2); }
+body.fz-classement .fs-tableau { padding: 8px 0 16px; font: 500 13px/1.3 'Saira', system-ui, sans-serif; color: var(--s-ink); }
+body.fz-classement .fs-tableau > p { margin: 0 0 12px; text-align: center; color: var(--s-mute); }
+body.fz-classement .fs-duels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 560px; margin: 0 auto; }
+body.fz-classement .fs-duel { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--s-card); }
+body.fz-classement .fb-rang { flex: none; width: 10px; color: var(--s-mute); font-variant-numeric: tabular-nums; }
+body.fz-classement .fs-champion { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; font: 500 16px/1.3 'Saira', system-ui, sans-serif; color: var(--s-ink2); }
+body.fz-classement .fs-champion b { font-weight: 700; color: var(--s-ink); }
+
+/* ==================== MON ÉQUIPE : DERNIER DUEL, DUEL ACTUEL ==================== */
+body.fz-classement .fd-cartes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 14px; }
+body.fz-classement .fd-cartes[hidden] { display: none; }
+body.fz-classement .fd-carte {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--s-card);
+    color: var(--s-ink);
+    font: 500 13px/1.2 'Saira', system-ui, sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+html[data-theme="light"] body.fz-classement .fd-carte { box-shadow: inset 0 0 0 1px var(--s-line); }
+@media (hover: hover) { body.fz-classement .fd-carte:hover { background: var(--s-raise); } }
+body.fz-classement .fd-carte:focus-visible { outline: 2px solid var(--s-ink2); outline-offset: 1px; }
+body.fz-classement .fd-titre { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--s-mute); }
+body.fz-classement .fd-titre em { font-style: normal; font-weight: 600; }
+body.fz-classement .fd-titre em.is-victoire { color: var(--s-green); }
+body.fz-classement .fd-titre em.is-defaite { color: var(--s-red-ink); }
+body.fz-classement .fd-score { display: flex; align-items: baseline; gap: 6px; font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--s-mute); }
+body.fz-classement .fd-score b { font-weight: 500; }
+body.fz-classement .fd-score b.is-devant { font-weight: 700; color: var(--s-ink); }
+body.fz-classement .fd-score i { font-style: normal; font-size: 16px; }
+body.fz-classement .fd-adv { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--s-ink2); }
+body.fz-classement .fd-adv > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Bureau : un peu plus d'air. */
 @media (min-width: 900px) {

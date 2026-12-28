@@ -57,6 +57,7 @@ const { creerPresence } = require("./services/presence.js");
 const routesIdentite = require("./routes/identity.js");
 const routesGoogle = require("./routes/google.js");
 const routesPools = require("./routes/pools.js");
+const series = require("./lib/series.js");
 const routesRepechage = require("./routes/draft.js");
 const routesInstantane = require("./routes/instantDraft.js");
 const routesEchanges = require("./routes/trades.js");
@@ -621,6 +622,8 @@ async function construireCalendrierH2H(nomPool) {
             data.h2hData.matchups = calendrier;
             data.h2hData.standings = data.h2hData.standings || {};
             equipes.forEach(e => ensureStandingsEntry(data.h2hData.standings, e.name));
+            // Avec les séries, les duels des dernières semaines dépendent du classement.
+            series.viderSemaines(data);
 
             console.log(`📅 Calendrier bâti pour ${nomPool} : ${calendrier.length} semaines`);
             return { valeur: { semaines: calendrier.length } };
@@ -5586,6 +5589,7 @@ async function realignerDepartsH2H() {
                         }
                         h2hCible.seasonWeeks = Array.isArray(h2hCible.matchups)
                             ? h2hCible.matchups.length : nbSemaines;
+                        series.viderSemaines(data);
                         return { valeur: { depart: cible, semaines: h2hCible.seasonWeeks } };
                     }
                 });

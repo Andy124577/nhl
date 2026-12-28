@@ -22,6 +22,7 @@ const authz = require('../lib/authz.js');
 const poolOps = require('../lib/poolOps.js');
 const reglagesPool = require('../lib/reglagesPool.js');
 const releve = require('../lib/releve.js');
+const { accorderCalendrier } = require('../lib/h2h.js');
 const { cleBareme } = require('../lib/scoring.js');
 const evenements = require('../lib/events.js');
 const { checkIfDraftComplete } = require('../lib/draft.js');
@@ -871,6 +872,7 @@ function monter(app, ctx) {
                     }
                     const resultat = reglagesPool.appliquer(data, req.body);
                     if (!resultat.ok) throw refus(resultat);
+                    if (resultat.changes.some(c => c.cle === 'series')) accorderCalendrier(data);
                     return { valeur: { changes: resultat.changes } };
                 }
             });

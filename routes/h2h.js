@@ -21,6 +21,7 @@
 'use strict';
 
 const authz = require('../lib/authz.js');
+const series = require('../lib/series.js');
 const dates = require('../lib/dates.js');
 const scoring = require('../lib/scoring.js');
 const { generateSeasonSchedule } = require('../lib/h2h.js');
@@ -137,7 +138,9 @@ function monter(app, ctx) {
             if (!fenetre || duels.length === 0) {
                 return res.json({
                     currentWeek: numero,
-                    weekStatus: fenetre ? 'no_matchups' : 'awaiting_draft_completion',
+                    weekStatus: h2h.seasonWeeks && numero > Number(h2h.seasonWeeks) ? 'season_over'
+                        : fenetre ? 'no_matchups' : 'awaiting_draft_completion',
+                    champion: (h2h.series && h2h.series.champion) || null,
                     weekStart: fenetre ? fenetre.debut : null,
                     weekEnd: fenetre ? fenetre.fin : null,
                     matchups: [],
@@ -175,6 +178,7 @@ function monter(app, ctx) {
                 weekEnd: fenetre.fin,
                 weekLastDay: fenetre.dernierJour,
                 weekStatus: etat,
+                etape: series.etapeDeSemaine(enveloppe.data, numero),
                 scoredThrough: finEffective,
                 completude: ingestion.completude,
                 // Le calendrier reste lisible sans PostgreSQL ; les points, non.
@@ -229,6 +233,7 @@ function monter(app, ctx) {
             egalite: points1 === points2,
             ecart,
             winner: duel.winner || null,
+            serie: duel.serie || null,
             team1Players: p1.detail?.joueurs || [],
             team2Players: p2.detail?.joueurs || [],
             team1Top: contributeurs(p1),
@@ -274,6 +279,7 @@ function monter(app, ctx) {
                     weekStart: fenetre.debut,
                     weekEnd: fenetre.fin,
                     weekStatus: 'completed',
+                    etape: series.etapeDeSemaine(enveloppe.data, numero),
                     fige: true,
                     revision: archive.revision || 1,
                     scoringVersion: archive.scoringVersion || null,
@@ -315,6 +321,7 @@ function monter(app, ctx) {
                 weekEnd: fenetre.fin,
                 weekLastDay: fenetre.dernierJour,
                 weekStatus: etat,
+                etape: series.etapeDeSemaine(enveloppe.data, numero),
                 fige: false,
                 provisoire: etat === 'ongoing',
                 scoredThrough: finEffective,
@@ -423,6 +430,7 @@ function monter(app, ctx) {
                 weekEnd: fenetre ? fenetre.fin : null,
                 weekLastDay: fenetre ? fenetre.dernierJour : null,
                 weekStatus: etat,
+                etape: series.etapeDeSemaine(enveloppe.data, numero),
                 completude: ingestion.completude,
                 provisoire: jour >= aujourdhui,
                 matchups: affichage,
@@ -493,12 +501,15 @@ function monter(app, ctx) {
                     weekLastDay: fenetre.dernierJour,
                     status: etatDeSemaine(fenetre, numero, semaineCourante, !!archive),
                     revision: archive ? (archive.revision || 1) : null,
+                    // 'demi' ou 'finale' : ses duels se décident au classement.
+                    etape: series.etapeDeSemaine(frais.data, numero),
                     matchups: source.map(m => ({
                         team1: m.team1,
                         team2: m.team2,
                         team1Points: scoring.arrondi(m.team1Points || 0),
                         team2Points: scoring.arrondi(m.team2Points || 0),
-                        winner: m.winner || null
+                        winner: m.winner || null,
+                        ...(m.serie ? { serie: m.serie } : {})
                     }))
                 };
             });
@@ -550,6 +561,7 @@ function monter(app, ctx) {
                     h2h.matchups.push(duels.map(d => ({ ...d, weekNumber: deja + i + 1 })));
                 });
                 h2h.seasonWeeks = h2h.matchups.length;
+                series.viderSemaines(data);
                 h2h.seasonEnd = h2h.seasonEnd || finSaison;
                 return { valeur: { ajoutees: complement.length } };
             }

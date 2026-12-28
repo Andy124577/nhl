@@ -21,11 +21,12 @@ const allPoolsData = {
     }
 };
 
-function charger() {
+function charger(extra = {}) {
     return chargerFonctions('classement.js', [
         'getDisplayName', 'escapeHtmlText', 'escapeAttr', 'fmtH2HPts',
         'h2hBornesSemaines', 'buildMatchupCardHTML',
-        'H2H_POSTES', 'nomCourtJoueur', 'photoJoueurHTML', 'h2hCelluleJoueur', 'h2hPtsCelluleHTML', 'h2hMoyenneTexte', 'h2hRangeesFaceAFace', 'h2hDuelRepliHTML'
+        'H2H_POSTES', 'nomCourtJoueur', 'photoJoueurHTML', 'h2hCelluleJoueur', 'h2hPtsCelluleHTML', 'h2hMoyenneTexte', 'h2hRangeesFaceAFace',
+        'H2H_SERIE_LABEL', 'cleDuel', 'h2hCoteCourt', 'h2hVignetteLignesHTML', 'h2hBandeauDuelsHTML', 'myTeamIn', 'seriesParEquipe'
     ], {
         allPoolsData,
         getTeamLogoHTML: () => '',
@@ -35,7 +36,9 @@ function charger() {
         getMatchingImage: () => null,
         clubShotStyle: () => '',
         h2hCotesSemaine: null,
-        localStorage: { getItem: () => 'alice' }
+        window: { FZSeries: require('../../lib/series.js') },
+        localStorage: { getItem: () => 'alice' },
+        ...extra
     });
 }
 
@@ -121,8 +124,43 @@ describe('carte de duel', () => {
 
 test('les bornes de navigation suivent le calendrier du pool', () => {
     const { h2hBornesSemaines } = charger();
-    assert.deepEqual({ ...h2hBornesSemaines('Ligue') }, { enCours: 4, total: 5 });
-    assert.deepEqual({ ...h2hBornesSemaines('Inconnu') }, { enCours: 1, total: 1 });
+    assert.deepEqual({ ...h2hBornesSemaines('Ligue') }, { enCours: 4, total: 5, terminee: false });
+    assert.deepEqual({ ...h2hBornesSemaines('Inconnu') }, { enCours: 1, total: 1, terminee: false });
+
+    const finie = charger({ allPoolsData: { Ligue: { teams: {}, h2hData: { currentWeek: 6, seasonWeeks: 5, matchups: [[], [], [], [], []] } } } });
+    assert.deepEqual({ ...finie.h2hBornesSemaines('Ligue') }, { enCours: 5, total: 5, terminee: true }, 'après la dernière semaine, on reste sur elle');
+});
+
+describe('bandeau de tous les duels', () => {
+    const duels = [
+        { team1: 'Équipe 2', team2: '<b>Rouge</b>', team1Points: 10, team2Points: 12.5, serie: 'demi' },
+        { team1: 'Autre', team2: 'Encore', team1Points: 0, team2Points: 3, serie: 'consolation' }
+    ];
+
+    test('une vignette par duel, mon équipe en haut du mien, celle qui est ouverte marquée', () => {
+        const { h2hBandeauDuelsHTML } = charger();
+        const html = h2hBandeauDuelsHTML(duels, 'Autre|Encore', 'Ligue');
+        assert.equal((html.match(/class="fb-duel"/g) || []).length, 2);
+        assert.match(html, /data-duel="Autre\|Encore" aria-pressed="true"/);
+        assert.ok(html.indexOf('&lt;b&gt;Rouge') < html.indexOf('>bruno<') || html.indexOf('&lt;b&gt;Rouge') < html.indexOf('Équipe 2</span>'), 'mon équipe d’abord');
+        assert.match(html, /is-devant[\s\S]*12,5/);
+        assert.equal((html.match(/fb-serie/g) || []).length, 1, 'la demi-finale se dit, la consolation non');
+    });
+
+    test('un seul duel : pas de bandeau', () => {
+        const { h2hBandeauDuelsHTML } = charger();
+        assert.equal(h2hBandeauDuelsHTML(duels.slice(0, 1), 'x', 'Ligue'), '');
+    });
+});
+
+test('la colonne « Séries » : absente sans séries, les qualifiés une fois lancées', () => {
+    const { seriesParEquipe } = charger();
+    const teams = Object.fromEntries(['A', 'B', 'C', 'D', 'E'].map(n => [n, { members: [n] }]));
+    const h2hData = { currentWeek: 1, seasonWeeks: 8, matchups: [], standings: {}, matchupHistory: [] };
+    assert.equal(seriesParEquipe({ series: false, teams, h2hData }), null);
+    assert.equal(seriesParEquipe({ series: true, teams, h2hData }).A.texte, '–', 'aucune semaine close');
+    const lancees = seriesParEquipe({ series: true, teams, h2hData: { ...h2hData, series: { tetes: ['A', 'B', 'C', 'D'], champion: 'B' } } });
+    assert.deepEqual([lancees.A.texte, lancees.B.texte, lancees.E.texte], ['✓', 'Champion', '–']);
 });
 
 describe('estimation avant le début de la période', () => {

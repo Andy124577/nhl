@@ -33,6 +33,8 @@ const scoring = require('../lib/scoring.js');
 const dates = require('../lib/dates.js');
 const evenements = require('../lib/events.js');
 const { ensureStandingsEntry, generateWeeklyMatchups } = require('../lib/h2h.js');
+const series = require('../lib/series.js');
+const { nomAffiche } = require('../lib/bilanSoiree.js');
 
 /** Résultat d'un duel : qui gagne, ou égalité. Les scores négatifs comptent. */
 function issueDuDuel(pointsA, pointsB) {
@@ -57,6 +59,9 @@ function deltaDeSemaine(resultats) {
     };
 
     for (const duel of resultats) {
+        // Un duel des séries décide du champion, pas du classement : celui-ci
+        // s'est figé avec la dernière semaine régulière (lib/series.js).
+        if (duel.serie) continue;
         const a = entree(duel.team1);
         const b = entree(duel.team2);
 
@@ -183,6 +188,7 @@ function creerServiceH2H({ store, db, pointage, diffusion, saisonCourante, logge
                 team2Points: scoring.arrondi(pointsB),
                 winner: issue === 'tie' ? 'tie' : duel[issue],
                 weekNumber: numero,
+                ...(duel.serie ? { serie: duel.serie } : {}),
                 club: p1.detail && p1.detail.club,
                 team1Top: meilleurs(p1, duel.team1),
                 team2Top: meilleurs(p2, duel.team2)
@@ -223,6 +229,13 @@ function creerServiceH2H({ store, db, pointage, diffusion, saisonCourante, logge
             throw new ErreurMetier(409,
                 `Ce pool en est à la semaine ${poolData.h2hData.currentWeek}, pas ${numeroAttendu}.`,
                 { semaineCourante: poolData.h2hData.currentWeek });
+        }
+
+        // Au bout du calendrier, la saison est finie : sans cette borne, des
+        // duels étaient tirés au hasard semaine après semaine tout l'été.
+        const { seasonWeeks } = poolData.h2hData;
+        if (seasonWeeks && numero > Number(seasonWeeks)) {
+            throw new ErreurMetier(409, 'La saison de ce pool est terminée.', { code: 'saison_terminee' });
         }
 
         const fenetre = fenetreDeSemaine(poolData.h2hData, numero);
@@ -313,7 +326,11 @@ function creerServiceH2H({ store, db, pointage, diffusion, saisonCourante, logge
 
                 const suivante = fenetreDeSemaine(h2h, h2h.currentWeek);
                 h2h.weekStart = suivante ? suivante.debutInstant.toISOString() : h2h.weekStart;
-                duelsDeSemaine(data, h2h.currentWeek);
+                // La saison est-elle finie ? Sinon, les duels de la semaine qui
+                // s'ouvre : ceux des séries, ou ceux du calendrier.
+                const saisonFinie = !!h2h.seasonWeeks && h2h.currentWeek > Number(h2h.seasonWeeks);
+                const etapeSeries = series.apresSemaine(data, numero);
+                if (!saisonFinie) duelsDeSemaine(data, h2h.currentWeek);
 
                 journal.evenement({
                     poolId,
@@ -335,7 +352,7 @@ function creerServiceH2H({ store, db, pointage, diffusion, saisonCourante, logge
                 // semaine rattrapée pour une semaine qui n'est plus à jouer.
                 // Seule la semaine réellement en cours (ou à venir) s'annonce.
                 const membres = new Set();
-                const aAnnoncer = !suivante || !dates.semaineTerminee(suivante);
+                const aAnnoncer = !saisonFinie && (!suivante || !dates.semaineTerminee(suivante));
                 for (const equipe of (aAnnoncer ? Object.values(data.teams || {}) : [])) {
                     for (const membre of (equipe.members || [])) membres.add(membre);
                 }
@@ -344,9 +361,26 @@ function creerServiceH2H({ store, db, pointage, diffusion, saisonCourante, logge
                         recipient: membre,
                         poolId,
                         type: evenements.NOTIFICATION.NOUVELLE_SEMAINE,
-                        subject: { poolName: nomPool, weekNumber: h2h.currentWeek, season: saisonEffective },
+                        subject: { poolName: nomPool, weekNumber: h2h.currentWeek, season: saisonEffective, ...(etapeSeries ? { serie: etapeSeries } : {}) },
                         dedupKey: evenements.clesNotification.nouvelleSemaine(poolId, saisonEffective, h2h.currentWeek)
                     });
+                }
+
+                if (etapeSeries === 'champion') {
+                    const { champion, finaliste } = h2h.series;
+                    const nomDe = cle => nomAffiche(cle, (data.teams[cle] || {}).members);
+                    for (const membre of new Set(Object.values(data.teams || {}).flatMap(e => e.members || []))) {
+                        journal.notifier({
+                            recipient: membre,
+                            poolId,
+                            type: evenements.NOTIFICATION.CHAMPION,
+                            subject: {
+                                poolName: nomPool, weekNumber: numero, season: saisonEffective,
+                                champion: nomDe(champion), finaliste: nomDe(finaliste)
+                            },
+                            dedupKey: evenements.clesNotification.champion(poolId, saisonEffective)
+                        });
+                    }
                 }
 
                 return {
@@ -398,7 +432,7 @@ function creerServiceH2H({ store, db, pointage, diffusion, saisonCourante, logge
                             `(${erreur.extra.matchsRecus ?? '?'} reçus sur ${erreur.extra.matchsAttendus ?? '?'})`);
                         break;
                     }
-                    if (['semaine_en_cours', 'deja_finalisee'].includes(erreur.extra?.code)) break;
+                    if (['semaine_en_cours', 'deja_finalisee', 'saison_terminee'].includes(erreur.extra?.code)) break;
                     logger.warn?.(`⏸️ Rattrapage arrêté pour ${nomPool} : ${erreur.message}`);
                     break;
                 }

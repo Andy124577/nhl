@@ -754,13 +754,14 @@ function evolutionBadgeHTML(move, hasData) {
 
 
 /** Comment se lit le tableau — replié, pour ceux qui le demandent. */
-function standingsLegendHTML(poolMode) {
+function standingsLegendHTML(poolMode, avecSeries = false) {
     const lignes = poolMode === 'head-to-head'
         ? [
             ['Classement', 'Selon les victoires, puis le différentiel. Chaque semaine (lundi au dimanche), tu affrontes une équipe : celle qui marque le plus de points fantasy gagne le duel.'],
             ['V-D-N', 'Victoires, défaites et nulles dans tes duels.'],
             ['%V', 'Pourcentage de victoires : une nulle compte pour une demie.'],
             ['Écart', 'Duels de retard sur le premier : (ses victoires moins les tiennes, plus tes défaites moins les siennes) divisé par deux.'],
+            ...(avecSeries ? [['Séries', 'Les 4 premiers jouent les séries pendant les 2 dernières semaines : 1er contre 4e et 2e contre 3e, puis la finale. Le chiffre est ta chance d’y être, calculée en rejouant 2000 fois le reste du calendrier d’après les points de chaque équipe. ✓ : place assurée.']] : []),
             ['PP · PC', 'Points fantasy marqués (pour) et encaissés (contre) dans tous tes duels, selon le barème du pool (Règles du pool).'],
             ['Diff.', 'Points pour moins points contre.'],
             ['Séquence · 5 derniers', 'Résultats de suite (V2 = deux victoires de suite) et tes 5 dernières semaines, la plus récente à gauche.']
@@ -1045,13 +1046,14 @@ function h2hWinPct(bilan) {
 const H2H_COLONNES = [
     { libelle: '#', cls: 'hf-rang' },
     { libelle: 'Équipe', cls: 'hf-equipe' },
-    { libelle: 'V-D-N', cls: 'hf-num', titre: 'Victoires - défaites - nulles' },
-    { libelle: '%V', cls: 'hf-num', titre: 'Pourcentage de victoires' },
-    { libelle: 'Écart', cls: 'hf-num', titre: 'Duels de retard sur le premier' },
+    { libelle: 'V-D-N', cls: 'hf-num hf-vdn', titre: 'Victoires - défaites - nulles' },
+    { libelle: '%V', cls: 'hf-num hf-pctv', titre: 'Pourcentage de victoires' },
+    { libelle: 'Écart', cls: 'hf-num hf-ecart', titre: 'Duels de retard sur le premier' },
+    { libelle: 'Séries', cls: 'hf-num hf-series', titre: 'Chances de faire les séries', series: true },
     { libelle: 'PP', cls: 'hf-num hf-bureau', titre: 'Points pour' },
     { libelle: 'PC', cls: 'hf-num hf-bureau', titre: 'Points contre' },
     { libelle: 'Diff.', cls: 'hf-num hf-bureau', titre: 'Points pour moins points contre' },
-    { libelle: 'Séquence', cls: 'hf-num hf-bureau', titre: 'Résultats de suite' },
+    { libelle: 'Séquence', cls: 'hf-num hf-bureau hf-suite', titre: 'Résultats de suite' },
     { libelle: '5 derniers', cls: 'hf-forme hf-bureau', titre: 'Les 5 dernières semaines, la plus récente à gauche' }
 ];
 
@@ -1073,8 +1075,34 @@ function h2hSequence(suite) {
     return { W: 'V', L: 'D', T: 'N' }[suite[0]] + n;
 }
 
+/**
+ * La colonne « Séries » : { [equipe]: { texte, titre, cls } }, ou null quand
+ * le pool n'en joue pas. Avant les séries, la chance de finir parmi les 4
+ * premiers (lib/series.js) ; ensuite, qui y est.
+ */
+function seriesParEquipe(poolData) {
+    const S = window.FZSeries;
+    if (!S || !S.actives(poolData)) return null;
+    const equipes = Object.keys(poolData.teams || {});
+    const lancees = poolData.h2hData && poolData.h2hData.series;
+    if (lancees) {
+        return Object.fromEntries(equipes.map(nom => [nom,
+            nom === lancees.champion ? { texte: 'Champion', titre: 'Champion du pool', cls: 'hf-plus' }
+                : (lancees.tetes || []).includes(nom) ? { texte: '✓', titre: 'Qualifié pour les séries', cls: 'hf-plus' }
+                    : { texte: '–', titre: 'Hors des séries', cls: 'hf-mute' }]));
+    }
+    const chances = S.chances(poolData);
+    return Object.fromEntries(equipes.map(nom => {
+        const c = chances && chances[nom];
+        if (!c) return [nom, { texte: '–', titre: 'Les chances apparaissent après la première semaine', cls: 'hf-mute' }];
+        if (c.etat === 'assure') return [nom, { texte: '✓', titre: 'Place assurée dans les séries', cls: 'hf-plus' }];
+        if (c.etat === 'elimine') return [nom, { texte: '0 %', titre: 'Ne peut plus faire les séries', cls: 'hf-mute' }];
+        return [nom, { texte: `${c.pct} %`, titre: `${c.pct} % de chances de faire les séries`, cls: '' }];
+    }));
+}
+
 /** Les rangées de la fiche H2H, dans l'ordre du classement. */
-function rangeesFicheH2H(poolData, standings) {
+function rangeesFicheH2H(poolData, standings, series) {
     const moi = localStorage.getItem('username');
     const formes = computeH2HForm(poolData);
     const tete = standings[0];
@@ -1087,15 +1115,16 @@ function rangeesFicheH2H(poolData, standings) {
         const sequence = h2hSequence(forme);
         const diff = Math.round((e.diff || 0) * 10) / 10;
         return `
-            <tr class="h2h-fiche-rangee${mienne ? ' is-me' : ''}" data-team="${escapeAttr(e.teamName)}" tabindex="0" role="button" aria-label="Voir l'équipe ${escapeAttr(nom)}">
+            <tr class="h2h-fiche-rangee${mienne ? ' is-me' : ''}${series && e.rank === FZSeries.EQUIPES ? ' is-coupe' : ''}" data-team="${escapeAttr(e.teamName)}" tabindex="0" role="button" aria-label="Voir l'équipe ${escapeAttr(nom)}">
                 <td class="hf-rang">${e.rank}</td>
                 <td class="hf-equipe"><span class="hf-club">
                     <span class="hf-logo">${logo}</span>
                     <span class="hf-noms"><span class="hf-nom">${escapeHtmlText(nom)}${mienne ? '<span class="hf-toi">Toi</span>' : ''}</span>${proprio && proprio !== nom ? `<span class="hf-proprio">${escapeHtmlText(proprio)}</span>` : ''}</span>
                 </span></td>
                 <td class="hf-num">${e.wins}-${e.losses}-${e.ties}</td>
-                <td class="hf-num">${h2hWinPct(e).replace('.', ',')}</td>
-                <td class="hf-num${e === tete ? ' hf-mute' : ''}">${h2hEcartDuPremier(e, tete)}</td>
+                <td class="hf-num hf-pctv">${h2hWinPct(e).replace('.', ',')}</td>
+                <td class="hf-num hf-ecart${e === tete ? ' hf-mute' : ''}">${h2hEcartDuPremier(e, tete)}</td>
+                ${series ? `<td class="hf-num hf-series ${series[e.teamName].cls}" title="${escapeAttr(series[e.teamName].titre)}" aria-label="${escapeAttr(series[e.teamName].titre)}">${series[e.teamName].texte}</td>` : ''}
                 <td class="hf-num hf-bureau">${fmtH2HPts(e.pointsFor).replace('.', ',')}</td>
                 <td class="hf-num hf-bureau hf-mute">${fmtH2HPts(e.pointsAgainst).replace('.', ',')}</td>
                 <td class="hf-num hf-bureau ${diff > 0 ? 'hf-plus' : diff < 0 ? 'hf-moins' : ''}">${diff < 0 ? '−' + fmtH2HPts(-diff).replace('.', ',') : fmtH2HDiff(diff).replace('.', ',')}</td>
@@ -1216,11 +1245,12 @@ async function renderPoolStandings(poolData, poolName) {
         // rangée par équipe, sans carte autour. Les colonnes du bureau
         // (PP, PC, Diff., Séquence, 5 derniers) sont toujours rendues ; le
         // CSS les cache sur téléphone (classementH2H.css).
-        standingsList.innerHTML = `<table class="h2h-fiche">
-                <thead><tr>${H2H_COLONNES.map(c => `<th class="${c.cls}"${c.titre ? ` title="${escapeAttr(c.titre)}"` : ''}>${c.libelle}</th>`).join('')}</tr></thead>
-                <tbody>${rangeesFicheH2H(poolData, standings)}</tbody>
+        const series = seriesParEquipe(poolData);
+        standingsList.innerHTML = `<table class="h2h-fiche${series ? ' avec-series' : ''}">
+                <thead><tr>${H2H_COLONNES.filter(c => !c.series || series).map(c => `<th class="${c.cls}"${c.titre ? ` title="${escapeAttr(c.titre)}"` : ''}>${c.libelle}</th>`).join('')}</tr></thead>
+                <tbody>${rangeesFicheH2H(poolData, standings, series)}</tbody>
             </table>
-            ${standingsLegendHTML(poolMode)}`;
+            ${standingsLegendHTML(poolMode, !!series)}`;
     } else {
         // Une seule liste, sur téléphone comme sur bureau — maquette
         // « Classement » (rangeeClassementHTML). Le direct la redessine toutes
@@ -1646,6 +1676,7 @@ function showTeamRoster(poolName, teamName) {
         players: []
     };
     renderRosterHeader(poolName, teamName);
+    renderCartesDuels(poolName, teamName);
 
     // Le squelette, rangée pour rangée, le temps de lire les annonces. Le
     // compte des actifs est connu d'avance : la ligne de l'en-tête est
@@ -3062,9 +3093,13 @@ function revenirAujourdhuiH2H() {
 /** Semaine en cours du pool, et nombre de semaines au calendrier. */
 function h2hBornesSemaines(poolName) {
     const h2h = (allPoolsData[poolName] && allPoolsData[poolName].h2hData) || {};
-    const enCours = Number(h2h.currentWeek) || 1;
+    const saison = Number(h2h.seasonWeeks) || 0;
+    const courante = Number(h2h.currentWeek) || 1;
+    // Après la dernière semaine, « la semaine en cours » reste la dernière jouée.
+    const terminee = saison > 0 && courante > saison;
+    const enCours = terminee ? saison : courante;
     const total = Math.max(enCours, (h2h.matchups || []).length);
-    return { enCours, total };
+    return { enCours, total, terminee };
 }
 
 /** Flèches ‹ › (modes « Jour » et « Semaine ») : une semaine passée, en cours ou à venir. */
@@ -3328,6 +3363,7 @@ function buildMatchupCardHTML(m, poolName, showRecord) {
     const rangees = h2hRangeesFaceAFace(g.joueurs, d.joueurs, fige);
     return `
         <section class="fa-duel${estMienne(g.cle) ? ' is-mien' : ''}" data-t1="${escapeAttr(m.team1)}" data-t2="${escapeAttr(m.team2)}">
+            ${H2H_SERIE_LABEL[m.serie] ? `<p class="fa-serie">${H2H_SERIE_LABEL[m.serie]}</p>` : ''}
             <div class="fa-tete">
                 ${entete(g, 'g')}
                 <span class="fa-vs">VS</span>
@@ -3593,28 +3629,265 @@ function remplirChancesDuels(poolName) {
     if (typeof loadInjuries === 'function') Promise.resolve(loadInjuries()).then(poser, () => {});
 }
 
-/** Un autre duel de la semaine : une ligne de pointage qui s'ouvre sur le face-à-face. */
-function h2hDuelRepliHTML(m, poolName) {
-    const equipes = (allPoolsData[poolName] && allPoolsData[poolName].teams) || {};
-    const ligne = n => {
-        const cle = m[`team${n}`];
-        const nom = getDisplayName(cle, (equipes[cle] && equipes[cle].members) || []);
-        const logo = getTeamLogoHTML((equipes[cle] || {}).teams, 24) || '';
-        const proj = m.team1Proj != null && m.team2Proj != null;
-        return { nom, logo, pts: Number(m[proj ? `team${n}Proj` : `team${n}Points`]) || 0 };
-    };
-    const a = ligne(1), b = ligne(2);
-    return `
-        <details class="fa-autre" data-t1="${escapeAttr(m.team1)}" data-t2="${escapeAttr(m.team2)}">
-            <summary>
-                <span class="fa-autre-eq">${a.logo}<span>${escapeHtmlText(a.nom)}</span></span>
-                <span class="fa-autre-sc"><b class="${a.pts > b.pts ? 'is-devant' : ''}">${fmtH2HPts(a.pts).replace('.', ',')}</b><em>–</em><b class="${b.pts > a.pts ? 'is-devant' : ''}">${fmtH2HPts(b.pts).replace('.', ',')}</b></span>
-                <span class="fa-autre-eq fa-d"><span>${escapeHtmlText(b.nom)}</span>${b.logo}</span>
-            </summary>
-            ${buildMatchupCardHTML(m, poolName, true)}
-        </details>`;
+// ---- Le bandeau de tous les duels, les buts du soir et les séries ----
+
+/** Le duel affiché sous le bandeau, `equipe1|equipe2` ; null : le mien. */
+let h2hDuelChoisi = null;
+
+function cleDuel(m) {
+    return `${m.team1}|${m.team2}`;
 }
 
+/** Ce que joue un duel des séries, au-dessus du duel. */
+const H2H_SERIE_LABEL = {
+    demi: 'Demi-finale',
+    finale: 'Finale',
+    troisieme: 'Pour la 3e place',
+    consolation: 'Hors des séries'
+};
+/** La semaine des séries, à la place de son numéro. */
+const H2H_ETAPE_LABEL = {
+    demi: 'Demi-finales',
+    finale: 'Finale'
+};
+
+/** Nom, logo et pointage (ou estimation) d'un côté d'un duel. */
+function h2hCoteCourt(m, n, poolName, taille = 22) {
+    const equipes = (allPoolsData[poolName] && allPoolsData[poolName].teams) || {};
+    const cle = m[`team${n}`];
+    const nom = getDisplayName(cle, (equipes[cle] && equipes[cle].members) || []);
+    const proj = m.team1Proj != null && m.team2Proj != null;
+    return {
+        cle, nom, proj,
+        logo: getTeamLogoHTML((equipes[cle] || {}).teams, taille) || `<span class="st-avatar-fallback">${initialsFromName(nom)}</span>`,
+        pts: Number(m[proj ? `team${n}Proj` : `team${n}Points`]) || 0
+    };
+}
+
+/** Les deux lignes d'une vignette du bandeau : mon équipe en haut si c'est mon duel. */
+function h2hVignetteLignesHTML(m, poolName) {
+    const moi = myTeamIn(poolName);
+    const cotes = [h2hCoteCourt(m, 1, poolName), h2hCoteCourt(m, 2, poolName)];
+    if (cotes[1].cle === moi) cotes.reverse();
+    return cotes.map((c, i) => `
+        <span class="fb-ligne${c.pts > cotes[1 - i].pts ? ' is-devant' : ''}${c.proj ? ' is-proj' : ''}">
+            <span class="fb-logo">${c.logo}</span><span class="fb-nom">${escapeHtmlText(c.nom)}</span><b>${fmtH2HPts(c.pts).replace('.', ',')}</b>
+        </span>`).join('');
+}
+
+/** Tous les duels de la semaine, en bande ; toucher une vignette ouvre son face-à-face dessous. */
+function h2hBandeauDuelsHTML(duels, choisi, poolName) {
+    if (duels.length < 2) return '';
+    const vignettes = duels.map(m => {
+        const etape = m.serie && m.serie !== 'consolation' ? H2H_SERIE_LABEL[m.serie] : '';
+        return `
+            <button type="button" class="fb-duel" data-duel="${escapeAttr(cleDuel(m))}" aria-pressed="${cleDuel(m) === choisi}">
+                ${etape && '<span class="fb-serie">' + etape + '</span>'}
+                <span class="fb-lignes">${h2hVignetteLignesHTML(m, poolName)}</span>
+            </button>`;
+    });
+    return `<div class="fb-bande" role="group" aria-label="Tous les duels">${vignettes.join('')}</div>`;
+}
+
+document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('#h2hMatchupsList .fb-duel');
+    if (!b || !h2hDuelsVus || b.dataset.duel === h2hDuelChoisi) return;
+    h2hDuelChoisi = b.dataset.duel;
+    const bande = b.closest('.fb-bande');
+    bande.querySelectorAll('.fb-duel').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    const zone = document.getElementById('h2hDuelVu');
+    const data = h2hAvecDirect(h2hDuelsVus.data);
+    const m = (data.matchups || []).find(x => cleDuel(x) === h2hDuelChoisi);
+    if (!zone || !m) return;
+    zone.innerHTML = buildMatchupCardHTML(m, h2hDuelsVus.poolName, true);
+    if (h2hCotesSemaine) remplirChancesDuels(h2hDuelsVus.poolName);
+    h2hMajChronos();
+});
+
+/**
+ * Les buts du soir dont le marqueur ou un passeur est partant dans le pool,
+ * le plus récent d'abord. Tirés du direct (`points:duels`) : rien n'est relu.
+ */
+function h2hButsDuSoir(vu) {
+    if (!vu || h2hPeriod !== 'today' || !vu.data || String(vu.data.date || '').slice(0, 10) !== vu.auj) return [];
+    const matchs = (h2hMatchsDuDirect(vu.auj) || []).filter(g => g.jour === vu.auj && (g.buts || []).length);
+    if (!matchs.length) return [];
+    const partants = new Map();
+    (vu.data.matchups || []).forEach(m => [1, 2].forEach(n => (m[`team${n}Players`] || []).forEach(j => {
+        const id = h2hIdJoueur(j);
+        if (id) partants.set(id, { nom: j.name, equipe: m[`team${n}`] });
+    })));
+    return matchs.flatMap(g => g.buts.map(b => {
+        const [min, sec] = String(b.temps || '').split(':').map(Number);
+        // L'heure du but n'est pas donnée : la mise au jeu, plus environ
+        // 38 minutes réelles par période, suffit à les ranger.
+        const rang = (Date.parse(g.debut) || 0) / 60000 + ((b.periode || 1) - 1) * 38 + ((min || 0) + (sec || 0) / 60) * 1.8;
+        return {
+            ...b, rang,
+            qui: [b.marqueur, ...(b.passeurs || [])].map((id, i) => ({ ...partants.get(id), but: i === 0 })).filter(p => p.nom)
+        };
+    })).filter(b => b.qui.length).sort((a, b) => b.rang - a.rang);
+}
+
+/** « Buts en direct » : le dernier en une ligne, tous ceux du soir en l'ouvrant. */
+function h2hButsHTML(vu) {
+    const buts = h2hButsDuSoir(vu);
+    if (!buts.length) return '';
+    const equipes = (allPoolsData[vu.poolName] && allPoolsData[vu.poolName].teams) || {};
+    const moi = myTeamIn(vu.poolName);
+    const court = nom => { const p = String(nom).split(' '); return p.length > 1 ? `${p[0][0]}. ${p.slice(1).join(' ')}` : nom; };
+    const quand = b => [h2hPeriodeCourte(b.periode, b.type), b.type === 'SO' ? '' : b.temps].filter(Boolean).join(' · ');
+    const qui = p => `<span class="fl-qui${p.equipe === moi ? ' is-moi' : ''}"><b>${escapeHtmlText(court(p.nom))}</b> ${p.but ? 'but' : 'passe'} · ${
+        escapeHtmlText(p.equipe === moi ? 'ton équipe' : getDisplayName(p.equipe, (equipes[p.equipe] || {}).members || []))}</span>`;
+    const dernier = buts[0];
+    return `
+        <summary><span class="fl-titre">Buts</span>${qui(dernier.qui[0])}<span class="fl-quand">${quand(dernier)}</span></summary>
+        <ul>${buts.map(b => `<li><span class="fl-gens">${b.qui.map(qui).join('')}</span><span class="fl-quand">${escapeHtmlText(b.club)} · ${quand(b)}</span></li>`).join('')}</ul>`;
+}
+
+/** Pose ou met à jour les buts du soir, sans refermer la liste ouverte. */
+function h2hMajButs() {
+    const zone = document.getElementById('h2hButs');
+    if (!zone) return;
+    const html = h2hButsHTML(h2hDuelsVus);
+    if (zone.dataset.contenu === html) return;
+    zone.dataset.contenu = html;
+    zone.hidden = !html;
+    zone.innerHTML = html;
+}
+
+/**
+ * Une semaine des séries dont les équipes ne sont pas connues : le tableau
+ * tel qu'il serait aujourd'hui pour les demi-finales, une phrase pour la
+ * finale.
+ */
+function h2hTableauSeriesHTML(poolName, etape) {
+    const pool = allPoolsData[poolName] || {};
+    const S = window.FZSeries;
+    if (etape === 'finale') {
+        return '<div class="h2h-empty">Les gagnants des demi-finales s’affrontent ici.</div>';
+    }
+    const ordre = computeStandings(pool);
+    if (!S || ordre.length < S.EQUIPES) return '<div class="h2h-empty">Les 4 premiers du classement joueront les séries.</div>';
+    const ligne = e => `<span class="fb-ligne"><span class="fb-rang">${e.rank}</span><span class="fb-logo">${
+        getTeamLogoHTML(e.nhlTeams, 22) || `<span class="st-avatar-fallback">${initialsFromName(getDisplayName(e.teamName, e.members))}</span>`}</span><span class="fb-nom">${escapeHtmlText(getDisplayName(e.teamName, e.members))}</span></span>`;
+    return `
+        <div class="fs-tableau">
+            <p>Si les séries commençaient aujourd’hui</p>
+            <div class="fs-duels">
+                <div class="fs-duel">${ligne(ordre[0])}${ligne(ordre[3])}</div>
+                <div class="fs-duel">${ligne(ordre[1])}${ligne(ordre[2])}</div>
+            </div>
+        </div>`;
+}
+
+/** Le champion, au-dessus de la dernière semaine. */
+function h2hChampionHTML(poolName) {
+    const pool = allPoolsData[poolName] || {};
+    const champion = pool.h2hData && pool.h2hData.series && pool.h2hData.series.champion;
+    if (!champion || !h2hBornesSemaines(poolName).terminee) return '';
+    const e = (pool.teams || {})[champion] || {};
+    return `<p class="fs-champion">${getTeamLogoHTML(e.teams, 28) || ''}<span><b>${escapeHtmlText(getDisplayName(champion, e.members || []))}</b> remporte le pool</span></p>`;
+}
+
+// ---- Mon équipe : le dernier duel et le duel actuel ----
+
+/** Ouvre l'onglet Duels sur une semaine (null : la semaine en cours). */
+function ouvrirDuelSemaine(poolName, semaine) {
+    h2hDemandeUrl = { onglet: 'matchups', semaine };
+    showPoolStandings(poolName);
+    window.scrollTo(0, 0);
+}
+
+/** Une carte de duel de la fiche : l'étiquette, le pointage, l'adversaire. */
+function carteDuelFicheHTML(poolName, equipe, c) {
+    const equipes = (allPoolsData[poolName] && allPoolsData[poolName].teams) || {};
+    const adv = equipes[c.adversaire] || {};
+    const nom = getDisplayName(c.adversaire, adv.members || []);
+    const pts = v => fmtH2HPts(v).replace('.', ',');
+    const score = c.moi == null ? '<span class="fd-attente">–</span>'
+        : `<b class="${c.moi > c.lui ? 'is-devant' : ''}">${pts(c.moi)}</b><i>–</i><b class="${c.lui > c.moi ? 'is-devant' : ''}">${pts(c.lui)}</b>`;
+    return `
+        <button type="button" class="fd-carte" data-semaine="${c.semaine || ''}">
+            <span class="fd-titre">${c.titre}${c.issue ? `<em class="is-${c.issue[0]}">${c.issue[1]}</em>` : ''}</span>
+            <span class="fd-score">${score}</span>
+            <span class="fd-adv">${getTeamLogoHTML(adv.teams, 18) || ''}<span>${escapeHtmlText(nom)}</span></span>
+        </button>`;
+}
+
+/** En haut de la fiche d'un pool tête-à-tête : « Dernier duel » et « Duel actuel ». */
+function renderCartesDuels(poolName, teamName) {
+    const zone = document.getElementById('ficheDuels');
+    if (!zone) return;
+    const pool = allPoolsData[poolName] || {};
+    const h2h = pool.h2hData;
+    zone.hidden = true;
+    zone.innerHTML = '';
+    if (!estPoolH2H(poolName) || !h2h) return;
+
+    const cartes = [];
+    const cote = d => (d.team1 === teamName
+        ? { adversaire: d.team2, moi: Number(d.team1Points) || 0, lui: Number(d.team2Points) || 0 }
+        : { adversaire: d.team1, moi: Number(d.team2Points) || 0, lui: Number(d.team1Points) || 0 });
+    const du = d => d.team1 === teamName || d.team2 === teamName;
+
+    const passee = [...(h2h.matchupHistory || [])].reverse().find(s => (s.matchups || []).some(du));
+    if (passee) {
+        const d = passee.matchups.find(du);
+        const gagnant = d.winner || null;
+        cartes.push(carteDuelFicheHTML(poolName, teamName, {
+            titre: 'Dernier duel', semaine: passee.weekNumber, ...cote(d),
+            issue: gagnant === 'tie' ? ['nulle', 'Nulle'] : gagnant === teamName ? ['victoire', 'Victoire'] : gagnant ? ['defaite', 'Défaite'] : null
+        }));
+    }
+    const { enCours, terminee } = h2hBornesSemaines(poolName);
+    const actuel = terminee ? null : ((h2h.matchups || [])[enCours - 1] || []).find(du);
+    if (actuel) {
+        const direct = duelActuelPointe(poolName, teamName);
+        cartes.push(carteDuelFicheHTML(poolName, teamName, {
+            titre: 'Duel actuel', semaine: null, ...cote(actuel),
+            ...(direct || { moi: null, lui: null })
+        }));
+    }
+    if (!cartes.length) return;
+    zone.innerHTML = cartes.join('');
+    zone.hidden = false;
+    zone.querySelectorAll('.fd-carte').forEach(b => b.addEventListener('click', () =>
+        ouvrirDuelSemaine(poolName, Number(b.dataset.semaine) || null)));
+
+    if (actuel && !duelActuelPointe(poolName, teamName)) {
+        // Le pointage de la semaine : la même lecture que l'onglet Duels, gardée.
+        suivreDuelsEnDirect(true);
+        fetch(`${BASE_URL}/h2h/current-week-scores?poolName=${encodeURIComponent(poolName)}`, { cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : null))
+            .then(data => {
+                if (!data || currentPoolName !== poolName) return;
+                h2hWeekCache = { poolName, data };
+                if (currentView === VIEW_STATES.TEAM_ROSTER) majCarteDuelActuel();
+            })
+            .catch(() => {});
+    }
+}
+
+/** Le pointage de la semaine en cours d'une équipe, direct compris ; null s'il n'est pas lu. */
+function duelActuelPointe(poolName, teamName) {
+    if (!h2hWeekCache || h2hWeekCache.poolName !== poolName) return null;
+    const data = h2hAvecDirect(h2hWeekCache.data, jourEstISO(), 'week');
+    const d = (data.matchups || []).find(m => m.team1 === teamName || m.team2 === teamName);
+    if (!d) return null;
+    const a = Number(d.team1Points) || 0, b = Number(d.team2Points) || 0;
+    return d.team1 === teamName ? { moi: a, lui: b } : { moi: b, lui: a };
+}
+
+/** Le duel actuel de la fiche suit le direct, sans rien redessiner d'autre. */
+function majCarteDuelActuel() {
+    const zone = document.getElementById('ficheDuels');
+    const score = zone && !zone.hidden && zone.querySelector('.fd-carte[data-semaine=""] .fd-score');
+    const p = score && currentTeamName ? duelActuelPointe(currentPoolName, currentTeamName) : null;
+    if (!p) return;
+    const pts = v => fmtH2HPts(v).replace('.', ',');
+    score.innerHTML = `<b class="${p.moi > p.lui ? 'is-devant' : ''}">${pts(p.moi)}</b><i>–</i><b class="${p.lui > p.moi ? 'is-devant' : ''}">${pts(p.lui)}</b>`;
+}
 
 // ==================== DUELS EN DIRECT ====================
 // Pendant les matchs, les FPts des Duels bougent comme le classement
@@ -3844,37 +4117,40 @@ function h2hAvecDirect(data, auj = jourEstISO(), mode = h2hPeriod) {
 
 /**
  * Dessine les Duels de `vu` (h2hDuelsVus), avec le direct s'il est arrivé :
- * mon duel d'abord, ouvert ; les autres en lignes de pointage qui s'ouvrent
- * sur leur face-à-face (ceux qui étaient ouverts le restent).
+ * le bandeau de tous les duels (le mien d'abord), les buts du soir, puis le
+ * face-à-face du duel choisi.
  */
 function h2hDessinerDuels(vu) {
     const liste = document.getElementById('h2hMatchupsList');
     const { poolName, data } = vu;
     if (!liste || !data || !Array.isArray(data.matchups)) return;
-    const moi = localStorage.getItem('username');
-    const equipes = (allPoolsData[poolName] && allPoolsData[poolName].teams) || {};
-    const mien = m => [m.team1, m.team2].some(c => ((equipes[c] && equipes[c].members) || []).includes(moi));
-    const ouverts = new Set([...liste.querySelectorAll('details.fa-autre[open]')].map(d => `${d.dataset.t1}|${d.dataset.t2}`));
+    const mienne = myTeamIn(poolName);
     vu.direct = !!(window.FZPointsDirect && FZPointsDirect.duels());
-    const affiche = h2hAvecDirect(data);
-    const de = m => (affiche.matchups || [])[data.matchups.indexOf(m)] || m;
-    const premier = data.matchups.find(mien) || data.matchups[0];
-    const autres = data.matchups.filter(m => m !== premier);
-    liste.innerHTML = buildMatchupCardHTML(de(premier), poolName, true)
-        + (autres.length ? `<h3 class="fa-autres-titre">Autres duels</h3>${autres.map(m => h2hDuelRepliHTML(de(m), poolName)).join('')}` : '');
-    if (ouverts.size) {
-        liste.querySelectorAll('details.fa-autre').forEach(d => { if (ouverts.has(`${d.dataset.t1}|${d.dataset.t2}`)) d.open = true; });
-    }
+    const duels = [...(h2hAvecDirect(data).matchups || [])];
+    const iMien = duels.findIndex(m => m.team1 === mienne || m.team2 === mienne);
+    if (iMien > 0) duels.unshift(...duels.splice(iMien, 1));
+    const vuChoisi = duels.find(m => cleDuel(m) === h2hDuelChoisi) || duels[0];
+    h2hDuelChoisi = cleDuel(vuChoisi);
+    const defile = (liste.querySelector('.fb-bande') || {}).scrollLeft || 0;
+    const ouvert = !!liste.querySelector('.fl-buts[open]');
+    liste.innerHTML = h2hChampionHTML(poolName)
+        + h2hBandeauDuelsHTML(duels, h2hDuelChoisi, poolName)
+        + `<details class="fl-buts" id="h2hButs" hidden${ouvert ? ' open' : ''}></details>`
+        + `<div id="h2hDuelVu">${buildMatchupCardHTML(vuChoisi, poolName, true)}</div>`;
+    const bande = liste.querySelector('.fb-bande');
+    if (bande && defile) bande.scrollLeft = defile;
+    h2hMajButs();
     h2hReglerScores();
     h2hMajChronos();
 }
 
 /**
  * Un envoi du direct : les Duels affichés se mettent à jour sur place, sans
- * rien relire ni redessiner — les rangées gardent leur ordre, un duel ouvert
- * reste ouvert, et un chiffre qui monte s'allume un instant.
+ * rien relire ni redessiner — les rangées gardent leur ordre, le duel choisi
+ * reste affiché, et un chiffre qui monte s'allume un instant.
  */
 function h2hDirectRecu() {
+    if (currentView === VIEW_STATES.TEAM_ROSTER) majCarteDuelActuel();
     const vu = h2hDuelsVus;
     if (!vu || vu.poolName !== currentPoolName) return;
     const liste = document.getElementById('h2hMatchupsList');
@@ -3895,6 +4171,7 @@ function h2hDirectRecu() {
     } else {
         const data = h2hAvecDirect(vu.data);
         (data.matchups || []).forEach(m => h2hPatcherDuel(liste, m, vu.poolName));
+        h2hMajButs();
     }
     if (h2hCotesSemaine) remplirChancesDuels(vu.poolName);
     h2hReglerScores();
@@ -3911,16 +4188,11 @@ function h2hPatcherDuel(liste, m, poolName) {
         const neuf = modele.content.querySelector('section.fa-duel');
         if (neuf) sections.forEach(ancien => h2hPatcherSection(ancien, neuf));
     }
-    const replis = [...liste.querySelectorAll('details.fa-autre')].filter(deCeDuel);
-    if (replis.length) {
-        const modele = document.createElement('template');
-        modele.innerHTML = h2hDuelRepliHTML(m, poolName).trim();
-        const score = modele.content.querySelector('summary .fa-autre-sc');
-        replis.forEach(d => {
-            const ancien = d.querySelector(':scope > summary .fa-autre-sc');
-            if (ancien && score && ancien.innerHTML !== score.innerHTML) ancien.innerHTML = score.innerHTML;
-        });
-    }
+    const lignes = [...liste.querySelectorAll('.fb-duel')].find(b => b.dataset.duel === cleDuel(m));
+    const bloc = lignes && lignes.querySelector('.fb-lignes');
+    if (!bloc) return;
+    const html = h2hVignetteLignesHTML(m, poolName);
+    if (bloc.dataset.contenu !== html) { bloc.dataset.contenu = html; bloc.innerHTML = html; }
 }
 
 function h2hPatcherSection(ancien, neuf) {
@@ -4063,8 +4335,9 @@ async function loadH2HCurrentWeek(poolName, semaine = null) {
     suivreDuelsEnDirect(true);
     // Arrivée sur l'onglet : « Aujourd'hui », sauf si un lien vise une
     // semaine précise (notification « nouvelle semaine », accueil).
-    const { enCours } = h2hBornesSemaines(poolName);
-    h2hPeriod = semaine ? 'week' : 'today';
+    const { enCours, terminee } = h2hBornesSemaines(poolName);
+    h2hPeriod = semaine || terminee ? 'week' : 'today';
+    h2hDuelChoisi = null;
     h2hSemaineVue = semaine && semaine !== enCours ? semaine : null;
     h2hJourVu = null;
     document.getElementById('filterToday').classList.toggle('active', h2hPeriod === 'today');
@@ -4095,6 +4368,8 @@ async function renderH2HMatchupsForPeriod(poolName) {
         let data;
         const bande = document.getElementById('h2hJoursBande');
         if (bande) bande.hidden = h2hPeriod !== 'today';
+        const { enCours: derniere, terminee } = h2hBornesSemaines(poolName);
+        const autreSemaine = h2hSemaineVue || (terminee ? derniere : null);
         if (h2hPeriod === 'today') {
             // Mode « Jour » : un jour de la semaine affichée, lundi → dimanche.
             const { enCours } = h2hBornesSemaines(poolName);
@@ -4106,11 +4381,11 @@ async function renderH2HMatchupsForPeriod(poolName) {
             if (perime()) return;
             weekHeader.innerHTML = h2hEnteteSemaineHTML(poolName, data.weekNumber || data.currentWeek, data);
             if (bande) bande.innerHTML = h2hBandeJoursHTML(data);
-        } else if (h2hSemaineVue) {
+        } else if (autreSemaine) {
             // Une autre semaine que la courante : /h2h/matchup la sert figée
             // si elle est close (un échange de mardi ne la réécrit pas),
             // provisoire sinon.
-            const semaine = h2hSemaineVue;
+            const semaine = autreSemaine;
             const q = `poolName=${encodeURIComponent(poolName)}&week=${semaine}`;
             const res = await fetch(`${BASE_URL}/h2h/matchup?${q}`, { cache: 'no-store' });
             if (!res.ok) throw new Error('Failed');
@@ -4133,7 +4408,10 @@ async function renderH2HMatchupsForPeriod(poolName) {
 
         if (!data.matchups || data.matchups.length === 0) {
             fini();
-            matchupsList.innerHTML = '<div class="h2h-empty">Aucun duel cette semaine</div>';
+            h2hDuelsVus = null;
+            matchupsList.innerHTML = data.etape
+                ? h2hTableauSeriesHTML(poolName, data.etape)
+                : '<div class="h2h-empty">Aucun duel cette semaine</div>';
             return;
         }
 
@@ -4170,7 +4448,7 @@ async function renderH2HMatchupsForPeriod(poolName) {
 function h2hEnteteSemaineHTML(poolName, numero, data) {
     const { total } = h2hBornesSemaines(poolName);
     const ws = data.weekStatus || 'ongoing';
-    const plage = h2hSchedDateRange(data.weekStart, data.weekEnd) || 'Semaine en cours';
+    const plage = (H2H_ETAPE_LABEL[data.etape] ? `Semaine ${numero} · ` : '') + (h2hSchedDateRange(data.weekStart, data.weekEnd) || 'Semaine en cours');
     const corrige = data.fige && Number(data.revision) > 1 ? ' · résultat corrigé' : '';
     const fleche = (sens, etiquette, inactif) => `<button type="button" class="h2h-week-nav"
         onclick="naviguerSemaineH2H(${sens})" aria-label="${etiquette}"${inactif ? ' disabled' : ''}>${sens < 0 ? '‹' : '›'}</button>`;
@@ -4178,7 +4456,7 @@ function h2hEnteteSemaineHTML(poolName, numero, data) {
         <div class="h2h-week-nav-row">
             ${fleche(-1, 'Semaine précédente', numero <= 1)}
             <div>
-                <div class="h2h-week-label">Semaine ${numero} <span class="h2h-week-status ${H2H_WEEK_STATUS_CLASS[ws] || ''}">${H2H_WEEK_STATUS_LABEL[ws] || ''}</span></div>
+                <div class="h2h-week-label">${H2H_ETAPE_LABEL[data.etape] || `Semaine ${numero}`} <span class="h2h-week-status ${H2H_WEEK_STATUS_CLASS[ws] || ''}">${H2H_WEEK_STATUS_LABEL[ws] || ''}</span></div>
                 <div class="h2h-week-dates">${escapeHtmlText(plage + corrige)}${statutCourtHTML(ws)}</div>
             </div>
             ${fleche(1, 'Semaine suivante', numero >= total)}

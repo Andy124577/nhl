@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="navbar.css?v=20261223d">
     <link rel="stylesheet" href="fzDialog.css?v=20261205a">
     <!-- Fenêtres de dialogue (fzAlert, fzConfirm) : avant tout script de page. -->
-    <script src="fzDialog.js?v=20261228b"></script>
+    <script src="fzDialog.js?v=20261228c"></script>
     <link rel="stylesheet" href="teamLogos.css?v=20261221a">
     <link rel="stylesheet" href="poolNav.css?v=20261223d">
     <link rel="stylesheet" href="fzSquelette.css?v=20261003a">
@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="career-modal.css?v=20261222a">
     <script src="icons.js" defer></script>
     <!-- Contexte de pool actif : doit précéder tout script de page. -->
-    <script defer src="activePool.js?v=20261228b"></script>
+    <script defer src="activePool.js?v=20261228c"></script>
     <script defer src="fzReactif.js?v=20261223d"></script>
     <link rel="stylesheet" href="bilanSoiree.css?v=20261202d">
     <!-- Premier affichage : pas avant que les deux barres soient construites. -->
@@ -36,11 +36,11 @@
     <!-- Sans `defer` : les barres du haut et du bas sont construites ici,
          avant le premier rendu (navbar.js, construireBarres). Différées, elles
          arrivaient après l'en-tête du calendrier, qui s'affichait seul. -->
-    <script src="navbar.js?v=20261228b"></script>
+    <script src="navbar.js?v=20261228c"></script>
     <i id="fzBarres" hidden></i>
-    <script defer src="installerApp.js?v=20261228b"></script>
+    <script defer src="installerApp.js?v=20261228c"></script>
     <!-- Bilan de la soirée : surgit une fois le dernier match du soir fini. -->
-    <script defer src="bilanSoiree.js?v=20261228b"></script>
+    <script defer src="bilanSoiree.js?v=20261228c"></script>
 
     <main class="cal-page" id="calPage">
         <!-- Comme la page des pointages de la LNH : le titre, la semaine entre
@@ -100,18 +100,18 @@
          suivent ; ceux qui s'en servent l'attendent d'eux-mêmes. -->
     <script async src="/socket.io/socket.io.js"></script>
     <script defer src="teamColors.js?v=20261222c"></script>
-    <script defer src="careerFetch.js?v=20261228b"></script>
+    <script defer src="careerFetch.js?v=20261228c"></script>
     <script defer src="lib/detention.js?v=20261221c"></script>
-    <script defer src="lib/scoring.js?v=20261228b"></script>
-    <script defer src="careerModal.js?v=20261228b"></script>
+    <script defer src="lib/scoring.js?v=20261228c"></script>
+    <script defer src="careerModal.js?v=20261228c"></script>
     <script defer src="careerTeamLogo.js?v=20261221p"></script>
     <script defer src="careerTotals.js?v=20261221p"></script>
-    <script defer src="calendrier.js?v=20261228b"></script>
+    <script defer src="calendrier.js?v=20261228c"></script>
     <script defer src="avatars.js?v=20261026a"></script>
-    <script defer src="profanity.js?v=20261228b"></script>
-    <script defer src="poolSettings.js?v=20261228b"></script>
+    <script defer src="profanity.js?v=20261228c"></script>
+    <script defer src="poolSettings.js?v=20261228c"></script>
     <script defer src="poolNav.js?v=20261223d"></script>
-    <script defer src="poolInvites.js?v=20261228b"></script>
-    <script defer src="notifications.js?v=20261228b"></script>
+    <script defer src="poolInvites.js?v=20261228c"></script>
+    <script defer src="notifications.js?v=20261228c"></script>
 </body>
 </html>
