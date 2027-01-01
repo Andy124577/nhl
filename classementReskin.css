@@ -163,43 +163,14 @@ body.fz-classement .st-rangee.is-clickable:hover,
 body.fz-classement .st-rangee.is-clickable:focus-visible { background: var(--s-raise); }
 body.fz-classement .st-rangee:focus-visible { outline: 2px solid var(--s-red-ink); outline-offset: -2px; }
 
+/* Le rang : un chiffre simple, sans pastille ni médaille, comme sur la
+   fiche d'équipe. */
 body.fz-classement .st-rang {
     flex: none;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--s-chip);
-    color: var(--s-ink2);
+    width: 22px;
+    text-align: center;
+    color: var(--s-mute);
     font: 800 15px/1 'Saira Condensed', sans-serif;
-}
-/* Le podium : or, argent, bronze, chiffre sombre sur les trois. */
-body.fz-classement .st-rang.is-or { background: #E8B95A; color: #0B0B0C; }
-body.fz-classement .st-rang.is-argent { background: #C9C7C4; color: #0B0B0C; }
-body.fz-classement .st-rang.is-bronze { background: #B07A4E; color: #0B0B0C; }
-/* Les médailles brillent : un reflet balaie la pastille, plus vif et plus
-   fréquent à mesure qu'on monte (bronze discret, or éclatant). */
-body.fz-classement .st-rang.is-or,
-body.fz-classement .st-rang.is-argent,
-body.fz-classement .st-rang.is-bronze { position: relative; overflow: hidden; isolation: isolate; }
-body.fz-classement .st-rang.is-or { background: linear-gradient(145deg, #FFE7A3 0%, #E8B95A 45%, #C8902C 100%); box-shadow: 0 0 10px rgba(232, 185, 90, .45); }
-body.fz-classement .st-rang.is-argent { background: linear-gradient(145deg, #F4F5F7 0%, #C9C7C4 50%, #A4A3A1 100%); }
-body.fz-classement .st-rang.is-or::after,
-body.fz-classement .st-rang.is-argent::after,
-body.fz-classement .st-rang.is-bronze::after {
-    content: ''; position: absolute; inset: -30% auto -30% 0; width: 55%; z-index: -1; pointer-events: none;
-    background: linear-gradient(100deg, transparent 0%, rgba(255, 255, 255, var(--st-reflet, .3)) 50%, transparent 100%);
-    transform: translateX(-180%) skewX(-18deg);
-    animation: stReflet var(--st-cycle, 6s) ease-in-out infinite;
-}
-body.fz-classement .st-rang.is-bronze { --st-reflet: .28; --st-cycle: 6.5s; }
-body.fz-classement .st-rang.is-argent { --st-reflet: .55; --st-cycle: 4.8s; }
-body.fz-classement .st-rang.is-or { --st-reflet: .8; --st-cycle: 3.6s; }
-@keyframes stReflet {
-    0%, 55% { transform: translateX(-180%) skewX(-18deg); }
-    85%, 100% { transform: translateX(280%) skewX(-18deg); }
 }
 
 body.fz-classement .st-logo {
@@ -286,12 +257,6 @@ body.fz-classement .st-total-v {
     font: 800 var(--fs-title, 24px)/var(--lh-tight, 1.1) 'Saira Condensed', sans-serif;
     color: var(--s-ink);
 }
-body.fz-classement .st-ecart { font: 500 var(--fs-small, 13px)/1 'Saira', sans-serif; color: var(--s-mute); white-space: nowrap; }
-body.fz-classement .st-ecart sup { font-size: .75em; }
-/* L'or : l'avance du premier, et mon propre écart quand il tient en dix
-   points (la marche est à portée). Les autres écarts restent discrets. */
-body.fz-classement .st-ecart.is-tete,
-body.fz-classement .st-ecart.is-proche { color: var(--s-or); }
 body.fz-classement .st-rangee > .st-ico { flex: none; margin-left: -4px; color: var(--s-dim); }
 
 /* Ce que le soir a ajouté au total, en direct (pointsSoirHTML). */
@@ -642,7 +607,6 @@ body.fz-classement .st-sk-list .st-rangee {
 body.fz-classement .st-sk-nom { display: block; width: var(--w); max-width: 100%; height: 14px; margin: 1px 0; border-radius: 4px; }
 body.fz-classement .st-sk-v { display: block; width: var(--w); height: 11px; margin: 1px 0; border-radius: 3px; }
 body.fz-classement .st-sk-total { display: block; width: 44px; height: 26px; border-radius: 6px; }
-body.fz-classement .st-sk-ecart { display: block; width: 52px; height: 9px; border-radius: 3px; }
 body.fz-classement .st-sk .st-chiffre small,
 body.fz-classement .st-sk .st-periode,
 body.fz-classement .st-sk-aide summary { opacity: .6; }
@@ -702,8 +666,7 @@ body.fz-classement .hof-sk-e.is-court { width: 90px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    body.fz-classement .st-rang::after { animation: none; display: none; }
-    body.fz-classement .st-sk-list .st-rangee { opacity: 1; animation: none; }
+        body.fz-classement .st-sk-list .st-rangee { opacity: 1; animation: none; }
     body.fz-classement :is(.st-maj-direct i, .hof-direct i, .hof-point) { animation: none; }
     body.fz-classement .st-aide summary .st-ico:last-child { transition: none; }
 }

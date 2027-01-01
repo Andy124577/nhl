@@ -838,39 +838,6 @@ function classementDePeriode(standings, periode, byDays) {
     return lignes;
 }
 
-/** « 1<sup>er</sup> », « 4<sup>e</sup> ». */
-function rangOrdinalHTML(rang) {
-    return rang === 1 ? '1<sup>er</sup>' : `${rang}<sup>e</sup>`;
-}
-
-/**
- * L'écart qui se rattrape : les points derrière l'équipe JUSTE AU-DESSUS
- * (« −2 du 4e »), et pour le premier, son avance (« Mène par 3 »).
- *
- * Avant, chaque rangée disait son retard sur le premier : « −37 du 1er »
- * décourage le 7e, alors que deux points le séparent peut-être du 6e. Les
- * notes vidéo d'andy (2026-12-20, vidéo 6) le disent : c'est l'écart presque
- * comblé qui fait revenir. '' tant que la période n'est pas lue.
- */
-function ecartAuPrecedent(ligne, precedente, suivante, enAttente) {
-    if (enAttente) return { html: '', titre: '' };
-    const connue = l => l && l.valeur !== null && l.valeur !== undefined;
-    if (!precedente) {
-        if (!connue(ligne) || !connue(suivante)) return { html: 'En tête', titre: 'Premier du classement' };
-        const avance = ligne.valeur - suivante.valeur;
-        return avance > 0
-            ? { html: `Mène par ${fmtPeriodPts(avance)}`, titre: `${fmtPeriodPts(avance)} pt${avance >= 2 ? 's' : ''} devant le 2e` }
-            : { html: 'À égalité', titre: 'À égalité avec le 2e' };
-    }
-    if (!connue(ligne) || !connue(precedente)) return { html: '—', titre: '' };
-    const retard = precedente.valeur - ligne.valeur;
-    const rang = precedente.rang;
-    const rangTexte = rang === 1 ? '1er' : `${rang}e`;
-    return retard > 0
-        ? { html: `−${fmtPeriodPts(retard)} du ${rangOrdinalHTML(rang)}`, titre: `${fmtPeriodPts(retard)} pt${retard >= 2 ? 's' : ''} derrière le ${rangTexte}`, proche: retard <= 10 }
-        : { html: 'À égalité', titre: `À égalité avec le ${rangTexte}`, proche: true };
-}
-
 function rangeeClassementHTML(ligne, ctx, index = 0) {
     const s = ligne.s;
     const nom = getDisplayName(s.teamName, s.members);
@@ -892,20 +859,18 @@ function rangeeClassementHTML(ligne, ctx, index = 0) {
         .join('');
 
     const total = saison ? fmtPeriodPts(s.points) : (ctx.enAttente ? '·' : fmtPeriodPts(ligne.valeur));
-    const ecart = ecartAuPrecedent(ligne, ctx.lignes ? ctx.lignes[index - 1] : null, ctx.lignes ? ctx.lignes[index + 1] : null, ctx.enAttente);
-    const podium = ['', 'is-or', 'is-argent', 'is-bronze'][ligne.rang] || '';
     const logo = getTeamLogoHTML(s.nhlTeams, 42) || `<span class="st-avatar-fallback">${escapeHtmlText(initialsFromName(nom))}</span>`;
 
     return `
         <div class="st-rangee is-clickable${estMoi ? ' is-me' : ''}" tabindex="0" role="button"
              aria-label="Voir l'équipe de ${escapeAttr(nom)}" data-team="${escapeAttr(s.teamName)}">
-            <span class="st-rang ${podium}">${ligne.rang}</span>
+            <span class="st-rang">${ligne.rang}</span>
             <span class="st-logo">${logo}</span>
             <span class="st-centre">
                 <span class="st-nom-ligne"><span class="st-nom" title="${escapeAttr(nom)}">${escapeHtmlText(nom)}</span>${estMoi ? '<span class="st-toi">Toi</span>' : ''}${evoHTML}</span>
                 <span class="st-chiffres">${chiffres}</span>
             </span>
-            <span class="st-total"><span class="st-total-v">${total}${saison ? soirHTML : ''}</span>${ecart.html ? `<span class="st-ecart${index === 0 ? ' is-tete' : estMoi && ecart.proche ? ' is-proche' : ''}"${ecart.titre ? ` title="${escapeAttr(ecart.titre)}"` : ''}>${ecart.html}</span>` : ''}</span>
+            <span class="st-total"><span class="st-total-v">${total}${saison ? soirHTML : ''}</span></span>
             ${ST_ICONE.chevron}
         </div>`;
 }
