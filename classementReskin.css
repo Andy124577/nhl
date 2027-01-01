@@ -25,10 +25,16 @@ body.fz-classement {
     /* La gouttière du conteneur : 32 px au bureau, 10 px au téléphone.
        La fiche d'équipe s'en sert pour aller d'un bord à l'autre. */
     --st-gouttiere: 32px;
+    /* Les points de la soirée : un vert vif, électrique, plus fort que le
+       vert « bon » du site (andy) ; seul chiffre de la liste à briller. */
+    --st-gain: #00F07A;
+    --st-gain-lueur: rgba(0, 240, 122, .45);
     background: var(--s-bg);
 }
 html[data-theme="light"] body.fz-classement {
     --s-or-ink: #8A6A2E;
+    --st-gain: #008A3E;
+    --st-gain-lueur: transparent;
 }
 
 body.fz-classement .container {
@@ -260,18 +266,29 @@ body.fz-classement .st-total-v {
 body.fz-classement .st-rangee > .st-ico { flex: none; margin-left: -4px; color: var(--s-dim); }
 
 /* Les points de la dernière soirée, à gauche du total (pointsSoirHTML) :
-   même pastille que sur la fiche d'équipe, dans une colonne fixe. */
-body.fz-classement .st-soiree { flex: none; min-width: 34px; display: flex; justify-content: center; }
+   un chiffre vert vif, sans fond, dans une colonne fixe. Il
+   bondit et s'illumine quand un point tombe en direct (is-new). */
+body.fz-classement .st-soiree { flex: none; min-width: 34px; display: flex; justify-content: flex-end; }
 body.fz-classement .st-live-pts {
     margin: 0;
-    padding: 4px 6px;
-    border-radius: 5px;
-    background: var(--s-green-soft);
-    color: var(--s-green);
-    font: 700 var(--fs-micro, 11px)/1 'Saira', sans-serif;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--st-gain);
+    font: 800 var(--fs-body, 16px)/1 'Saira Condensed', sans-serif;
+    text-shadow: 0 0 10px var(--st-gain-lueur);
     white-space: nowrap;
 }
-body.fz-classement .st-live-pts.is-vide { background: var(--s-chip); color: var(--s-mute); }
+/* Sur la rangée grise « Toi » du thème clair, un ton plus foncé (4,5:1). */
+html[data-theme="light"] body.fz-classement .st-rangee.is-me { --st-gain: #007530; }
+body.fz-classement .st-live-pts.is-new { animation: stGain 1.4s cubic-bezier(.2, .9, .3, 1); }
+@keyframes stGain {
+    0% { transform: scale(1); }
+    18% { transform: scale(1.5); text-shadow: 0 0 18px var(--st-gain); }
+    38% { transform: scale(.95); }
+    52% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+}
 
 body.fz-classement .st-empty { padding: 40px 16px; text-align: center; font-family: 'Saira', sans-serif; }
 body.fz-classement .st-empty-title { margin: 0 0 6px; font: 600 15px/1.3 'Saira', sans-serif; color: var(--s-ink); }
@@ -642,7 +659,7 @@ body.fz-classement .hof-sk-e.is-court { width: 90px; }
         border-right: 0;
     }
     /* La pastille de la soirée se serre : la place va au nom d'équipe. */
-    body.fz-classement .st-soiree { margin-inline: -8px -6px; }
+    body.fz-classement .st-soiree { margin-inline: -8px -4px; }
     body.fz-classement .st-total { min-width: 36px; }
 }
 /* Téléphones étroits (375, 360) : la rangée se resserre pour que le nom, surtout le
@@ -672,6 +689,7 @@ body.fz-classement .hof-sk-e.is-court { width: 90px; }
 
 @media (prefers-reduced-motion: reduce) {
     body.fz-classement .st-sk-list .st-rangee { opacity: 1; animation: none; }
+    body.fz-classement .st-live-pts.is-new { animation: none; }
     body.fz-classement :is(.st-maj-direct i, .hof-direct i, .hof-point) { animation: none; }
     body.fz-classement .st-aide summary .st-ico:last-child { transition: none; }
 }

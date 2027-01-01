@@ -274,11 +274,11 @@ function rafraichirClassementEnDirect() {
     renderPoolStandings(poolData, currentPoolName).catch(console.error);
 }
 
-// Les points de la dernière soirée d'une équipe, en pastille à gauche du
-// total, comme sur la fiche d'équipe (soireeBadgeHTML). Une fois la soirée du
+// Les points de la dernière soirée d'une équipe, en vert vif à gauche du
+// total (« +5 »). Une fois la soirée du
 // jour commencée, le direct peut être en avance sur les points lus en base :
 // le plus grand des deux compte. Retient la dernière valeur de chaque équipe :
-// la pastille ne s'allume que si elle vient de monter.
+// le chiffre ne bondit que s'il vient de monter.
 const pointsSoirAffiches = new Map();
 function pointsSoirHTML(standing, byDays) {
     const cle = `${currentPoolName}|${standing.teamName}`;
@@ -293,8 +293,8 @@ function pointsSoirHTML(standing, byDays) {
         const quand = direct > 0 || ceSoir ? 'ce soir' : 'hier';
         return `<span class="st-live-pts${neuf}" title="Points marqués ${quand}">+${fmtPeriodPts(n)}</span>`;
     }
-    const titre = n === 0 ? 'Aucun point à la dernière soirée' : 'Points de la soirée pas encore connus';
-    return `<span class="st-live-pts is-vide" title="${titre}">—</span>`;
+    // Rien à montrer : un tiret collé au total se lirait « moins 198 ».
+    return '';
 }
 
 // Le rail ne recharge pas la page : le classement se reconstruit seul.
