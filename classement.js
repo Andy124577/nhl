@@ -1725,7 +1725,7 @@ function rosterSqueletteHTML(actifs) {
                     <div class="rr-name-line">${os('rr-sk-name', Math.round(nom))}</div>
                     <div class="rr-stats">${stat(12, 'PJ')}${stat(8, l1)}${stat(8, l2)}${stat(12, 'Pts')}</div>
                 </div>
-                <div class="rr-soiree"><span class="st-sk-evo rr-sk-evo"></span></div>
+                <div class="rr-soiree"></div>
                 <div class="rr-ppts">${os('rr-sk-pts')}<span class="rr-l">PPts</span></div>
                 <span class="rr-chev">›</span>
             </div>`;
@@ -2143,6 +2143,7 @@ function rangeeFiche(player, numero, extremes) {
 
     // « En vente » : une pastille après le club · position quand la bande
     // a la place, une étiquette sur la photo sinon (classement.css).
+    if (soiree && soiree.ppa !== undefined) row.dataset.ppa = ppa;
     row.innerHTML = `
         <div class="rr-rank">${player.banc ? '' : numero}</div>
         <div class="rr-shot">
@@ -2332,7 +2333,13 @@ function rafraichirFicheEnDirect() {
             else v.textContent = chiffres.points;
         }
         const pastille = row.querySelector('.rr-soiree');
-        if (pastille) pastille.innerHTML = soireeBadgeHTML(ppaDe(soiree));
+        if (pastille) {
+            // Le chiffre bondit quand un point tombe, pas à la première lecture.
+            const ppa = ppaDe(soiree);
+            const avant = row.dataset.ppa;
+            pastille.innerHTML = soireeBadgeHTML(ppa, avant !== undefined && ppa > Number(avant));
+            if (soiree && soiree.ppa !== undefined) row.dataset.ppa = ppa;
+        }
         const marques = row.querySelector('.rr-marks');
         if (marques) marques.innerHTML = player.banc ? '' : marquesHTML(player, chiffres.points, soiree, extremes);
         const vente = rosterSale.players.find(v => v.name === player.name);
@@ -2383,15 +2390,14 @@ function ppaDe(soiree) {
 }
 
 /**
- * La pastille des points de la dernière soirée, faite comme celle de la
- * tendance du classement (evolutionBadgeHTML) : « +3 » en vert, un trait
- * gris sans point.
+ * Les points de la dernière soirée, comme au classement (pointsSoirHTML) :
+ * « +3 » en vert vif, sans fond ; rien sans point.
  */
-function soireeBadgeHTML(ppa) {
+function soireeBadgeHTML(ppa, neuf = false) {
     if (ppa > 0) {
-        return `<span class="st-evo st-evo-up" title="${ppa} point${ppa > 1 ? 's' : ''} de pool à sa dernière soirée, ${SOIREE_TITRE}">+${ppa}</span>`;
+        return `<span class="st-live-pts${neuf ? ' is-new' : ''}" title="${ppa} point${ppa > 1 ? 's' : ''} de pool à sa dernière soirée, ${SOIREE_TITRE}">+${ppa}</span>`;
     }
-    return `<span class="st-evo st-evo-flat" title="Aucun point à sa dernière soirée, ${SOIREE_TITRE}">—</span>`;
+    return '';
 }
 
 async function chargerSoireeFiche() {

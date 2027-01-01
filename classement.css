@@ -801,13 +801,12 @@ body.fz-classement a.rh-act:hover { color: var(--rr-btn-hover-ink); }
 .rr-stat .rr-l { font-size: var(--fs-micro, 11px); color: var(--rr-dim); }
 .rr-stat.is-zero .rr-v { color: var(--rr-dim); }
 
-/* La pastille de la dernière soirée : celle de la tendance du classement
-   (.st-evo, classement-premium.css), centrée dans sa colonne. */
+/* Les points de la dernière soirée : le « +3 » vert vif du classement
+   (.st-live-pts, classementReskin.css), contre la colonne des PPts. */
 .rr-soiree {
     display: flex;
-    justify-content: center;
+    justify-content: flex-end;
 }
-.rr-soiree .st-evo { white-space: nowrap; }
 .rr-ppts {
     position: relative;
     display: flex;
