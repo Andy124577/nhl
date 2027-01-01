@@ -1423,27 +1423,6 @@ function fzsAutresPoolsHTML() {
         </nav>`;
 }
 
-/* ---- Trios LNH ----
-   Une tuile par club, vers son alignement (statsLineup.js) : mes clubs
-   d'abord, ceux où j'ai le plus de joueurs en tête. Deux rangées qui glissent
-   au téléphone, les 32 clubs d'un coup au bureau. */
-function fzsTriosHTML() {
-    const esc = escapeHTML;
-    const clubs = typeof FZH_AL_CLUBS !== 'undefined' ? FZH_AL_CLUBS : [];
-    const url = typeof FZH_LINES_URL !== 'undefined' ? FZH_LINES_URL : 'stats.html?onglet=alignements';
-    const miens = new Map();
-    activeRosterNames().forEach(n => { const c = fzsClubActuel(getPlayerStats(n)?.teamAbbrev); if (c) miens.set(c, (miens.get(c) || 0) + 1); });
-    const ordre = [...clubs].sort((a, b) => (miens.get(b[0]) || 0) - (miens.get(a[0]) || 0) || a[0].localeCompare(b[0]));
-    return `<section class="fzs-part fzs-trios" aria-labelledby="fzsTriosTitre">
-            ${fzsEntete('Trios LNH', 'fzsTriosTitre', fzsLien(url, 'Paires et unités spéciales'))}
-            <ul class="fzs-trios-liste" aria-label="Choisir un club">${ordre.map(([code, nom]) => `
-                <li><a class="fzs-trio" href="${esc(url)}&amp;equipe=${esc(code)}" title="${esc(nom)}" aria-label="Trios : ${esc(nom)}">
-                    <img src="teams/${esc(code)}.png" alt="" width="38" height="38" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(code)}</span>
-                </a></li>`).join('')}
-            </ul>
-        </section>`;
-}
-
 /* ---- Alignements des 32 clubs (accueil du repêchage, accueil-draft.js) ----
    Le choix d'un club ouvre son alignement à l'onglet Alignements des Stats
    (statsLineup.js) ; le dernier club consulté y est retenu, on le marque. */
@@ -1532,7 +1511,6 @@ function renderSeasonHome({ tonight, movement, activeName }) {
         ${fzsMatchsHTML(tonight)}
         ${fzsRangsHTML(activeName)}
         ${fzsMeilleursHTML()}
-        ${fzsTriosHTML()}
         ${fzsAutresPoolsHTML()}
         <div class="fzs-slot" data-fz-bloc="histoires" hidden></div>`;
     fzdPlaceCalendar();

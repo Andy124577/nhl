@@ -325,15 +325,6 @@ html[data-theme="light"] .fzs { --ombre-bloc: 0 0 0 1px var(--s-line); --s-puce:
 .fzs-periode .fzs-ico { position: absolute; right: 12px; top: 50%; margin-top: -7.5px; color: var(--s-mute); pointer-events: none; }
 .fzs-top-zone { transition: opacity .15s; }
 
-/* ---- Trios LNH : deux rangées qui glissent, les 32 clubs d'un coup au bureau ---- */
-.fzs-trios-liste { display: grid; grid-template-rows: repeat(2, 62px); grid-auto-flow: column; grid-auto-columns: 62px; gap: 8px; margin: 0 -16px -20px !important; padding: 0 16px 20px !important; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.fzs-trios-liste::-webkit-scrollbar { display: none; }
-.fzs-trio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; height: 62px; border-radius: var(--r-card); background: var(--s-card); box-shadow: var(--ombre-bloc); transition: background-color .15s, transform .15s; }
-.fzs-trio img { width: 38px; height: 38px; object-fit: contain; }
-.fzs-trio span { font: 400 var(--fs-micro)/1 'Saira', sans-serif; color: var(--s-mute); }
-.fzs .fzs-trio:hover { background: var(--s-raise); }
-.fzs .fzs-trio:active { transform: scale(.96); }
-
 /* ---- Créer ou rejoindre un pool ---- */
 .fzs-pools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 24px 16px 0; }
 .fzs-pool-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 12px; border-radius: var(--r-card); background: var(--s-card); box-shadow: var(--ombre-bloc); transition: transform .15s ease, background-color .15s; }
@@ -567,14 +558,12 @@ html.fzs-zone-ouverte { overflow: hidden; }
     .fzs-periode { order: 1; margin-left: auto; }
     .fzs .fzs-top .fzs-joueur { padding-right: 16px; }
 
-    .fzs-trios-liste { grid-template-rows: none; grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); margin: 0 !important; padding: 0 !important; overflow: visible; }
 }
 /* Deux colonnes : ma position et les tuiles à gauche, le classement à droite. */
 @container accueil (min-width: 640px) {
     .fzs-joueurs { columns: 2; column-gap: 1px; column-rule: 1px solid var(--s-line2); }
     .fzs-matchs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fzs-matchs-fin { grid-column: span var(--s2); }
-    .fzs-trios-liste { grid-template-columns: repeat(16, minmax(0, 1fr)); }
 }
 @container accueil (min-width: 780px) {
     #fzSeasonHome { grid-template-columns: minmax(0, 1.88fr) minmax(0, 1fr); }
@@ -594,8 +583,6 @@ html.fzs-zone-ouverte { overflow: hidden; }
 /* Une colonne, à côté de la barre ou sur une tablette : la place va aux mots. */
 @container accueil (max-width: 779px) {
     .fzs-offre-mince .fzd-off-face, .fzs-joueur-stat i { display: none; }
-    .fzs-trios-liste { gap: 6px; }
-    .fzs-trio img { width: 30px; height: 30px; }
 }
 /* Grand écran : trois colonnes, et tous mes joueurs d'un coup. */
 @container accueil (min-width: 1100px) {

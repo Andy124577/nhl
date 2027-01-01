@@ -37,12 +37,14 @@ describe('accueil de saison', () => {
         assert.doesNotMatch(SAISON, /fzsLoadNews|fzmNewsWrap/);
     });
 
-    test('de haut en bas, comme la maquette V19 : position, tuiles, mes vedettes, offre, matchs, classement, meilleurs joueurs, trios, pools', () => {
+    test('de haut en bas, comme la maquette V19 : position, tuiles, mes vedettes, offre, matchs, classement, meilleurs joueurs, pools', () => {
         const rendu = corpsRendu();
-        const ordre = ['fzsHeroHTML', 'fzsTuilesHTML', 'fzsJoueursHTML', 'fzsOffreHTML', 'fzsMatchsHTML', 'fzsRangsHTML', 'fzsMeilleursHTML', 'fzsTriosHTML', 'fzsAutresPoolsHTML']
+        const ordre = ['fzsHeroHTML', 'fzsTuilesHTML', 'fzsJoueursHTML', 'fzsOffreHTML', 'fzsMatchsHTML', 'fzsRangsHTML', 'fzsMeilleursHTML', 'fzsAutresPoolsHTML']
             .map(cle => rendu.indexOf(cle));
         ordre.forEach((pos, i) => assert.ok(pos >= 0, `bloc ${i} absent`));
         assert.deepEqual([...ordre].sort((x, y) => x - y), ordre, 'les blocs doivent suivre cet ordre');
+        // Les trios vivent à la page Joueurs.
+        assert.doesNotMatch(rendu, /fzsTriosHTML/);
         // Au bureau, le classement monte à droite de ma position et des tuiles.
         assert.match(lire('accueil-season.css'), /#fzSeasonHome > \.fzs-rangs \{ grid-area: 1 \/ 2 \/ span 2;/);
         // Le bandeau d'histoires reste caché : on ne lui prend que son direct.
