@@ -665,6 +665,15 @@ body.fz-classement .hof-sk-e.is-court { width: 90px; }
 
 @media (max-width: 680px) {
     body.fz-classement .st-tete { margin-bottom: 12px; padding: 4px 6px 0; }
+    /* La liste va d'un bord à l'autre de l'écran, comme la fiche d'équipe
+       (.roster-rows) : plus de coins ronds ni de bords de côté, seulement un
+       filet en haut et en bas. L'en-tête et les périodes gardent la marge. */
+    body.fz-classement .st-carte {
+        margin-inline: calc(-1 * var(--st-gouttiere));
+        border-radius: 0;
+        border-left: 0;
+        border-right: 0;
+    }
 }
 /* Téléphones étroits (375, 360) : l'écart sous le total prend un peu plus de
    place qu'avant (13 px) ; la rangée se resserre pour que le nom, surtout le
