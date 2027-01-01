@@ -17,7 +17,7 @@
      la teinte change, aucune ne crie plus fort que les autres.
    - Une feuille (--s-sheet) un cran au-dessus de la carte, pour ce qui
      flotte sans voile : menu du compte, panneau des alertes.
-   - L'échelle du texte (--fs-*) : 11 · 13 · 16 · 24 · 36, rien sous 11 px
+   - L'échelle du texte (--fs-*) : 11 · 13 · 16 · 20 · 24 · 36, rien sous 11 px
      (notes vidéo d'andy, 2026-12-20 ; DESIGN.md, « Text scale »).
    ============================================================ */
 :root {
@@ -88,12 +88,13 @@
     --s-sheet-raise: #303433;
     --s-sheet-line: #393D3C;
 
-    /* ÉCHELLE DE TEXTE — cinq tailles, pas une de plus (notes vidéo d'andy,
+    /* ÉCHELLE DE TEXTE — six tailles, pas une de plus (notes vidéo d'andy,
        vidéo 4). Base 16 px, × 1,5 en montant (24, 36), ÷ 1,2 en descendant
        (13, 11). Plus le texte est gros, plus l'interligne est serré.
          micro    11  étiquettes en capitales, en-têtes de colonne, sur-titre
          small    13  stats secondaires, club, heure du match, écart
          body     16  noms d'équipes et de joueurs, texte courant
+         section  20  titre de section, rang dans une liste (Saira Condensed)
          title    24  titre de page, total d'une rangée (chiffres condensés)
          display  36  LE chiffre de l'écran (ton total à l'accueil) — un seul
        Rien sous 11 px. Interlignes : 1,1 titres et gros chiffres, 1,3 rangées
@@ -101,11 +102,16 @@
     --fs-micro: 11px;
     --fs-small: 13px;
     --fs-body: 16px;
+    --fs-section: 20px;
     --fs-title: 24px;
     --fs-display: 36px;
     --lh-tight: 1.1;
     --lh-mid: 1.3;
     --lh-body: 1.6;
+
+    /* ARRONDIS — deux, plus la pilule (999px) et le rond (50%). */
+    --r-card: 12px;             /* cartes, feuilles */
+    --r-small: 8px;             /* petits éléments posés dans une carte */
 }
 
 html[data-theme="light"] {

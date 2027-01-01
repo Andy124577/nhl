@@ -51,6 +51,16 @@ describe('accueil de saison', () => {
         assert.doesNotMatch(lire('accueil.js'), /type: 'news', article/);
     });
 
+    test('les règles de DESIGN.md : tailles de l’échelle, trois graisses, deux arrondis, pas d’italique', () => {
+        const css = lire('accueil-season.css').replace(/\/\*[\s\S]*?\*\//g, '');
+        const fontes = [...css.matchAll(/font(?:-size)?:\s*([^;}]+)/g)].map(m => m[1]);
+        // Hors échelle : le rang (--rang-corps) et le pointage du duel au bureau.
+        assert.deepEqual(fontes.filter(f => /^(?:\w+ )?(?:\d{3} )?[\d.]+px/.test(f)), ['54px']);
+        assert.ok(!fontes.some(f => /^italic|\b(?:500|700)\b|Inter/.test(f)));
+        const rayons = [...css.matchAll(/border-radius:\s*([^;}]+)/g)].flatMap(m => m[1].trim().split(/\s+/));
+        assert.deepEqual([...new Set(rayons)].filter(r => !/^(0|2px|50%|999px|var\(--r-(card|small)\))$/.test(r)), []);
+    });
+
     test('le sélecteur d’histoires précède la carte', () => {
         const index = lire('index.html');
         assert.ok(index.indexOf('id="storiesPicker"') < index.indexOf('id="storiesCard"'));
@@ -265,7 +275,8 @@ describe('les sections de la maquette', () => {
 
     test('les photos de l’accueil évitent le carré gris de lazy-load.js', () => {
         assert.match(SAISON, /fzs-vedette-photo" src="[^"]+" alt="" data-no-lazy/);
-        assert.match(SAISON, /fzs-top-mug" src="[^"]+" alt="" loading="lazy" data-no-lazy/);
+        // Un seul motif « cartes photo » : les meilleurs joueurs sont une liste.
+        assert.doesNotMatch(SAISON, /fzs-podium|fzs-top-card/);
         assert.match(lire('accueil-dash.js'), /src="\$\{escapeHTML\(src\)\}" alt="" loading="lazy" data-no-lazy/);
     });
 
