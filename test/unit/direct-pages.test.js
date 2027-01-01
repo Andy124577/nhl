@@ -134,7 +134,7 @@ describe('classement — fiche d’équipe en direct', () => {
         const [mcdavid, club] = rangees;
 
         assert.match(mcdavid.bloc.innerHTML, /<span class="rr-v">5<\/span><span class="rr-l">PJ<\/span>/, '4 au relevé, plus ce soir');
-        assert.match(mcdavid.pastille.innerHTML, /^<span class="st-evo st-evo-up" title="2 points de pool[^"]*">\+2<\/span>$/);
+        assert.match(mcdavid.pastille.innerHTML, /^<span class="st-live-pts" title="2 points de pool[^"]*">\+2<\/span>$/);
         assert.match(mcdavid.marques.innerHTML, /rr-mark is-live/);
         assert.match(mcdavid.marques.innerHTML, /rr-mark is-best/, 'un repère de plus, à côté');
 
@@ -144,12 +144,12 @@ describe('classement — fiche d’équipe en direct', () => {
         assert.equal(club.marques.innerHTML, '', 'match fini : plus de repère');
     });
 
-    test('soirée pas encore lue : PJ tel que le relevé et le direct le donnent, la pastille à plat', () => {
+    test('soirée pas encore lue : PJ tel que le relevé et le direct le donnent, pas de points de soirée', () => {
         const { rafraichirFicheEnDirect, rangees } = monterFiche();
         rafraichirFicheEnDirect();
         const [mcdavid, club] = rangees;
         assert.match(mcdavid.bloc.innerHTML, /<span class="rr-v">4<\/span><span class="rr-l">PJ<\/span>/);
-        assert.match(mcdavid.pastille.innerHTML, /^<span class="st-evo st-evo-flat" title="Aucun point[^"]*">—<\/span>$/);
+        assert.equal(mcdavid.pastille.innerHTML, '', 'rien sans point');
         assert.match(club.bloc.innerHTML, /<span class="rr-v">6<\/span><span class="rr-l">PJ<\/span>/);
     });
 
