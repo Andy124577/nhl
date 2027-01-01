@@ -373,28 +373,25 @@ body.fz-classement .rr-sk .rr-chev { opacity: .65; }
    à rien sur téléphone : l'accueil est dans la barre du bas, le pool dans
    la pastille du haut. Il s'efface — !important parce que classement.js
    l'affiche en style en ligne. La fiche prend à la place une barre de
-   navigation : retour à gauche, nom de l'équipe (et sa liste) au centre ;
-   rang · bilan · actifs centrés dessous, puis les actions sur leur propre
-   rangée, à parts égales. Deux colonnes de 44px de part et d'autre : le
-   nom reste au centre, même sans retour (mon équipe, où les onglets du
-   bas font le chemin). La marge du
+   navigation : retour à gauche ; à côté, le nom de l'équipe (et sa liste)
+   et, dessous, rang · bilan · actifs ; puis les actions sur leur propre
+   rangée, à parts égales. Sans retour (ma fiche dans un pool H2H), le nom
+   prend toute la largeur. La marge du
    haut de 40px, faite pour le bureau, repoussait tout le contenu sous la
    ligne de flottaison. */
 @media (max-width: 680px) {
   body.fz-classement .container { padding-top: 16px; }
   body.fz-classement .breadcrumb { display: none !important; }
   body.fz-classement .roster-header {
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
-      "back title ."
-      "sub  sub   sub"
-      "act  act   act";
-    /* La première rangée garde la hauteur du retour, même sans lui (mon
-       équipe) : le nom ne se colle pas à la ligne du dessous. */
-    grid-template-rows: minmax(44px, auto);
-    column-gap: 8px;
+      "back title"
+      "back sub"
+      "act  act";
+    column-gap: 12px;
     margin-bottom: 14px;
   }
+  body.fz-classement .roster-header:not(:has(.rh-back)) { padding-left: 6px; column-gap: 0; }
   /* Un rond gris de 44px, comme les boutons de la barre du haut et aligné
      sur le menu ☰ ; la zone de toucher (::after) va jusqu'au bord de
      l'écran et déborde de 10px en haut et en bas. */
@@ -420,8 +417,6 @@ body.fz-classement .rr-sk .rr-chev { opacity: .65; }
   body.fz-classement .rh-back svg { width: 26px; height: 26px; margin-left: -2px; }
   body.fz-classement .rh-back:active { background: var(--s-pick); color: var(--s-on-pick); }
   body.fz-classement .rh-back:focus-visible { outline: 2px solid var(--primary); outline-offset: 0; }
-  body.fz-classement .rh-title { justify-self: center; }
-  body.fz-classement .rh-name { font-size: 20px; }
   /* Des boutons à libellé, de la hauteur d'un pouce, à parts égales. */
   body.fz-classement .rh-actions { margin-top: 12px; }
   body.fz-classement .rh-act {
@@ -432,7 +427,6 @@ body.fz-classement .rr-sk .rr-chev { opacity: .65; }
     padding: 0 10px;
     font-size: 14px;
   }
-  body.fz-classement .rh-sub { justify-self: center; margin-top: -2px; text-align: center; }
 }
 
 /* ====================================================================
