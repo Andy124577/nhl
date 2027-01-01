@@ -225,7 +225,7 @@ html[data-theme="light"] .fzs { --ombre-bloc: 0 0 0 1px var(--s-line); --s-puce:
 /* ---- À toi de répondre ----
    Ce que je reçois et ce que je donne, chacun sur une rangée de joueur comme
    les autres, puis qui l'offre ; au bureau, tout tient sur une rangée. */
-.fzs-offre-n { flex: none; font: 600 var(--fs-small)/1 'Saira', sans-serif; color: var(--s-gold); }
+.fzs-offre-n { flex: none; font: 600 var(--fs-small)/1 'Saira', sans-serif; color: var(--s-mute); }
 .fzs-offre-lien { display: block; }
 .fzs-offre-bas { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 0 12px; }
 .fzs-offre-qui, .fzs-offre-lien .fzs-bouton { order: 1; }
