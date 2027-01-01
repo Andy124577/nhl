@@ -1412,17 +1412,6 @@ function fzsChoisirFiltre(filtre) {
     if (lue) fzsRemplirMeilleurs(fzsJoueursFenetre(lue), jours);
 }
 
-/* ---- Créer ou rejoindre un pool ----
-   Deux boutons discrets, au style des tuiles Mon équipe / Échanges : on
-   peut lancer ou joindre un autre pool sans passer par le menu. Au bureau,
-   la barre « Mes pools » les porte déjà. */
-function fzsAutresPoolsHTML() {
-    return `<nav class="fzs-pools" aria-label="Créer ou rejoindre un pool">
-            <a class="fzs-pool-btn" href="creer-pool.html">${fzsIcone('plus', 18)}<strong>Créer un pool</strong></a>
-            <a class="fzs-pool-btn" href="rejoindre-pool.html">${fzsIcone('entrer', 18)}<strong>Rejoindre un pool</strong></a>
-        </nav>`;
-}
-
 /* ---- Alignements des 32 clubs (accueil du repêchage, accueil-draft.js) ----
    Le choix d'un club ouvre son alignement à l'onglet Alignements des Stats
    (statsLineup.js) ; le dernier club consulté y est retenu, on le marque. */
@@ -1511,7 +1500,6 @@ function renderSeasonHome({ tonight, movement, activeName }) {
         ${fzsMatchsHTML(tonight)}
         ${fzsRangsHTML(activeName)}
         ${fzsMeilleursHTML()}
-        ${fzsAutresPoolsHTML()}
         <div class="fzs-slot" data-fz-bloc="histoires" hidden></div>`;
     fzdPlaceCalendar();
     if (estH2H) fzsChargerVersus(activeName);
