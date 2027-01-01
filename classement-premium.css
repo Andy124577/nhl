@@ -395,24 +395,30 @@ body.fz-classement .rr-sk .rr-chev { opacity: .65; }
     column-gap: 8px;
     margin-bottom: 14px;
   }
-  /* Le chevron sur le bord du contenu ; la zone de toucher de 44px
-     déborde un peu dans la marge. */
+  /* Un rond gris de 44px, comme les boutons de la barre du haut et aligné
+     sur le menu ☰ ; la zone de toucher (::after) va jusqu'au bord de
+     l'écran et déborde de 10px en haut et en bas. */
   body.fz-classement .rh-back {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
     justify-self: start;
     width: 44px;
     height: 44px;
-    margin-left: -8px;
+    margin-left: 2px;
     padding: 0;
     border: 0;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--fzc-accent);
+    border-radius: 50%;
+    background: var(--s-card);
+    color: var(--s-ink);
     cursor: pointer;
+    touch-action: manipulation;
   }
-  body.fz-classement .rh-back:active { background: var(--fzc-tile); }
+  body.fz-classement .rh-back::after { content: ''; position: absolute; inset: -10px -6px -10px -12px; }
+  /* Le chevron, décalé d'un cheveu : il paraît centré. */
+  body.fz-classement .rh-back svg { width: 26px; height: 26px; margin-left: -2px; }
+  body.fz-classement .rh-back:active { background: var(--s-pick); color: var(--s-on-pick); }
   body.fz-classement .rh-back:focus-visible { outline: 2px solid var(--primary); outline-offset: 0; }
   body.fz-classement .rh-title { justify-self: center; }
   body.fz-classement .rh-name { font-size: 20px; }
