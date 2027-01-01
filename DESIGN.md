@@ -314,20 +314,34 @@ Light is a full peer theme, applied via `html[data-theme="light"]` and set befor
 
 The app now sets everything in **Saira** (text, 100–900) and **Saira Condensed** (big numbers and page titles, 400–800), self-hosted in `fonts/polices.css`, with **JetBrains Mono** kept for the draft room. The older sections below describe legacy pages (Bebas Neue, Segoe UI) and stay as history.
 
-Every reading surface sits on five sizes, a 1.5× step from a 16px base (`couleurs.css`, `--fs-*`), from andy's "UX video notes" (video 4):
+Every reading surface sits on six sizes, built from a 16px base (`couleurs.css`, `--fs-*`), from andy's "UX video notes" (video 4):
 
 | Step | Token | Size | Line height | Job |
 | --- | --- | --- | --- | --- |
 | Micro | `--fs-micro` | 11px | `--lh-tight` 1.1 | Eyebrows (« EDM · C »), column labels, position chips, streak chip |
 | Small | `--fs-small` | 13px | `--lh-mid` 1.3 | Stats in a row, sub-lines, gaps (« −2 du 6e »), filters |
 | Body | `--fs-body` | 16px | `--lh-body` 1.6 for prose, 1.2 for a name | Player and team names, rules rows |
-| Title | `--fs-title` | 24px | 1.1 | The number a row is about (PPts, Pts, +2 ce soir), section titles |
+| Section | `--fs-section` | 20px | 1.2 | Section titles (Saira Condensed 800, uppercase), rank in a list |
+| Title | `--fs-title` | 24px | 1.1 | The number a row is about (PPts, Pts, +2 ce soir), page titles |
 | Display | `--fs-display` | 36px | 1.0 | One number per screen (your points on the home card) |
 
 - **Nothing under 11px.** A label that does not fit at 11px gets shorter, not smaller.
 - **Row totals are Saira Condensed 800 at 24px**, in a fixed-width column with `tabular-nums`, so every total in a list shares one right edge (video 2). Small stat columns are fixed widths too (`.st-chiffre`, `.rr-stat`, `.pcr-stat`).
 - **The eyebrow sits above the name.** Club · position in 11px uppercase, then the name at 16px, then the stats at 13px over 11px labels.
 - **Rules read in order.** Section titles on the Règles tab are numbered and use two weights: « 01 Le **pointage** » (video 10).
+
+### Home page rules (2027-01-01)
+
+The season home (`accueil-season.css`) is the reference for these; the other pages follow in a later step. `test/unit/accueil-saison.test.js` checks the sizes, weights and radii.
+
+- **Two faces, two jobs.** Saira for text. Saira Condensed 800 for figures, section titles and the pool or team name at the top. No italic, no third face.
+- **Three weights.** 400 for text, 600 for names and buttons, 800 for figures and titles.
+- **Two radii.** `--r-card` (12px) and `--r-small` (8px), plus the pill and the circle.
+- **One flat card.** `--s-card`, no shadow; a 1px line around it in light. Club colors fill only the rank card and the three « Mes vedettes » cards.
+- **Off the scale on purpose:** the rank and total (`--rang-corps`) and the desktop duel score (54px).
+- **One player row.** 57px: 40px round photo, full name with the position in grey, club or game state under it, number at the right. The trade offer uses it too.
+- **Nothing moves at rest**, except the live dot. The medal shine stays on the standings.
+- **A count that waits for you** is a red dot and a number (« 1 offre »), like a notification.
 
 ### Legacy typography
 

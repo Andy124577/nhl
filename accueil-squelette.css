@@ -40,18 +40,18 @@ html.fz-home-pending .fz-home-sk { display: block; }
    le classement à droite de ma position et des tuiles. Mêmes mesures, mêmes
    seuils (la largeur du contenu, pas celle de l'écran). */
 .ask-saison { container: ask / inline-size; }
-.ask-a { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; padding: 8px 10px calc(96px + env(safe-area-inset-bottom)); }
-.ask-a .ask-panel { padding: 0; border: 0; border-radius: 16px; }
-.ask-a .ask-a-hero { display: flex; flex-direction: column; justify-content: space-between; height: 183px; box-sizing: border-box; padding: 22px 18px 20px; border-radius: 24px; }
+.ask-a { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; padding: 8px 16px calc(96px + env(safe-area-inset-bottom)); }
+.ask-a .ask-panel { padding: 0; border: 0; border-radius: var(--r-card); }
+.ask-a .ask-a-hero { display: flex; flex-direction: column; justify-content: space-between; height: 183px; box-sizing: border-box; padding: 22px 16px 20px; }
 .ask-a-rang { display: flex; align-items: center; gap: 16px; }
 .ask-a-rank { flex: none; width: 76px; height: 66px; border-radius: 12px; }
 .ask-a-big { width: 40%; height: 34px; border-radius: 6px; }
-.ask-a-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.ask-a-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .ask-a-tuiles .ask-panel { display: flex; flex-direction: column; justify-content: space-between; height: 84px; box-sizing: border-box; padding: 16px 14px; }
-.ask-a-part { min-width: 0; margin-top: 22px; }
-.ask-a-part h2 { height: 36px; margin: 0 0 8px; padding: 0 8px; font: 800 18px/36px 'Saira Condensed', sans-serif; letter-spacing: .4px; }
+.ask-a-part { min-width: 0; margin-top: 24px; }
+.ask-a-part h2 { height: 36px; margin: 0 0 8px; font: 800 var(--fs-section)/36px 'Saira Condensed', sans-serif; letter-spacing: .4px; }
 .ask-a-vedettes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-.ask-a-vedettes > span { height: 110px; border-radius: 16px; }
+.ask-a-vedettes > span { height: 110px; border-radius: var(--r-card); }
 .ask-a .ask-row { height: 64px; box-sizing: border-box; padding: 0 16px; }
 .ask-a .ask-row-av { width: 40px; height: 40px; }
 .ask-s-pts { flex: none; width: 26px; height: 16px; }

@@ -1006,50 +1006,27 @@ function fzsJoueursHTML(tonight, activeName) {
 
 /* ---- À toi de répondre ----
    L'offre d'échange la plus récente, seulement quand il y en a une : ce que je
-   reçois, ce que je donne, qui me l'offre. Une grande carte au téléphone, une
-   rangée mince au bureau ; toute la carte mène à l'offre (trade.html). */
+   reçois, ce que je donne, qui me l'offre. Trois rangées au téléphone, une
+   seule au bureau ; toute la carte mène à l'offre (trade.html). */
 function fzsMesOffres(activeName) {
     return (userData.pendingTrades || []).filter(t => t.draftName === activeName)
         .sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
 }
 
-/** Un joueur ou un club échangé : son nom, son club, sa photo et ses points de la saison. */
+/** Un joueur ou un club échangé : son nom, son club et ses points de la saison. */
 function fzsPiece(item) {
     const nom = String((typeof item === 'string' ? item : item && item.name) || '');
     const s = getPlayerStats(nom);
     if (s && s.teamAbbrev && s.position !== 'T') {
-        const club = fzsClubActuel(s.teamAbbrev);
-        return { nom, court: fzsNomFamille(nom), club, pos: fzsPosition(s.position), photo: offPlayerPhoto(nom, club, s.playerId),
+        return { nom, club: fzsClubActuel(s.teamAbbrev), pos: fzsPosition(s.position),
             pts: s.position === 'G' ? goaliePoolPoints(s) : s.points || 0 };
     }
     const fiche = fzsFicheClub(nom);
-    if (fiche) return { nom, court: fzsNomClub(fiche.teamAbbrev), club: fiche.teamAbbrev, pos: 'Club', photo: '', pts: clubPoolPoints(fiche) };
-    return { nom, court: fzsNomFamille(nom), club: '', pos: '', photo: '', pts: 0 };
+    if (fiche) return { nom, club: fiche.teamAbbrev, pos: 'Club', pts: clubPoolPoints(fiche) };
+    return { nom, club: '', pos: '', pts: 0 };
 }
 
-const fzsTonClub = club => tonsLogoGrave(...(club ? getTeamColors(club) : ['#3A414D', '#FFFFFF'])).em2;
-
-/** Une moitié de la carte : la photo du premier joueur, puis un nom, deux noms, ou « + N autres ». */
-function fzsOffreCoteHTML(pieces, titre, cote) {
-    const esc = escapeHTML;
-    const p = pieces[0];
-    const ton = fzsTonClub(p.club);
-    const total = pieces.reduce((n, x) => n + x.pts, 0);
-    const pts = `${fzsPts(total)} ${total >= 2 ? 'pts' : 'pt'}`;
-    // Un long nom composé se coupe à son trait d'union.
-    const nom = x => (pieces.length > 1 ? `<span${x.court.length > 10 ? ' class="is-serre"' : ''}>${esc(x.court)}</span>`
-        : esc(x.court).replace(/^(.{3,})-(.{3,})$/, (tout, a, b) => (tout.length > 9 ? `${a}-<br>${b}` : tout)));
-    const image = (x, i) => (x.photo ? `<img class="fzs-offre-photo${i ? ' is-second' : ''}" src="${esc(x.photo)}" alt="" loading="lazy" data-no-lazy onerror="this.remove()">`
-        : x.club ? `<img class="fzs-offre-logo" src="teams/${esc(x.club)}.png" alt="" loading="lazy" onerror="this.remove()">` : '');
-    return `<span class="fzs-offre-cote ${cote}${pieces.length > 1 ? ' is-plusieurs' : ''}" style="--club:${ton};--bande:${shadeHex(ton, -0.4)}">
-                ${pieces.slice(0, 2).map(image).reverse().join('')}
-                <span class="fzs-offre-txt"><small>${titre}</small>
-                    <strong${p.court.length > 10 && !(pieces.length === 1 && p.court.includes('-')) ? ' class="is-long"' : ''}>${nom(p)}${pieces.length === 2 ? `<br>${nom(pieces[1])}` : ''}</strong>
-                    ${pieces.length > 2 ? `<span>+ ${pieces.length - 1} autres</span>` : ''}<small>${pieces.length === 1 && p.pos ? `${esc(p.pos)} · ` : ''}${pts}</small></span>
-            </span>`;
-}
-
-/** Le même côté dans la rangée du bureau : un visage, le nom, « Tu reçois · D · 11 pts ». */
+/** Un côté de l'offre : un visage, le nom, « Tu reçois · D · 11 pts ». */
 function fzsOffreMinceHTML(pieces, titre) {
     const p = pieces[0];
     const reste = pieces.length - 1;
@@ -1074,7 +1051,6 @@ function fzsOffreHTML(activeName) {
             ${fzsEntete('À toi de répondre', 'fzsOffreTitre', compte)}
             <div class="fzs-carte">
                 <a class="fzs-offre-lien" href="trade.html?trade=${encodeURIComponent(t.id)}" aria-label="${esc(`Offre de ${t.fromTeam} : tu reçois ${noms(recois)}, tu donnes ${noms(donnes)}. Répondre`)}">
-                    <span class="fzs-offre-haut">${fzsOffreCoteHTML(recois, 'Tu reçois', 'is-recu')}${fzsOffreCoteHTML(donnes, 'Tu donnes', 'is-donne')}<span class="fzs-offre-rond">${fzsIcone('echange', 17)}</span></span>
                     <span class="fzs-offre-bas">
                         <span class="fzs-offre-qui"><span class="fzs-offre-pc">À toi de répondre${compte}</span><b>${esc(t.fromTeam)}</b><small><span class="fzs-offre-tel">t’offre un échange${quand ? ', ' : ''}</span><span class="fzs-offre-pc">${esc(t.fromTeam)}${quand ? ' · ' : ''}</span>${esc(quand)}</small></span>
                         ${fzsOffreMinceHTML(recois, 'Tu reçois')}<span class="fzs-offre-fleche">${fzsIcone('echange', 18)}</span>${fzsOffreMinceHTML(donnes, 'Tu donnes')}
@@ -1355,8 +1331,7 @@ function fzsJoueursFenetre(data, filtre = fzsMeilleurs.filtre) {
     return fzsTrierSemaine(garde ? fzsReserve(data).filter(garde) : fzsReserve(data)).filter(p => p.pts > 0).slice(0, 10);
 }
 
-const FZS_MEILLEURS_OS = `<ul class="fzs-podium" aria-busy="true">${'<li class="fzs-top-card is-bone"></li>'.repeat(3)}</ul>
-            <div class="fzs-carte"><ul class="fzs-joueurs">${'<li class="fzs-joueur is-bone"><span class="fzd-off-face"></span><span class="fzs-joueur-txt"><span></span><span></span></span></li>'.repeat(3)}</ul></div>`;
+const FZS_MEILLEURS_OS = `<div class="fzs-carte" aria-busy="true"><ul class="fzs-joueurs">${'<li class="fzs-joueur is-bone"><span class="fzd-off-face"></span><span class="fzs-joueur-txt"><span></span><span></span></span></li>'.repeat(6)}</ul></div>`;
 
 function fzsMeilleursHTML() {
     const jours = fzsMeilleurs.jours || fzsMeilleurs.montre;
@@ -1373,22 +1348,7 @@ function fzsMeilleursHTML() {
         </section>`;
 }
 
-/** Une carte du podium : le bloc du club, la photo qui dépasse, la médaille du rang et l'équipe qui a le joueur. */
-function fzsPodiumHTML(p, i, proprio, mien) {
-    const esc = escapeHTML;
-    const club = fzsClubActuel(p.teamAbbrev);
-    const ton = fzsTonClub(club);
-    const nom = fzsNomFamille(p.playerName);
-    const taille = nom.length > 12 ? ' class="is-tres-long"' : nom.length > 9 ? ' class="is-long"' : '';
-    return `<li class="fzs-top-card" style="--club:${ton};--bande:${shadeHex(ton, -0.4)}"${fzsAttrsJoueur(p.playerName, p.playerId)}>
-                <img class="fzs-top-mug" src="${esc(p.headshot || '')}" alt="" loading="lazy" data-no-lazy onerror="this.remove()">
-                <span class="fzs-top-rank is-${['or', 'argent', 'bronze'][i]}">${i + 1}</span>
-                <b class="fzs-top-pts">${fzsPts(p.pts)}</b>
-                <span class="fzs-vedette-bas"><strong${taille} title="${esc(p.playerName)}">${esc(nom)}</strong><small>${esc(fzsLigneStats(p))}</small><small class="fzs-top-qui">${esc(mien ? 'À toi' : proprio || 'Libre')}</small></span>
-            </li>`;
-}
-
-/** Le podium et la liste d'une fenêtre, ou une phrase quand elle n'a personne. */
+/** La liste d'une fenêtre, ou une phrase quand elle n'a personne. */
 function fzsMeilleursCorpsHTML(joueurs, jours) {
     if (!joueurs.length) {
         const libelle = jours === 180 ? '6 derniers mois' : `${jours} derniers jours`;
@@ -1398,12 +1358,11 @@ function fzsMeilleursCorpsHTML(joueurs, jours) {
     const proprios = fzsProprietaires();
     const moi = FZPool.team().name;
     const qui = p => proprios.get(fzsCle(p.playerName));
-    return `<ul class="fzs-podium">${joueurs.slice(0, 3).map((p, i) => fzsPodiumHTML(p, i, qui(p), qui(p) === moi)).join('')}</ul>
-            <div class="fzs-carte${joueurs.length <= 3 ? ' is-podium-seul' : ''}"><ul class="fzs-joueurs">${joueurs.map((p, i) => fzsJoueurHTML({
+    return `<div class="fzs-carte"><ul class="fzs-joueurs">${joueurs.map((p, i) => fzsJoueurHTML({
                 rang: i + 1, nom: p.playerName, id: p.playerId, visage: offPlayerFaceHTML(p.playerName, fzsClubActuel(p.teamAbbrev), p.playerId, p.headshot),
                 pos: fzsPosition(p.position), sous: qui(p) === moi ? 'À toi' : qui(p) || 'Libre', ton: qui(p) === moi ? 'is-moi' : '',
                 stat: fzsLigneStats(p), pts: fzsPts(p.pts)
-            }, i < 3 ? 'is-podium' : i > 5 ? 'is-plus-tel' : '')).join('')}</ul></div>`;
+            }, i > 5 ? 'is-plus-tel' : '')).join('')}</ul></div>`;
 }
 
 function fzsRemplirMeilleurs(joueurs, jours) {
@@ -1451,38 +1410,6 @@ function fzsChoisirFiltre(filtre) {
     const jours = fzsMeilleurs.jours || fzsMeilleurs.montre;
     const lue = fzsLue(jours);
     if (lue) fzsRemplirMeilleurs(fzsJoueursFenetre(lue), jours);
-}
-
-/* ---- Créer ou rejoindre un pool ----
-   Deux boutons discrets, au style des tuiles Mon équipe / Échanges : on
-   peut lancer ou joindre un autre pool sans passer par le menu. Au bureau,
-   la barre « Mes pools » les porte déjà. */
-function fzsAutresPoolsHTML() {
-    return `<nav class="fzs-pools" aria-label="Créer ou rejoindre un pool">
-            <a class="fzs-pool-btn" href="creer-pool.html">${fzsIcone('plus', 18)}<strong>Créer un pool</strong></a>
-            <a class="fzs-pool-btn" href="rejoindre-pool.html">${fzsIcone('entrer', 18)}<strong>Rejoindre un pool</strong></a>
-        </nav>`;
-}
-
-/* ---- Trios LNH ----
-   Une tuile par club, vers son alignement (statsLineup.js) : mes clubs
-   d'abord, ceux où j'ai le plus de joueurs en tête. Deux rangées qui glissent
-   au téléphone, les 32 clubs d'un coup au bureau. */
-function fzsTriosHTML() {
-    const esc = escapeHTML;
-    const clubs = typeof FZH_AL_CLUBS !== 'undefined' ? FZH_AL_CLUBS : [];
-    const url = typeof FZH_LINES_URL !== 'undefined' ? FZH_LINES_URL : 'stats.html?onglet=alignements';
-    const miens = new Map();
-    activeRosterNames().forEach(n => { const c = fzsClubActuel(getPlayerStats(n)?.teamAbbrev); if (c) miens.set(c, (miens.get(c) || 0) + 1); });
-    const ordre = [...clubs].sort((a, b) => (miens.get(b[0]) || 0) - (miens.get(a[0]) || 0) || a[0].localeCompare(b[0]));
-    return `<section class="fzs-part fzs-trios" aria-labelledby="fzsTriosTitre">
-            ${fzsEntete('Trios LNH', 'fzsTriosTitre', fzsLien(url, 'Paires et unités spéciales'))}
-            <ul class="fzs-trios-liste" aria-label="Choisir un club">${ordre.map(([code, nom]) => `
-                <li><a class="fzs-trio" href="${esc(url)}&amp;equipe=${esc(code)}" title="${esc(nom)}" aria-label="Trios : ${esc(nom)}">
-                    <img src="teams/${esc(code)}.png" alt="" width="38" height="38" loading="lazy" onerror="this.style.visibility='hidden'"><span>${esc(code)}</span>
-                </a></li>`).join('')}
-            </ul>
-        </section>`;
 }
 
 /* ---- Alignements des 32 clubs (accueil du repêchage, accueil-draft.js) ----
@@ -1573,8 +1500,6 @@ function renderSeasonHome({ tonight, movement, activeName }) {
         ${fzsMatchsHTML(tonight)}
         ${fzsRangsHTML(activeName)}
         ${fzsMeilleursHTML()}
-        ${fzsTriosHTML()}
-        ${fzsAutresPoolsHTML()}
         <div class="fzs-slot" data-fz-bloc="histoires" hidden></div>`;
     fzdPlaceCalendar();
     if (estH2H) fzsChargerVersus(activeName);

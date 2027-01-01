@@ -37,18 +37,30 @@ describe('accueil de saison', () => {
         assert.doesNotMatch(SAISON, /fzsLoadNews|fzmNewsWrap/);
     });
 
-    test('de haut en bas, comme la maquette V19 : position, tuiles, mes vedettes, offre, matchs, classement, meilleurs joueurs, trios, pools', () => {
+    test('de haut en bas, comme la maquette V19 : position, tuiles, mes vedettes, offre, matchs, classement, meilleurs joueurs', () => {
         const rendu = corpsRendu();
-        const ordre = ['fzsHeroHTML', 'fzsTuilesHTML', 'fzsJoueursHTML', 'fzsOffreHTML', 'fzsMatchsHTML', 'fzsRangsHTML', 'fzsMeilleursHTML', 'fzsTriosHTML', 'fzsAutresPoolsHTML']
+        const ordre = ['fzsHeroHTML', 'fzsTuilesHTML', 'fzsJoueursHTML', 'fzsOffreHTML', 'fzsMatchsHTML', 'fzsRangsHTML', 'fzsMeilleursHTML']
             .map(cle => rendu.indexOf(cle));
         ordre.forEach((pos, i) => assert.ok(pos >= 0, `bloc ${i} absent`));
         assert.deepEqual([...ordre].sort((x, y) => x - y), ordre, 'les blocs doivent suivre cet ordre');
+        // Les trios vivent à la page Joueurs ; Créer et Rejoindre, au menu.
+        assert.doesNotMatch(rendu, /fzsTriosHTML|fzsAutresPoolsHTML/);
         // Au bureau, le classement monte à droite de ma position et des tuiles.
         assert.match(lire('accueil-season.css'), /#fzSeasonHome > \.fzs-rangs \{ grid-area: 1 \/ 2 \/ span 2;/);
         // Le bandeau d'histoires reste caché : on ne lui prend que son direct.
         assert.match(rendu, /data-fz-bloc="histoires" hidden/);
         assert.doesNotMatch(rendu, /data-fz-bloc="(calendrier|mouvements|meilleurs|surveiller|actualites)"/);
         assert.doesNotMatch(lire('accueil.js'), /type: 'news', article/);
+    });
+
+    test('les règles de DESIGN.md : tailles de l’échelle, trois graisses, deux arrondis, pas d’italique', () => {
+        const css = lire('accueil-season.css').replace(/\/\*[\s\S]*?\*\//g, '');
+        const fontes = [...css.matchAll(/font(?:-size)?:\s*([^;}]+)/g)].map(m => m[1]);
+        // Hors échelle : le rang (--rang-corps) et le pointage du duel au bureau.
+        assert.deepEqual(fontes.filter(f => /^(?:\w+ )?(?:\d{3} )?[\d.]+px/.test(f)), ['54px']);
+        assert.ok(!fontes.some(f => /^italic|\b(?:500|700)\b|Inter/.test(f)));
+        const rayons = [...css.matchAll(/border-radius:\s*([^;}]+)/g)].flatMap(m => m[1].trim().split(/\s+/));
+        assert.deepEqual([...new Set(rayons)].filter(r => !/^(0|2px|50%|999px|var\(--r-(card|small)\))$/.test(r)), []);
     });
 
     test('le sélecteur d’histoires précède la carte', () => {
@@ -265,7 +277,8 @@ describe('les sections de la maquette', () => {
 
     test('les photos de l’accueil évitent le carré gris de lazy-load.js', () => {
         assert.match(SAISON, /fzs-vedette-photo" src="[^"]+" alt="" data-no-lazy/);
-        assert.match(SAISON, /fzs-top-mug" src="[^"]+" alt="" loading="lazy" data-no-lazy/);
+        // Un seul motif « cartes photo » : les meilleurs joueurs sont une liste.
+        assert.doesNotMatch(SAISON, /fzs-podium|fzs-top-card/);
         assert.match(lire('accueil-dash.js'), /src="\$\{escapeHTML\(src\)\}" alt="" loading="lazy" data-no-lazy/);
     });
 
