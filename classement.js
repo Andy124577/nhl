@@ -274,18 +274,27 @@ function rafraichirClassementEnDirect() {
     renderPoolStandings(poolData, currentPoolName).catch(console.error);
 }
 
-// Ce que le soir a ajouté au total d'une équipe, en pastille à côté des points.
-// Retient la dernière valeur de chaque équipe : la pastille ne s'allume que
-// si elle vient de monter.
+// Les points de la dernière soirée d'une équipe, en vert vif à gauche du
+// total (« +5 »). Une fois la soirée du
+// jour commencée, le direct peut être en avance sur les points lus en base :
+// le plus grand des deux compte. Retient la dernière valeur de chaque équipe :
+// le chiffre ne bondit que s'il vient de monter.
 const pointsSoirAffiches = new Map();
-function pointsSoirHTML(standing) {
+function pointsSoirHTML(standing, byDays) {
     const cle = `${currentPoolName}|${standing.teamName}`;
     const avant = pointsSoirAffiches.get(cle);
-    const n = standing.enDirect || 0;
-    pointsSoirAffiches.set(cle, n);
-    if (!n) return '';
-    const neuf = avant !== undefined && n > avant ? ' is-new' : '';
-    return ` <span class="st-live-pts${neuf}" title="Points marqués ce soir, ajoutés en direct">+${n}</span>`;
+    const direct = standing.enDirect || 0;
+    pointsSoirAffiches.set(cle, direct);
+    const lus = byDays && byDays[1] ? byDays[1].get(standing.teamName) : null;
+    const ceSoir = libelleSoiree(byDays) === 'Ce soir';
+    const n = direct > 0 ? (ceSoir ? Math.max(direct, lus || 0) : direct) : lus;
+    if (n > 0) {
+        const neuf = avant !== undefined && direct > avant ? ' is-new' : '';
+        const quand = direct > 0 || ceSoir ? 'ce soir' : 'hier';
+        return `<span class="st-live-pts${neuf}" title="Points marqués ${quand}">+${fmtPeriodPts(n)}</span>`;
+    }
+    // Rien à montrer : un tiret collé au total se lirait « moins 198 ».
+    return '';
 }
 
 // Le rail ne recharge pas la page : le classement se reconstruit seul.
@@ -787,11 +796,10 @@ function standingsLegendHTML(poolMode, avecSeries = false) {
 }
 
 // ==================== CLASSEMENT CUMULATIF (maquette « Classement ») ====================
-// Une carte, une rangée par équipe : rang (or, argent, bronze sur le
-// podium), logo du club, nom et mouvement de la soirée, PJ puis les points
-// des trois périodes, le total en gros et l'écart au premier. Au-dessus, la
-// période : la saison, ou les points d'une période — la liste se range
-// alors sur eux, le rang et l'écart aussi. La pastille ▲▼ ne parle que de
+// Une carte, une rangée par équipe : rang, logo du club, nom et mouvement de
+// la soirée, PJ puis les points des 7 et 30 derniers jours, les points de la
+// dernière soirée et le total en gros. Au-dessus, la période : la saison, ou
+// les points d'une période — la liste et le rang se rangent alors sur eux. La pastille ▲▼ ne parle que de
 // la saison : elle s'efface sur une période.
 
 const ST_PERIODES = [
@@ -838,39 +846,6 @@ function classementDePeriode(standings, periode, byDays) {
     return lignes;
 }
 
-/** « 1<sup>er</sup> », « 4<sup>e</sup> ». */
-function rangOrdinalHTML(rang) {
-    return rang === 1 ? '1<sup>er</sup>' : `${rang}<sup>e</sup>`;
-}
-
-/**
- * L'écart qui se rattrape : les points derrière l'équipe JUSTE AU-DESSUS
- * (« −2 du 4e »), et pour le premier, son avance (« Mène par 3 »).
- *
- * Avant, chaque rangée disait son retard sur le premier : « −37 du 1er »
- * décourage le 7e, alors que deux points le séparent peut-être du 6e. Les
- * notes vidéo d'andy (2026-12-20, vidéo 6) le disent : c'est l'écart presque
- * comblé qui fait revenir. '' tant que la période n'est pas lue.
- */
-function ecartAuPrecedent(ligne, precedente, suivante, enAttente) {
-    if (enAttente) return { html: '', titre: '' };
-    const connue = l => l && l.valeur !== null && l.valeur !== undefined;
-    if (!precedente) {
-        if (!connue(ligne) || !connue(suivante)) return { html: 'En tête', titre: 'Premier du classement' };
-        const avance = ligne.valeur - suivante.valeur;
-        return avance > 0
-            ? { html: `Mène par ${fmtPeriodPts(avance)}`, titre: `${fmtPeriodPts(avance)} pt${avance >= 2 ? 's' : ''} devant le 2e` }
-            : { html: 'À égalité', titre: 'À égalité avec le 2e' };
-    }
-    if (!connue(ligne) || !connue(precedente)) return { html: '—', titre: '' };
-    const retard = precedente.valeur - ligne.valeur;
-    const rang = precedente.rang;
-    const rangTexte = rang === 1 ? '1er' : `${rang}e`;
-    return retard > 0
-        ? { html: `−${fmtPeriodPts(retard)} du ${rangOrdinalHTML(rang)}`, titre: `${fmtPeriodPts(retard)} pt${retard >= 2 ? 's' : ''} derrière le ${rangTexte}`, proche: retard <= 10 }
-        : { html: 'À égalité', titre: `À égalité avec le ${rangTexte}`, proche: true };
-}
-
 function rangeeClassementHTML(ligne, ctx, index = 0) {
     const s = ligne.s;
     const nom = getDisplayName(s.teamName, s.members);
@@ -878,7 +853,7 @@ function rangeeClassementHTML(ligne, ctx, index = 0) {
     const saison = ctx.periode === 'saison';
     // Le relevé du soir est noté à chaque rendu, période ou non : revenir à
     // la saison n'allume la pastille que si elle a vraiment monté.
-    const soirHTML = pointsSoirHTML(s);
+    const soirHTML = pointsSoirHTML(s, ctx.byDays);
 
     const avant = ctx.rangAvant.get(s.teamName);
     const evoHTML = !saison ? ''
@@ -886,26 +861,25 @@ function rangeeClassementHTML(ligne, ctx, index = 0) {
             ? evolutionBadgeHTML(avant !== undefined ? avant - s.rank : 0, avant !== undefined)
             : '<span class="st-evo st-evo-flat is-loading" aria-hidden="true">·</span>';
     const per = d => (ctx.byDays ? fmtPeriodPts(ctx.byDays[d].get(s.teamName)) : '·');
-    const chiffres = [['PJ', 'pj', s.gamesPlayed], ['1 j', 1, per(1)], ['7 j', 7, per(7)], ['30 j', 30, per(30)]]
+    const chiffres = [['PJ', 'pj', s.gamesPlayed], ['7 j', 7, per(7)], ['30 j', 30, per(30)]]
         .map(([libelle, cle, valeur]) => `<span class="st-chiffre${cle === ctx.periode ? ' is-on' : ''}${valeur === 0 || valeur === '0' ? ' is-zero' : ''}">`
             + `<b>${valeur}</b><small>${libelle}</small></span>`)
         .join('');
 
     const total = saison ? fmtPeriodPts(s.points) : (ctx.enAttente ? '·' : fmtPeriodPts(ligne.valeur));
-    const ecart = ecartAuPrecedent(ligne, ctx.lignes ? ctx.lignes[index - 1] : null, ctx.lignes ? ctx.lignes[index + 1] : null, ctx.enAttente);
-    const podium = ['', 'is-or', 'is-argent', 'is-bronze'][ligne.rang] || '';
     const logo = getTeamLogoHTML(s.nhlTeams, 42) || `<span class="st-avatar-fallback">${escapeHtmlText(initialsFromName(nom))}</span>`;
 
     return `
         <div class="st-rangee is-clickable${estMoi ? ' is-me' : ''}" tabindex="0" role="button"
              aria-label="Voir l'équipe de ${escapeAttr(nom)}" data-team="${escapeAttr(s.teamName)}">
-            <span class="st-rang ${podium}">${ligne.rang}</span>
+            <span class="st-rang">${ligne.rang}</span>
             <span class="st-logo">${logo}</span>
             <span class="st-centre">
                 <span class="st-nom-ligne"><span class="st-nom" title="${escapeAttr(nom)}">${escapeHtmlText(nom)}</span>${estMoi ? '<span class="st-toi">Toi</span>' : ''}${evoHTML}</span>
                 <span class="st-chiffres">${chiffres}</span>
             </span>
-            <span class="st-total"><span class="st-total-v">${total}${saison ? soirHTML : ''}</span>${ecart.html ? `<span class="st-ecart${index === 0 ? ' is-tete' : estMoi && ecart.proche ? ' is-proche' : ''}"${ecart.titre ? ` title="${escapeAttr(ecart.titre)}"` : ''}>${ecart.html}</span>` : ''}</span>
+            ${ctx.periode === 1 ? '' : `<span class="st-soiree">${soirHTML}</span>`}
+            <span class="st-total"><span class="st-total-v">${total}</span></span>
             ${ST_ICONE.chevron}
         </div>`;
 }
@@ -914,9 +888,9 @@ function rangeeClassementHTML(ligne, ctx, index = 0) {
 function aideClassementHTML() {
     const lignes = [
         ['Pts', 'Les points de la saison : c’est eux qui font le classement. Patineurs : 1 par but et 1 par passe. Gardiens : 2 par victoire, 5 pour une victoire par blanchissage (pas 2 + 5), 1 par défaite en prolongation. Clubs de la LNH : 2 par victoire, 1 par défaite en prolongation.'],
-        ['Saison · Hier · 7 · 30 jours', 'Range la liste sur les points de la période. Le rang et l’écart suivent ; à égalité, la saison départage.'],
-        ['1 j · 7 j · 30 j', 'Les points de la dernière soirée, des 7 et des 30 derniers jours, selon les mêmes règles. La dernière soirée est celle d’hier jusqu’au premier match du jour.'],
-        ['Écart', 'Sous le total : les points qui te séparent de l’équipe juste au-dessus (« −2 du 4e »), pour la période choisie. Le premier y lit son avance sur le deuxième.'],
+        ['Saison · Hier · 7 · 30 jours', 'Range la liste sur les points de la période. Le rang suit ; à égalité, la saison départage.'],
+        ['+5', 'À gauche du total : les points de la dernière soirée, celle d’hier jusqu’au premier match du jour, puis celle de ce soir.'],
+        ['7 j · 30 j', 'Les points des 7 et des 30 derniers jours, selon les mêmes règles.'],
         ['▲ ▼', 'Les places gagnées ou perdues au classement de la saison pendant la dernière soirée. Le matin, c’est le mouvement d’hier ; à la première mise au jeu, la pastille repart à zéro et suit la soirée en direct.'],
         ['PJ', 'Parties jouées par tout l’alignement de l’équipe cette saison.']
     ];
